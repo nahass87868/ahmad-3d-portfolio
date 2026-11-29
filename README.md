@@ -132,7 +132,7 @@ A project with a `model` field gets an orbit view of its model in the project pa
 - Controls: drag (yaw only, no pitch, zoom or pan), ArrowLeft / ArrowRight on the focused canvas, inertia after a flick, and a slow auto-rotate that stops on any input and returns after a short idle time. `touch-action: pan-y` lets a vertical swipe scroll the panel; the wheel is never captured.
 - One rAF loop, only while the stage is on screen, `html.panel-open` is set, the tab is visible and something changes (a drag, inertia or auto-rotate). Otherwise nothing is pending and nothing is drawn. Touch devices draw at most 30 frames per second when not dragging.
 - Close, a project swap, any failure, context loss and a 20 s timeout all abort the fetch, release geometry, material, renderer and the GL context, and remove the section. Failure is silent.
-- Off for Data Saver, a very slow link, no WebGL 2 (the hero's skip rules), `html.vp-off` and `?turntable=off`. Reduced motion: no auto-rotate and no inertia; drag and keys still work.
+- Off for Data Saver, no WebGL 2 (the hero's skip rules; connection speed never skips it), `html.vp-off` and `?turntable=off`. Reduced motion: no auto-rotate and no inertia; drag and keys still work.
 - State for tests and the console: `window.__turntable.info` = `{ state: 'loading' | 'ready' | 'closed' | 'failed' | 'lost', reason, draws, ticks, yaw, auto, model }`.
 
 | Query | Remembered as | Effect |
@@ -147,7 +147,7 @@ Not built, by owner decision (2026-11-28): Solid / Wire modes, a Pause control, 
 
 One renderer and one loop (`src/world/world.js`) serve two layers: the hero, and the project-grid planes (`src/works/planes.js`, a lazy chunk). Planes draw each project card's image in WebGL for the scroll wave, the desktop hover blur pulse and pointer fisheye, and the touch press zoom. A tile shows its plane only after the plane has been drawn once; any failure (no WebGL 2, a texture error, context loss) returns that tile, or all tiles, silently to the plain DOM image. The loop runs only while something moves: at rest, with the grid off screen, with a project panel open and in a hidden tab it does (almost) nothing (numbers below). `window.__planes` = `{ state: 'on' | 'off' | 'lost', reason, tiles, ready, last }`.
 
-Planes do not start with reduced motion at load, with Data Saver or a very slow link (the hero is skipped), without WebGL 2, or with `?planes=off`.
+Planes do not start with reduced motion at load, with Data Saver (the hero is skipped), without WebGL 2, or with `?planes=off`.
 
 | Query | Remembered as | Effect |
 |---|---|---|

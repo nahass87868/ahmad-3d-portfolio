@@ -15,21 +15,16 @@ window.__hero3dResolve = done;
 // but no Three.js, model download, WebGL context or animation loop.
 const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
 const saveData = !!(connection && connection.saveData);
-const effectiveType = connection && connection.effectiveType;
-const downlink = connection && connection.downlink;
-const slowNetwork = !!(connection && (effectiveType === 'slow-2g' || effectiveType === '2g' || (Number.isFinite(downlink) && downlink > 0 && downlink < 0.5)));
-// Owner decision (Fix 07): RAM and CPU core count never skip the 3D, every device gets it. Data Saver, a very slow link and a missing WebGL 2 still fall back to the designed hero.
+// Owner decision (Fix 07): RAM and CPU core count never skip the 3D, every device gets it. Owner decision 2026-11-29: neither does connection speed (the browser's downlink estimate flips between reloads, so the 3D came and went). Only Data Saver and a missing WebGL 2 fall back to the designed hero.
 let webgl2 = false;
-if (!saveData && !slowNetwork) {
+if (!saveData) {
   try { webgl2 = !!document.createElement('canvas').getContext('webgl2'); } catch (e) { webgl2 = false; }
 }
 const skipReason = saveData
   ? 'Data Saver is on'
-  : slowNetwork
-    ? 'The connection is too slow for the 3D hero'
-    : !webgl2
-      ? 'WebGL 2 is not available in this browser'
-      : '';
+  : !webgl2
+    ? 'WebGL 2 is not available in this browser'
+    : '';
 
 mountHeroFallback()
   .then((fallbackRegion) => {
@@ -78,7 +73,7 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reducedMotion) 
 }
 
 // Phase 7b: the project-panel turntable (src/turntable/turntable.js, a lazy chunk). js/script.js calls this right after the Breakdown hook and keeps the returned cleanup.
-// The empty stage goes in NOW at its final size, so nothing shifts while the chunk and the model load. Off: Data Saver / slow link / no WebGL 2 (skipReason),
+// The empty stage goes in NOW at its final size, so nothing shifts while the chunk and the model load. Off: Data Saver / no WebGL 2 (skipReason),
 // html.vp-off, and ?turntable=off (remembered in pf_turntable; ?turntable=on clears it).
 const ttQ = new URLSearchParams(location.search).get('turntable');
 let ttOff = ttQ === 'off';

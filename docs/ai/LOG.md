@@ -15,7 +15,15 @@ Template
 - by: <model>
 ```
 
-### 2026-11-28 | DOCS-MIGRATION | base e5bed98 | DELIVERED
+### 2026-11-29 | SLOWNET-GATE | base 5c8494e | DELIVERED
+- Files: `src/main.js`; `README.md` (2 lines); `docs/ai/CONTEXT.md`; `docs/ai/LOG.md`; `graphify-out/` regenerated.
+- Change: the slow-network gate is removed from `skipReason` (effectiveType 2g or downlink under 0.5). Only Data Saver and no WebGL 2 skip the 3D now. Why: on the owner's slow Wi-Fi Chrome's downlink estimate crossed 0.5 between reloads, so the wordmark, planes and GLBs vanished together (owner report: Chrome 2/10, Zen 7/10, phones never).
+- Verified: reproduced in headless Chromium (0.4 Mbps / 400 ms: skipped 4 of 4 on `5c8494e`); with the fix the same throttle loads hero and planes (about 46 s, the designed hero shows meanwhile); downlink 0.3, 2g and slow-2g now run; Data Saver and no WebGL 2 still skip. Build OK. `dist/` differs from a control build only in `main.js` (154 B smaller, gzip 3,814 to 3,727 B); every other file is byte-identical; a second fresh clone with the patch builds an identical `dist/`. Smoke on the fix: 63/64, 62/64, 64/64 (the failing checks differ each run: flick, auto-rotate, swaps and tick-after-close); the control build of `e5bed98` also failed one (auto-rotate).
+- Not verified: the live site or any device; the Zen/Firefox and phone failures (cause unknown, see CONTEXT section 7); GPU cost of a slow link now downloading about 1 MB of 3D (three chunk and hero model) it used to skip. The stale phrase "the network is too slow" in the header comment of `src/hero/hero-fallback.js` was left (comment only, outside the task).
+- Next: the owner sends `window.__hero3d` from a failing Zen and phone load; then decide retries in `hero-3d.js`. Phase 8 stays parked.
+- by: Claude Sonnet 5.5
+
+### 2026-11-28 | DOCS-MIGRATION | base e5bed98 | PUSHED 5c8494e (seen in git log 2026-11-29; Actions run 55 green)
 - Files: new `docs/ai/CONTEXT.md`, `docs/ai/LOG.md`, `docs/ai/BACKLOG.md`; `README.md` (3 lines: AI-context pointer, folder-map line, never-published list); `graphify-out/` regenerated (the 3 new .md files appear as rows and nodes, nothing else changed).
 - Change: AI project context moves from Notion (HQ, MIGRATION, ROADMAP, LOG, Backlog: about 90 KB, each fact repeated 3 to 8 times) into 3 repo files. Notion is left untouched as an archive and is no longer read or updated. Dropped on purpose (git history and the Notion archive keep it): per-stage verification write-ups for 4a to 6e, repeated status lines, finished-phase owner-gate checklists, and the PROMPTS and "Update Plan & Code Structure" pages (owner: not needed).
 - Reconciled: the migration chat read a Notion state that still said "7b is next" (it reported a last edit of 2026-11-26); GitHub had 7b, 7c, 7f and "Phase 7 closed", so the repo was treated as the truth. Correction at review (2026-11-28): the Notion pages (HQ, LOG, MIGRATION, ROADMAP) had in fact been updated through `e5bed98`, including the owner's reports. The 7b, 7c and 7f entries below are reconstructed from git; their OWNER-REPORTED lines were added from that Notion record.
