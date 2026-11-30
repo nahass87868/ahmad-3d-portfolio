@@ -6,17 +6,17 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 
 | file | size | lines |
 |---|---|---|
-| `README.md` | 18 KB | 203 |
+| `README.md` | 19 KB | 205 |
 | `index.html` | 5 KB | 66 |
 | `package.json` | 1 KB | 24 |
 | `vite.config.js` | 1 KB | 23 |
 | `.github/workflows/deploy.yml` | 1 KB | 43 |
-| `content/works.js` | 11 KB | 245 |
+| `content/works.js` | 12 KB | 258 |
 | `css/premium.css` | 8 KB | 114 |
-| `css/style.css` | 49 KB | 2232 |
+| `css/style.css` | 50 KB | 2257 |
 | `docs/ai/BACKLOG.md` | 6 KB | 74 |
-| `docs/ai/CONTEXT.md` | 24 KB | 160 |
-| `docs/ai/LOG.md` | 10 KB | 71 |
+| `docs/ai/CONTEXT.md` | 28 KB | 173 |
+| `docs/ai/LOG.md` | 12 KB | 80 |
 | `js/about-photo.js` | 6 KB | 132 |
 | `js/breakdown.js` | 15 KB | 276 |
 | `js/extras.js` | 19 KB | 390 |
@@ -24,16 +24,16 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 | `js/polish.js` | 26 KB | 422 |
 | `js/premium.js` | 22 KB | 360 |
 | `js/script.js` | 84 KB | 2150 |
-| `src/main.js` | 5 KB | 93 |
+| `src/main.js` | 6 KB | 113 |
 | `src/hero/hero-3d.js` | 50 KB | 756 |
 | `src/hero/hero-fallback.js` | 9 KB | 227 |
 | `src/scroll/lenis.js` | 2 KB | 41 |
 | `src/turntable/turntable.js` | 18 KB | 252 |
 | `src/works/planes.js` | 24 KB | 351 |
 | `src/world/world.js` | 6 KB | 99 |
-| `tests/smoke.mjs` | 37 KB | 348 |
+| `tests/smoke.mjs` | 40 KB | 363 |
 | `tools/build-hero-model.py` | 6 KB | 108 |
-| `tools/build-site.mjs` | 9 KB | 101 |
+| `tools/build-site.mjs` | 11 KB | 108 |
 | `tools/build-turntable-models.py` | 11 KB | 190 |
 | `tools/graph-map.py` | 11 KB | 142 |
 
@@ -64,15 +64,15 @@ Never published: `tools/`, `source/`, `.github/`, `node_modules/`, `graphify-out
 |---|---|---|
 | `window.__BUILD__` | src/main.js:7 | - |
 | `window.__HERO3D_GLB__` | - | src/hero/hero-3d.js:346, src/hero/hero-3d.js:741 |
-| `window.__WORKS__` | content/works.js:6 | js/script.js:124, tests/smoke.mjs:113, tools/build-site.mjs:38 |
+| `window.__WORKS__` | content/works.js:6 | js/script.js:124, src/main.js:101, tests/smoke.mjs:113, tests/smoke.mjs:147, tools/build-site.mjs:38 |
 | `window.__breakdown` | js/breakdown.js:42 | js/script.js:1913 |
-| `window.__hero3d` | src/hero/hero-3d.js:110, src/main.js:32, src/main.js:37, src/main.js:45, src/main.js:51 | tests/smoke.mjs:147, tests/smoke.mjs:50, tests/smoke.mjs:51, tests/smoke.mjs:57, tests/smoke.mjs:63, tests/smoke.mjs:69, tests/smoke.mjs:71 |
+| `window.__hero3d` | src/hero/hero-3d.js:110, src/main.js:32, src/main.js:37, src/main.js:45, src/main.js:51 | tests/smoke.mjs:162, tests/smoke.mjs:50, tests/smoke.mjs:51, tests/smoke.mjs:57, tests/smoke.mjs:63, tests/smoke.mjs:69, tests/smoke.mjs:71 |
 | `window.__hero3dReady` | src/main.js:11 | js/premium.js:107, js/premium.js:110, src/hero/hero-3d.js:23 |
 | `window.__hero3dResolve` | src/main.js:12 | src/hero/hero-3d.js:25 |
 | `window.__planes` | src/works/planes.js:95 | src/works/planes.js:13, tests/smoke.mjs:100, tests/smoke.mjs:106, tests/smoke.mjs:70, tests/smoke.mjs:73 |
-| `window.__ttDraws` | tests/smoke.mjs:149 | tests/smoke.mjs:153, tests/smoke.mjs:180, tests/smoke.mjs:184, tests/smoke.mjs:242, tests/smoke.mjs:253, tests/smoke.mjs:290 |
-| `window.__ttGl` | tests/smoke.mjs:149 | tests/smoke.mjs:151, tests/smoke.mjs:288 |
-| `window.__turntable` | src/main.js:85 | js/script.js:1914, src/turntable/turntable.js:2, src/turntable/turntable.js:8, src/turntable/turntable.js:98, tests/smoke.mjs:168, tests/smoke.mjs:184, tests/smoke.mjs:223, tests/smoke.mjs:228, tests/smoke.mjs:242, tests/smoke.mjs:251, tests/smoke.mjs:282, tests/smoke.mjs:285, tests/smoke.mjs:288, tests/smoke.mjs:290, tests/smoke.mjs:297, tests/smoke.mjs:323, tests/smoke.mjs:324, tests/smoke.mjs:328 |
+| `window.__ttDraws` | tests/smoke.mjs:164 | tests/smoke.mjs:168, tests/smoke.mjs:195, tests/smoke.mjs:199, tests/smoke.mjs:257, tests/smoke.mjs:268, tests/smoke.mjs:305 |
+| `window.__ttGl` | tests/smoke.mjs:164 | tests/smoke.mjs:166, tests/smoke.mjs:303 |
+| `window.__turntable` | src/main.js:85 | js/script.js:1914, src/turntable/turntable.js:2, src/turntable/turntable.js:8, src/turntable/turntable.js:98, tests/smoke.mjs:183, tests/smoke.mjs:199, tests/smoke.mjs:238, tests/smoke.mjs:243, tests/smoke.mjs:257, tests/smoke.mjs:266, tests/smoke.mjs:297, tests/smoke.mjs:300, tests/smoke.mjs:303, tests/smoke.mjs:305, tests/smoke.mjs:312, tests/smoke.mjs:338, tests/smoke.mjs:339, tests/smoke.mjs:343 |
 | `window.__vtN` | tests/smoke.mjs:89 | tests/smoke.mjs:95 |
 
 ## Projects (source of truth: `content/works.js`, read by script.js and by the build)
@@ -82,14 +82,14 @@ Never published: `tools/`, `source/`, `.github/`, `node_modules/`, `graphify-out
 | 1 | `realistic-ice` | Realistic Ice Render | Product Visualization | 2 | 0 | yes | - | - |
 | 2 | `soap-animation` | Soap Animation | Product Visualization | 4 | 1 | - | - | - |
 | 3 | `yerba-mate-animation` | Yerba Mate Animation | Product Visualization | 2 | 1 | yes | yerba-mate.glb | yerba-mate |
-| 4 | `asus-product-animation` | Asus Product Animation | Product Visualization | 1 | 1 | - | asus.glb | - |
+| 4 | `asus-product-animation` | Asus Product Animation | Product Visualization | 1 | 1 | - | - | - |
 | 5 | `realistic-water-glass` | Realistic Water Glass Render | Product Visualization | 2 | 0 | - | - | - |
 | 6 | `smartwatch-animation` | Smartwatch Animation | Product Visualization | 1 | 1 | - | - | - |
 | 7 | `nike-shoe-modeling` | Nike Shoe Modeling | 3D Modeling | 6 | 0 | - | nike-shoe.glb | nike-shoe |
 | 8 | `real-estate-exhibition-booth` | Real Estate Exhibition Booth | Interior design & architecture | 8 | 0 | yes | - | - |
 | 9 | `interior-room-design` | Interior Room Design | Interior design & architecture | 2 | 0 | - | - | - |
 | 10 | `booth-design` | Booth Design | Interior design & architecture | 9 | 0 | - | - | - |
-| 11 | `2026-modes-looks` | 2026 Modes & Looks | 3D Art | 7 | 0 | - | 2026-looks.glb | - |
+| 11 | `2026-modes-looks` | 2026 Modes & Looks | 3D Art | 7 | 0 | - | - | - |
 | 12 | `folder-inflation` | Folder Inflation | Simulation | 2 | 2 | yes | - | - |
 | 13 | `vellum-simulation` | Vellum Simulation | Simulation | 1 | 2 | yes | - | - |
 | 14 | `date-cookies-animation` | Date Cookies Animation | Product Visualization | 1 | 2 | yes | date-cookies.glb | date-cookies |

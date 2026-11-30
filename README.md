@@ -25,7 +25,7 @@ ahmad-3d-portfolio/
 ├── tests/      smoke.mjs
 ├── docs/ai/    CONTEXT.md, LOG.md, BACKLOG.md   project context for coding AIs (never published)
 ├── tools/      build-site.mjs, build-hero-model.py, build-turntable-models.py, graph-map.py
-├── source/     portfolio.glb + 6 project .glb files (never published)
+├── source/     portfolio.glb, the 4 turntable models and say-hi.glb (for the Phase 8 footer, not used yet) (never published)
 ├── models/     nike-shoe, yerba-mate, youth-affairs, date-cookies .glb (lean turntable models, generated from source/)
 ├── images/     webp, jpg masters, 1 png master; thumbs/, projects-breakdown/
 ├── videos/     mp4
@@ -51,9 +51,9 @@ npm run preview        # serves dist/ (the real published output)
 npm run test:smoke     # run after npm run build; opens dist/ in Chrome at desktop and phone size
 ```
 
-A good build ends with: `OK  134 files identical to source (85.7 MB) + index.html ... + 16 share-card pages + the modern layer (6 files, 811 KB)` (main.js plus the hero, three, lenis, planes and turntable chunks). The build stops with a list of problems if `content/works.js` is wrong (see below) or if a published copy differs from its source.
+A good build ends with: `OK  134 files identical to source (85.7 MB) + index.html ... + 16 share-card pages + the modern layer (6 files, 812 KB)` (main.js plus the hero, three, lenis, planes and turntable chunks). The build stops with a list of problems if `content/works.js` is wrong (see below) or if a published copy differs from its source.
 
-The smoke test prints one PASS/FAIL line per check (64 in total: 34 desktop, 30 phone) and ends with `SMOKE TEST PASSED` or `SMOKE TEST FAILED (n)`. It takes about 100 s (software rendering, no GPU) and uses fixed waits, so re-run once before blaming a change.
+The smoke test prints one PASS/FAIL line per check (66 in total: 35 desktop, 31 phone) and ends with `SMOKE TEST PASSED` or `SMOKE TEST FAILED (n)`. It takes about 100 s (software rendering, no GPU) and uses fixed waits, so re-run once before blaming a change.
 
 ## Deployment
 
@@ -61,7 +61,7 @@ Push to `main`. GitHub Actions ("Deploy site", `.github/workflows/deploy.yml`) r
 
 ## Add or edit a project
 
-Edit `content/works.js` only. Each project has: `slug`, `title`, `category`, `year`, `thumb`, `images` (list), `videos` (list), `description`, `details`, `tools` (list), and optionally `breakdown: [width, height]` (the Wire / Clay / Final slider; 6 projects have it) and `model: '<name>'` (the 3D model for the project-panel turntable; 4 projects have it; see "Add a 3D model"). File names are given without the extension.
+Edit `content/works.js` only. Each project has: `slug`, `title`, `category`, `year`, `thumb`, `images` (list), `videos` (list), `description`, `details`, `tools` (list), and optionally `breakdown: [width, height]` (the Wire / Clay / Final slider; 6 projects have it), `model: '<name>'` (the 3D model for the project-panel turntable; 4 projects have it; see "Add a 3D model") and `accent: ['#dark', '#light']` (the project's accent colour inside its panel; 13 projects have it; see below). File names are given without the extension.
 
 | Field | File that must exist |
 |---|---|
@@ -72,7 +72,9 @@ Edit `content/works.js` only. Each project has: `slug`, `title`, `category`, `ye
 | `model` (if set) | `models/<model>.glb` (must be a GLB file; generated, see "Rebuild the turntable models") |
 | `slug` | `og/<slug>.jpg` (only a warning if missing: the share card has no preview image) |
 
-`npm run build` stops with a readable list if a required field is empty, a list is missing, `images` is empty, a slug is duplicated, `breakdown` is malformed, `model` is not a plain file name, or a file above is missing (`og/` excepted).
+`npm run build` stops with a readable list if a required field is empty, a list is missing, `images` is empty, a slug is duplicated, `breakdown` is malformed, `model` is not a plain file name, `accent` is not two `#rrggbb` colours or one of them has less than 3:1 contrast against the page colour of its mode (`#0c0c0b` dark, `#f1eee8` light; keep equal to `--bg` in `css/style.css`), or a file above is missing (`og/` excepted).
+
+`accent` shows only inside that project's panel: a small square before "The idea" and the colour of the Previous / Next underline. It is a separate variable (`--pacc` on `#panel`), so the visitor's colour scheme (`--acc`) is never changed; a project without `accent`, and the Solid and Wire viewport modes, keep the scheme accent. To change a colour, edit the two hex values; pick light values that are dark enough for the light page.
 Not checked by the build: add each new image's `[width, height]` to the `IMAGE_SIZES` map in `js/script.js` so the gallery reserves space while loading.
 
 ## Asset conventions

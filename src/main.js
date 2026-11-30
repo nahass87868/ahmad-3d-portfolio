@@ -91,3 +91,23 @@ window.__turntable = (body, work) => {
   import('./turntable/turntable.js').then((m) => { if (!dead) stop = m.mountTurntable(el, work); }).catch(() => el.remove());
   return () => { dead = 1; if (stop) stop(); el.remove(); };
 };
+
+// Phase 8a: per-project accent, inside the project panel only. content/works.js `accent: [dark, light]` becomes --pacc on #panel (css/style.css, end of file).
+// :root and --acc (the visitor's scheme, which the hero reads) are never touched. Watching the panel body keeps the panel code in js/script.js untouched.
+const watchAccent = (panel) => {
+  const body = panel.querySelector('.panel-body');
+  new MutationObserver(() => { // the body's children are replaced on every open, every project swap and (after the slide-out) every close
+    const m = /^#work\/([a-z0-9-]+)\/?$/.exec(location.hash);
+    const w = body.querySelector('.project') && m && (window.__WORKS__ || []).find((x) => x.slug === m[1]);
+    const on = !!(w && w.accent);
+    panel.toggleAttribute('data-pacc', on);
+    if (on) { panel.style.setProperty('--pacc-d', w.accent[0]); panel.style.setProperty('--pacc-l', w.accent[1]); }
+  }).observe(body, { childList: true });
+};
+const panelEl = document.getElementById('panel'); // script.js builds the page after this module runs, so usually it is not there yet
+if (panelEl) watchAccent(panelEl);
+else {
+  const mo = new MutationObserver(() => { const p = document.getElementById('panel'); if (p) { mo.disconnect(); watchAccent(p); } });
+  mo.observe(document.documentElement, { childList: true, subtree: true });
+  setTimeout(() => mo.disconnect(), 15000);
+}

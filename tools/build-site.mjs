@@ -38,6 +38,9 @@ vm.runInNewContext(readFileSync(join(ROOT, 'content/works.js'), 'utf8'), ctx);
 const works = ctx.window.__WORKS__;
 if (!Array.isArray(works) || !works.length) fail('content/works.js has no projects');
 // content check: collect every problem in works.js, then stop once with the full list
+const ACCENT_BG = ['#0c0c0b', '#f1eee8']; // the panel's page colour in dark and light: keep equal to --bg in css/style.css
+const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const contrast = (x, y) => { const [hi, lo] = [lum(x), lum(y)].sort((m, n) => n - m); return (hi + 0.05) / (lo + 0.05); }; // WCAG contrast ratio
 const problems = [], slugs = new Set(), isText = (v) => typeof v === 'string' && v.trim() !== '';
 works.forEach((w, i) => {
   const bad = (m) => problems.push(`project #${i + 1}${w && isText(w.slug) ? ' "' + w.slug + '"' : ''}: ${m}`);
@@ -57,6 +60,10 @@ works.forEach((w, i) => {
     if (!isText(w.model) || !/^[a-z0-9-]+$/.test(w.model)) bad('"model" must be a file name such as "nike-shoe"');
     else if (!existsSync(join(ROOT, f))) bad(`missing file ${f}`);
     else if (readFileSync(join(ROOT, f)).subarray(0, 4).toString('latin1') !== 'glTF') bad(`${f} is not a GLB file`);
+  }
+  if (w.accent !== undefined) { // project panel accent [dark, light]: two #rrggbb colours, each at least 3:1 against the page colour of its mode (WCAG 1.4.11)
+    if (!Array.isArray(w.accent) || w.accent.length !== 2 || !w.accent.every((c) => /^#[0-9a-f]{6}$/i.test(c))) bad('"accent" must be [dark, light], two colours such as "#c1865c"');
+    else w.accent.forEach((c, k) => { const r = contrast(c, ACCENT_BG[k]); if (r < 3) bad(`accent ${['dark', 'light'][k]} ${c} has contrast ${r.toFixed(2)}:1 against the page (needs 3:1)`); });
   }
 });
 if (problems.length) fail(`content/works.js has ${problems.length} problem(s):\n  - ` + problems.join('\n  - '));

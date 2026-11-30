@@ -2230,3 +2230,28 @@ html[data-vp='wire'] .tile > a:after {
 .bd-stop.on {
   color: var(--ink);
 }
+
+/* ═══════════ project accent (src/main.js, Phase 8a; content/works.js `accent: [dark, light]`) ═══════════ */
+/* Inside the project panel only. --pacc is separate from --acc, so the visitor's colour scheme (and the hero, which reads --acc) is never touched.
+   Two touches: an 8px square before "The idea", and the colour of the Previous / Next underline. Solid and wire viewport modes keep their own look. */
+#panel[data-pacc] {
+  --pacc: var(--pacc-d);
+}
+:root[data-theme='light'] #panel[data-pacc] {
+  --pacc: var(--pacc-l);
+}
+html[data-vp='solid'] #panel[data-pacc],
+html[data-vp='wire'] #panel[data-pacc] {
+  --pacc: var(--acc) !important;
+}
+#panel[data-pacc] .story > span:before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  background: var(--pacc);
+}
+#panel[data-pacc] .pn a b {
+  text-decoration-color: var(--pacc);
+}

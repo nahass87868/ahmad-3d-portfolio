@@ -31,6 +31,7 @@ window.__WORKS__ = [
     details:
       'A product animation focused on aloe vera soap, material response, lighting, camera movement, and compositing.',
     tools: ['Blender', 'Cycles', 'Compositing'],
+    accent: ['#bdc657', '#686f25'], // panel accent [dark, light]
   },
   {
     slug: 'yerba-mate-animation',
@@ -43,6 +44,7 @@ window.__WORKS__ = [
     description: 'Refreshing beverage hero shot with condensation and motion.',
     details: 'Product-focused beverage visualization with emphasis on materials, condensation, lighting, and motion.',
     tools: ['Blender', 'Cycles', 'Product Visualization'],
+    accent: ['#c1865c', '#945e38'], // panel accent [dark, light]
     breakdown: [2048, 2048], // wire/clay/final trio in images/projects-breakdown/yerba-mate-animation-image-wire|clay|final.webp; value = pixel size (box ratio)
     model: 'yerba-mate', // 3D model for the project panel turntable: models/yerba-mate.glb, built from source/yerba-mate.glb by tools/build-turntable-models.py
   },
@@ -69,6 +71,7 @@ window.__WORKS__ = [
     description: 'A realistic study of transparent glass and water.',
     details: 'Focused on believable transparency, refraction, liquid shading, lighting, and studio composition.',
     tools: ['Blender', 'Cycles', 'Materials', 'Lighting'],
+    accent: ['#c1865c', '#945e38'], // panel accent [dark, light]
   },
   {
     slug: 'smartwatch-animation',
@@ -82,6 +85,7 @@ window.__WORKS__ = [
     details:
       'A close-up product animation emphasizing clean forms, controlled lighting, materials, and camera movement.',
     tools: ['Blender', 'Product Visualization', 'Motion'],
+    accent: ['#6079c3', '#415baa'], // panel accent [dark, light]
   },
   {
     slug: 'nike-shoe-modeling',
@@ -125,6 +129,7 @@ window.__WORKS__ = [
     details:
       'A black steel frame carries a wood slat roof with integrated LED strips. The layout includes a marble-and-wood reception desk, a lounge with a wooden sofa set, wall panels showing building elevations, and a glass-enclosed meeting room. Warm wood, stone and concealed lighting tie the space together. Modeled and rendered in Blender 5.2 LTS with Cycles.',
     tools: ['Blender', 'Cycles', 'Interior Design', 'Lighting'],
+    accent: ['#ca8554', '#9c5d30'], // panel accent [dark, light]
     breakdown: [2560, 1440], // wire/clay/final trio in images/projects-breakdown/real-estate-exhibition-booth-image-wire|clay|final.webp; value = pixel size (box ratio)
   },
   {
@@ -139,6 +144,7 @@ window.__WORKS__ = [
     details:
       'Interior environment work with attention to materials, lighting, composition, and realistic scene presentation.',
     tools: ['Blender', 'Cycles', 'Environment Design', 'Lighting'],
+    accent: ['#c1865c', '#945e38'], // panel accent [dark, light]
   },
   {
     slug: 'booth-design',
@@ -162,6 +168,7 @@ window.__WORKS__ = [
     details:
       'A booth design modeled and rendered in Blender using Cycles, focused on modern architectural form, warm wood materials, lighting, and premium presentation.',
     tools: ['Blender', 'Cycles', 'Interior Design', 'Lighting'],
+    accent: ['#cd8551', '#9a5a2d'], // panel accent [dark, light]
   },
   {
     slug: '2026-modes-looks',
@@ -174,6 +181,7 @@ window.__WORKS__ = [
     description: 'A visual exploration of different 3D moods, forms, and looks.',
     details: 'An experimental collection exploring visual direction, lighting, materials, composition, and style.',
     tools: ['Blender', 'Lighting', 'Materials', 'Look Development'],
+    accent: ['#ce8450', '#9b5a2c'], // panel accent [dark, light]
   },
   {
     slug: 'folder-inflation',
@@ -187,6 +195,7 @@ window.__WORKS__ = [
     details:
       'A procedural-style experiment combining soft body deformation, procedural shading, and volumetric smoke.',
     tools: ['Blender', 'Soft Body', 'Smoke', 'Procedural Shading'],
+    accent: ['#df9c3f', '#946119'], // panel accent [dark, light]
     breakdown: [2048, 2048], // wire/clay/final trio in images/projects-breakdown/folder-inflation-image-wire|clay|final.webp; value = pixel size (box ratio)
   },
   {
@@ -200,6 +209,7 @@ window.__WORKS__ = [
     description: 'A procedural growth-style simulation study.',
     details: 'A Houdini-inspired simulation experiment recreated with Blender techniques and procedural control.',
     tools: ['Blender', 'Geometry Nodes', 'Simulation', 'Procedural'],
+    accent: ['#4f99cf', '#2c70a0'], // panel accent [dark, light]
     breakdown: [1080, 1920], // wire/clay/final trio in images/projects-breakdown/vellum-simulation-image-wire|clay|final.webp; value = pixel size (box ratio)
   },
   {
@@ -213,6 +223,7 @@ window.__WORKS__ = [
     description: 'Food-focused product animation with controlled lighting and presentation.',
     details: 'A product visualization study focused on food form, materials, lighting, and camera movement.',
     tools: ['Blender', 'Cycles', 'Product Animation'],
+    accent: ['#da8244', '#a25620'], // panel accent [dark, light]
     breakdown: [2560, 1440], // wire/clay/final trio in images/projects-breakdown/date-cookies-animation-image-wire|clay|final.webp; value = pixel size (box ratio)
     model: 'date-cookies', // 3D model for the project panel turntable: models/date-cookies.glb, built from source/date-cookies.glb by tools/build-turntable-models.py
   },
@@ -228,6 +239,7 @@ window.__WORKS__ = [
     details:
       'Exploration of glass shaders, material alpha animation, camera movement, keyframes, and textured lighting.',
     tools: ['Blender', 'Logo Animation', 'Glass Shaders', 'Lighting'],
+    accent: ['#2f7fee', '#1265d9'], // panel accent [dark, light]
   },
   {
     slug: 'youth-affairs-logo-animation',
@@ -240,6 +252,7 @@ window.__WORKS__ = [
     description: '3D logo animation with final renders and making-of material.',
     details: 'A logo motion project developed through modeling, materials, lighting, animation, and final rendering.',
     tools: ['Blender', 'Logo Animation', 'Motion Design'],
+    accent: ['#44b4d9', '#1d7490'], // panel accent [dark, light]
     model: 'youth-affairs', // 3D model for the project panel turntable: models/youth-affairs.glb, built from source/youth-affairs.glb by tools/build-turntable-models.py
   },
 ];

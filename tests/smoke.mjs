@@ -135,13 +135,28 @@ for (const [profile, ctxOpts] of [
   // breakdown slider: a flagged project shows it at "Wire" (scroll moves it from there), an arrow key changes the layer, a project without the flag has none
   await page.evaluate(() => { location.hash = '#work/realistic-ice'; }); await page.waitForTimeout(2500);
   const bd0 = await page.locator('.bd-stage[role=slider]').getAttribute('aria-valuetext');
+  const accNone = await page.evaluate(() => document.getElementById('panel').hasAttribute('data-pacc')); // Phase 8a: realistic-ice has no `accent`
   await page.locator('.bd-stage').evaluate((e) => e.focus({ preventScroll: true })); await page.keyboard.press('ArrowRight'); // preventScroll: scroll would move the slider
   const bd1 = await page.locator('.bd-stage').getAttribute('aria-valuetext');
   await page.evaluate(() => { location.hash = '#work/realistic-water-glass'; }); await page.waitForTimeout(2500);
   const bdNone = await page.locator('.bd').count();
   const ttNone = await page.locator('.x-turn').count(); // Phase 7b: realistic-water-glass has no `model`, so no stage
   check(profile, 'breakdown slider: Wire, arrow key changes layer, none without the flag', bd0 === 'Wire' && bd1 === 'Clay' && bdNone === 0, `${bd0} / ${bd1} / ${bdNone}`);
+
+  // Phase 8a: per-project accent (works.js `accent: [dark, light]`). Inside the panel only, as --pacc; --acc stays the visitor's scheme; light mode and solid shading get their own value; cleared after close.
+  const accW = await page.evaluate(() => window.__WORKS__.find((w) => w.slug === 'realistic-water-glass').accent);
+  const rgb = (h) => `rgb(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(', ')})`;
+  const accNow = () => page.evaluate(() => { const p = document.getElementById('panel'), s = p.querySelector('.story > span'); return { on: p.hasAttribute('data-pacc'), pacc: getComputedStyle(p).getPropertyValue('--pacc').trim(), acc: getComputedStyle(document.documentElement).getPropertyValue('--acc').trim(), sq: s && getComputedStyle(s, '::before').backgroundColor }; });
+  const accD = await accNow();
+  await page.evaluate(() => document.getElementById('md').click()); await page.waitForTimeout(300); const accL = await accNow(); // the phone hides the dock and the toolbar, a DOM click still works
+  await page.evaluate(() => document.getElementById('md').click()); await page.waitForTimeout(300);
+  await page.evaluate(() => document.querySelector('.vpt button[data-k=solid]').click()); await page.waitForTimeout(300); const accS = await accNow();
+  await page.evaluate(() => document.querySelector('.vpt button[data-k=ren]').click()); await page.waitForTimeout(300);
   await page.keyboard.press('Escape'); await page.waitForTimeout(1500);
+  const accGone = await page.evaluate(() => document.getElementById('panel').hasAttribute('data-pacc'));
+  check(profile, 'project accent: --pacc in the panel only (dark, light, solid mode falls back), none without the field or after close, --acc stays the visitor\'s scheme',
+    !accNone && accD.on && accD.pacc.toLowerCase() === accW[0] && accD.sq === rgb(accW[0]) && accL.pacc.toLowerCase() === accW[1] && accL.sq === rgb(accW[1]) && accS.pacc === accS.acc && accD.acc === '#D4663A' && accL.acc === '#B8501F' && !accGone,
+    JSON.stringify({ accNone, accD, accL, accS, accGone }));
 
   // Phase 7b: the project-panel turntable stage (it follows the hero's skip rules, so only when the 3D world runs)
   if (await page.evaluate(() => !!window.__hero3d && window.__hero3d.state === 'running')) {

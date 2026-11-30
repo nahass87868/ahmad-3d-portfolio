@@ -15,7 +15,16 @@ Template
 - by: <model>
 ```
 
-### 2026-11-29 | SLOWNET-GATE | base 5c8494e | DELIVERED
+### 2026-11-30 | PHASE-8A | base 9fe1b59 | DELIVERED
+- Files: `content/works.js` (13 `accent` lines); `src/main.js` (`watchAccent`); `css/style.css` (new section at the end); `tools/build-site.mjs` (accent check); `tests/smoke.mjs` (+1 check per profile); `README.md`; `docs/ai/CONTEXT.md`, `LOG.md`, `BACKLOG.md` (B7 marked selected); `graphify-out/` regenerated.
+- Reconcile: HEAD `9fe1b59` was two commits ahead of the docs. SLOWNET-GATE is PUSHED `536db3a` (its files in HEAD match its entry below); `9fe1b59` "3d wordmarks" (owner, no task ID, `source/` only: removed 2026-looks.glb and asus.glb, added say-hi.glb) is PUSHED. Actions runs 56 and 57 completed successfully (read from the Actions page).
+- Change: Phase 8 stage 1. Optional `accent: [dark, light]` per project (13 of 16; realistic-ice, asus, nike-shoe have no saturated colour in their thumbnail, so none). It shows only inside the panel through `--pacc` on `#panel`; `:root` and `--acc` are untouched. Two touches: an 8px square before "The idea" and the Previous / Next underline colour. The build rejects a malformed value or a contrast under 3:1.
+- Verified: build OK; a deliberately bad accent fails the build and names both problems; `dist/` differs from a control build of `9fe1b59` in exactly 3 files (works.js, style.css, main.js); smoke 66/66 on the first run (35 desktop + 31 phone, new check included); the same probe on the control build shows no accent, so the check can fail; screenshots in headless Chromium (dark and light, hover underline, a no-accent project unchanged); eager gzip +686 B, lazy +0; a second fresh clone with the files builds a byte-identical `dist/`.
+- Not verified: any real device, Safari or Firefox; the colours are proposals from the thumbnails (7 of 13 are near Copper), not art-directed; contrast against images; the control build under smoke (not run, nothing failed).
+- Next: the owner pushes; then 8b, kinetic type on headings.
+- by: Claude Sonnet 5.5
+
+### 2026-11-29 | SLOWNET-GATE | base 5c8494e | PUSHED 536db3a (seen in git log 2026-11-30; Actions run 56 green)
 - Files: `src/main.js`; `README.md` (2 lines); `docs/ai/CONTEXT.md`; `docs/ai/LOG.md`; `graphify-out/` regenerated.
 - Change: the slow-network gate is removed from `skipReason` (effectiveType 2g or downlink under 0.5). Only Data Saver and no WebGL 2 skip the 3D now. Why: on the owner's slow Wi-Fi Chrome's downlink estimate crossed 0.5 between reloads, so the wordmark, planes and GLBs vanished together (owner report: Chrome 2/10, Zen 7/10, phones never).
 - Verified: reproduced in headless Chromium (0.4 Mbps / 400 ms: skipped 4 of 4 on `5c8494e`); with the fix the same throttle loads hero and planes (about 46 s, the designed hero shows meanwhile); downlink 0.3, 2g and slow-2g now run; Data Saver and no WebGL 2 still skip. Build OK. `dist/` differs from a control build only in `main.js` (154 B smaller, gzip 3,814 to 3,727 B); every other file is byte-identical; a second fresh clone with the patch builds an identical `dist/`. Smoke on the fix: 63/64, 62/64, 64/64 (the failing checks differ each run: flick, auto-rotate, swaps and tick-after-close); the control build of `e5bed98` also failed one (auto-rotate).
