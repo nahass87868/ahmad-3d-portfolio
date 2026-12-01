@@ -22,7 +22,7 @@ ahmad-3d-portfolio/
 │               world/, scroll/,    world/world.js (the one renderer and loop), scroll/lenis.js,
 │               works/, turntable/  works/planes.js (the project-grid image layer),
 │                                   turntable/turntable.js (the project-panel 3D stage)
-├── tests/      smoke.mjs
+├── tests/      smoke.mjs, lenis-checks.mjs (scroll and touch regression gate)
 ├── docs/ai/    CONTEXT.md, LOG.md, BACKLOG.md   project context for coding AIs (never published)
 ├── tools/      build-site.mjs, build-hero-model.py, build-turntable-models.py, graph-map.py
 ├── source/     portfolio.glb, the 4 turntable models and say-hi.glb (for the Phase 8 footer, not used yet) (never published)
@@ -49,11 +49,14 @@ npm run dev            # Vite dev server (http://localhost:5173). Not byte-ident
 npm run build          # builds into dist/; must end with a line starting "OK"
 npm run preview        # serves dist/ (the real published output)
 npm run test:smoke     # run after npm run build; opens dist/ in Chrome at desktop and phone size
+node tests/lenis-checks.mjs [--control <dist>] [--candidate <dist>]   # scroll and touch regression gate: compares two builds (both default to ./dist)
 ```
 
 A good build ends with: `OK  134 files identical to source (85.7 MB) + index.html ... + 16 share-card pages + the modern layer (6 files, 812 KB)` (main.js plus the hero, three, lenis, planes and turntable chunks). The build stops with a list of problems if `content/works.js` is wrong (see below) or if a published copy differs from its source.
 
 The smoke test prints one PASS/FAIL line per check (66 in total: 35 desktop, 31 phone) and ends with `SMOKE TEST PASSED` or `SMOKE TEST FAILED (n)`. It takes about 100 s (software rendering, no GPU) and uses fixed waits, so re-run once before blaming a change.
+
+`tests/lenis-checks.mjs` compares a control build and a candidate build in headless Chromium (software GL, so the numbers are relative, never real-device results): idle rAF per second and GSAP ticker frames (home and an open project panel, desktop and phone; the desktop home page is shown but not judged, it is render-bound in software GL and too noisy), whether Lenis loads (`window.lenis`), the hero hold-drag, plain swipe, turntable drag, panel swipe-down close and the desktop wheel glide. It prints one table and a PASS/FAIL line, exits 1 on a regression, and takes about 5 minutes for a pair. To make a control dist: clone the previous commit into a second folder, then `npm ci && npm run build` there, and pass its `dist` as `--control`. Not part of `npm run test:smoke` and not run by Actions.
 
 ## Deployment
 
