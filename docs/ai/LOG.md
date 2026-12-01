@@ -15,8 +15,17 @@ Template
 - by: <model>
 ```
 
-### 2026-12-01 | P8B-L0-HARNESS | base a9f0be8 | DELIVERED
-- Files: new `tests/lenis-checks.mjs` (145 lines); `README.md` (folder map, Commands); `docs/ai/CONTEXT.md` (5, 6, 7, 8), `LOG.md`; `graphify-out/` regenerated. No product code, no package files.
+### 2026-12-01 | P8-ROADMAP-SYNC | base 8f64a22 | DELIVERED
+- Files: `docs/ai/CONTEXT.md` (6, 7, 8), `LOG.md`; `graphify-out/` regenerated. Docs only: no code, no package files, no README change.
+- Reconcile: HEAD `8f64a22` is P8B-L0-HARNESS, PUSHED (found by `git log --grep`; its 8 files match its entry); Actions run 59 green, read from the Actions page. CONTEXT section 6 still said L0 was only DELIVERED.
+- Change: the owner asked for the whole Phase 8 plan in the repo docs (an earlier standalone document was a mistake and is not part of the repo). Section 8 now holds all stages 8A to 8E (status, task IDs, skills; skipped skills); for 8B the visual spec, technical approach, Lenis facts, decisions, and L1 to M1 each with Files / Not touched / Depends / Skills / Done when / Rollback; for 8C to 8E known facts, plan, risks, proposed acceptance; the device matrix and the approvals still needed. Section 7 gets a Phase 8b block. L0's findings sharpened the acceptance rules: ticker frames and the panel cells are judged strictly, the home cells by a same-session median.
+- Verified: L0 harness HEAD vs HEAD on this fresh clone, 20/20 PASS in 1 run; the phone-home idle cell read 105.5 and 86.8 on a byte-identical dist and 58 to 84.5 in 5 more reads (earlier sessions 124), the panel cells stayed 124.3 and 64, so home idle is session dependent (CONTEXT section 7). Build OK; `dist/` byte-identical to a control build of `8f64a22` (`diff -r` empty); smoke 66/66 on the first run.
+- Not verified: any real device, Safari, Firefox; that harness checks 2 to 7 can fail; the proposed acceptance of 8C to 8E and every look and number in the 8B visual spec (starting values, judged by the owner on screen).
+- Next: the owner pushes; the next task flips this entry to PUSHED <sha7>. L1 starts only when the owner authorizes it.
+- by: Claude Sonnet 5.5
+
+### 2026-12-01 | P8B-L0-HARNESS | base a9f0be8 | PUSHED 8f64a22 (seen in git log 2026-12-01; Actions run 59 green, read from the Actions page)
+- Files: new `tests/lenis-checks.mjs` (146 lines; corrected by P8-ROADMAP-SYNC); `README.md` (folder map, Commands); `docs/ai/CONTEXT.md` (5, 6, 7, 8), `LOG.md`; `graphify-out/` regenerated. No product code, no package files.
 - Reconcile: HEAD `a9f0be8` was one commit ahead of CONTEXT. PHASE-8A is PUSHED `a9f0be8` (found by `git log --grep`; its 13 files match its entry; Actions run 58 green, read from the Actions page). CONTEXT had no "P8B" line: Phase 8 item 2 (kinetic type) is replaced by the L0 to M1 roadmap.
 - Change: standalone gate comparing a control and a candidate `dist/` (7 checks: idle rAF/s, GSAP ticker frames, `window.lenis`, hero hold-drag, turntable drag, panel swipe-down close, wheel glide). Touch via CDP `Input.dispatchTouchEvent`. Not in package.json, not run by Actions.
 - Baseline (sandbox, software GL, relative only; control `a9f0be8`, range over HEAD-vs-HEAD runs): idle rAF/s desktop home 38 to 50 (render-bound, about 11 frames/s; info only), desktop panel 124, phone home 124, phone panel 64; ticker frames/s desktop home 10 to 13 (info only), desktop panel 60, phone 0; `window.lenis` desktop yes, phone no, reduced no; hold-drag `scrollY` 0; swipe 385; turntable horizontal drag `drag` true and panel `scrollTop` +0, vertical swipe `drag` false; swipe-down close true; wheel 600 ends at 600, 90 % at 200 to 360 ms, 99 % at 710 to 980 ms.
