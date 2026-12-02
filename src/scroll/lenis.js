@@ -21,8 +21,22 @@ if (gsap) {
     wheelMultiplier: FEEL.wheelMultiplier,
     respectReducedMotion: false, // main.js already applied the site's rule, ?motion=full included
     prevent: (node) => node.id === 'panel', // the project panel keeps its native scroll (Phase 4c reads panel.scrollTop)
+    virtualScroll: () => { wake(); return true; }, // any wheel or touch input wakes the clock; true = Lenis handles the event as before
   });
-  gsap.ticker.add(() => lenis.raf(performance.now()));
+
+  // On demand: GSAP's ticker (a rAF every frame) runs only while Lenis moves, so the page idles at rest. Native scrolls (keys, scrollbar, hash links)
+  // reach Lenis through its own scroll listener and need no frames. Sleep on isScrolling only: isTouching sticks true on a stopped parent (panel open).
+  let awake = false;
+  const tick = () => {
+    lenis.raf(performance.now());
+    if (!lenis.isScrolling) { gsap.ticker.remove(tick); awake = false; }
+  };
+  const wake = () => {
+    if (awake) return;
+    awake = true;
+    lenis.time = 0; // the first frame after a sleep must not count the whole sleep as one frame's time
+    gsap.ticker.add(tick);
+  };
   if (ST) lenis.on('scroll', () => ST.update());
 
   // While it glides Lenis rewrites the scroll position every frame, which would cancel the browser's own scroll for a nav link or a scroll key

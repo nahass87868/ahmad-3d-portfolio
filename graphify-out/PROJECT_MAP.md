@@ -15,8 +15,8 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 | `css/premium.css` | 8 KB | 114 |
 | `css/style.css` | 50 KB | 2257 |
 | `docs/ai/BACKLOG.md` | 6 KB | 74 |
-| `docs/ai/CONTEXT.md` | 51 KB | 243 |
-| `docs/ai/LOG.md` | 19 KB | 109 |
+| `docs/ai/CONTEXT.md` | 54 KB | 245 |
+| `docs/ai/LOG.md` | 22 KB | 119 |
 | `js/about-photo.js` | 6 KB | 132 |
 | `js/breakdown.js` | 15 KB | 276 |
 | `js/extras.js` | 19 KB | 390 |
@@ -27,7 +27,7 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 | `src/main.js` | 6 KB | 113 |
 | `src/hero/hero-3d.js` | 50 KB | 756 |
 | `src/hero/hero-fallback.js` | 9 KB | 227 |
-| `src/scroll/lenis.js` | 2 KB | 41 |
+| `src/scroll/lenis.js` | 3 KB | 55 |
 | `src/turntable/turntable.js` | 18 KB | 252 |
 | `src/works/planes.js` | 24 KB | 351 |
 | `src/world/world.js` | 6 KB | 99 |
