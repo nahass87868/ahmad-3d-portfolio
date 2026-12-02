@@ -75,7 +75,7 @@ Nodes (31): runs-on, steps, concurrency, cancel-in-progress, group, environment,
 
 ### Community 4 - "package.json + lenis.js"
 Cohesion: 0.08
-Nodes (24): dependencies, lenis@1.3.27, three@0.186.1, description, devDependencies, playwright-core@1.65.1, vite@8.3.5, engines (+16 more)
+Nodes (24): dependencies, lenis@1.3.29, three@0.186.1, description, devDependencies, playwright-core@1.65.1, vite@8.3.5, engines (+16 more)
 
 ### Community 6 - "smoke.mjs"
 Cohesion: 0.08

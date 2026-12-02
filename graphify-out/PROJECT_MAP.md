@@ -15,8 +15,8 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 | `css/premium.css` | 8 KB | 114 |
 | `css/style.css` | 50 KB | 2257 |
 | `docs/ai/BACKLOG.md` | 6 KB | 74 |
-| `docs/ai/CONTEXT.md` | 50 KB | 243 |
-| `docs/ai/LOG.md` | 17 KB | 99 |
+| `docs/ai/CONTEXT.md` | 51 KB | 243 |
+| `docs/ai/LOG.md` | 19 KB | 109 |
 | `js/about-photo.js` | 6 KB | 132 |
 | `js/breakdown.js` | 15 KB | 276 |
 | `js/extras.js` | 19 KB | 390 |
