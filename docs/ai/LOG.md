@@ -15,7 +15,17 @@ Template
 - by: <model>
 ```
 
-### 2026-12-02 | DOCS-START-TIDY | base ce434e2 | DELIVERED
+### 2026-12-03 | P8B-L3-INPUT-GUARD | base 60bb935 | DELIVERED
+- Files: `src/scroll/lenis.js` (+10 -3), `src/main.js` (+4 -1, the gate only), `tests/lenis-checks.mjs` (checks 8 to 10), `README.md` (switches table, Lenis paragraph, Commands), `docs/ai/CONTEXT.md` (header, 3, 5, 6, 7, 8), `LOG.md`; `graphify-out/` regenerated. No package files, `index.html`, `js/*`, `hero-3d.js`, FEEL, `QuietLenis`, ticker or `#panel` entry touched.
+- Reconcile: HEAD `60bb935` is DOCS-START-TIDY, PUSHED (found by `git log --grep`; Actions run 63 green, read from the Actions page; its 4 files match its entry). CONTEXT 6 still said HEAD `ce434e2`: fixed here.
+- Change: `prevent(node)` also returns true for a touch event that is already `defaultPrevented`; `?lenis=touch` (per load) starts Lenis on touch with `syncTouch` on, Lenis defaults; `?lenis=off` (per load) never imports it. Reduced motion still wins over `?lenis=touch`. Defaults unchanged.
+- Deviation from the task text: the live event is taken from Lenis's own `virtualScroll(data)` hook (1.3.29 calls it, then `prevent`, for the same event in one window/bubble/`passive:false` listener call; the hero's `touchmove` handler runs before it) instead of new capture-phase listeners: 0 extra listeners, same event read at the same moment. The capture variant was not built or measured.
+- Verified (sandbox, Chromium touch emulation, software GL, relative; NOT device results): build OK; eager gzip -9 127,121 to 127,145 (+24 B), lazy 282,008 to 282,063 (+55 B); `dist/` differs from control only in `main.js` and the Lenis chunk; smoke 66/66 first run; second-clone replay (zip applied to a fresh clone, `git status` showed exactly the 10 files, `dist/` byte-identical): smoke 65/66 (the turntable flick check, a known sandbox-timing check) then 66/66 on the re-run; harness 2 runs: 36/37 (my new chunk detector matched the page URL; fixed) then 37/37. Hold-drag under `?lenis=touch`: 0 px (no-guard scratch variant: 300 px, 2 of 2). Numbers: CONTEXT 7.
+- Not verified: any real device, Safari, Firefox; `?lenis=touch` feel; hybrid desktop with touch; the capture-phase variant; harness rows 9 and 10 cannot-fail demonstration (only row 8's gesture was shown to fail). Assumptions: both switches per load; reduced motion beats `?lenis=touch`; `syncTouch` uses Lenis defaults.
+- Next: the owner pushes; the next task flips this entry to PUSHED <sha7>. L4 starts only when the owner authorizes it.
+- by: Claude Sonnet 5.5
+
+### 2026-12-02 | DOCS-START-TIDY | base ce434e2 | PUSHED 60bb935 (seen in git log 2026-12-03; Actions run 63 green, read from the Actions page)
 - Files: `docs/ai/CONTEXT.md` (header, 1, 6, 8), `LOG.md`; `graphify-out/` regenerated. Docs only: no code, no package files, no README change.
 - Reconcile: HEAD `ce434e2` is L2, PUSHED (git log --grep); Actions run 62 green, read from the Actions page; its 7 files match its entry. L1 was already PUSHED `4516488`. CONTEXT 6 and 8 still said L2 DELIVERED and the 8B table row still said L1 DELIVERED / L2 waits: fixed.
 - Change: START step 1 no longer reads CONTEXT whole: sections 1, 2, 3, 4, 6, 9 and the section 7 "Test harness" block always, then section 5, the section 7 area block and the own stage of section 8 as the task needs (about 15 KB of 54 KB always). END step 4 no longer lists `GUIDE.md` (the project instructions already say no GUIDE.md and no steps file).

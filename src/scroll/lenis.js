@@ -1,5 +1,6 @@
 /*
- * Phase 5a: Lenis smooth scroll. main.js loads this only for a mouse or trackpad with normal motion, after the intro (body.go).
+ * Phase 5a: Lenis smooth scroll. main.js loads this only for a mouse or trackpad with normal motion, after the intro (body.go),
+ * or on touch for one load with ?lenis=touch (L3); ?lenis=off never loads it.
  * Lenis moves the real window scroll, so ScrollTrigger, the scroll listeners, hash links and keyboard scrolling keep working unchanged.
  */
 import Lenis from 'lenis';
@@ -16,12 +17,18 @@ class QuietLenis extends Lenis { updateClassName() {} }
 const gsap = window.gsap;
 const ST = window.ScrollTrigger;
 if (gsap) {
+  // Touch guard (L3). Lenis calls virtualScroll(data) and then prevent(node) for the SAME event, inside one listener call (window, bubble, passive:false,
+  // checked in lenis 1.3.29), and the hero's own touchmove handler on its element has already run by then. So the event kept here is read after that handler:
+  // if it is a touch event and already defaultPrevented, something else owns the gesture (the hero hold-drag) and Lenis must not scroll the page too.
+  // One reference assignment per event, no allocation. L4 must re-check this for nested instances (they get prevent but not virtualScroll).
+  let live = null;
   const lenis = new QuietLenis({
     lerp: FEEL.lerp,
     wheelMultiplier: FEEL.wheelMultiplier,
+    syncTouch: new URLSearchParams(location.search).get('lenis') === 'touch', // touch moves the page through Lenis only when asked, per load; Lenis defaults, untuned (M1)
     respectReducedMotion: false, // main.js already applied the site's rule, ?motion=full included
-    prevent: (node) => node.id === 'panel', // the project panel keeps its native scroll (Phase 4c reads panel.scrollTop)
-    virtualScroll: () => { wake(); return true; }, // any wheel or touch input wakes the clock; true = Lenis handles the event as before
+    prevent: (node) => node.id === 'panel' || (live !== null && live.defaultPrevented && live.type.includes('touch')), // #panel: native scroll (Phase 4c reads panel.scrollTop; L4 removes this)
+    virtualScroll: (data) => { live = data.event; wake(); return true; }, // any wheel or touch input wakes the clock; true = Lenis handles the event as before
   });
 
   // On demand: GSAP's ticker (a rAF every frame) runs only while Lenis moves, so the page idles at rest. Native scrolls (keys, scrollbar, hash links)

@@ -6,7 +6,7 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 
 | file | size | lines |
 |---|---|---|
-| `README.md` | 20 KB | 208 |
+| `README.md` | 21 KB | 212 |
 | `index.html` | 5 KB | 66 |
 | `package.json` | 1 KB | 24 |
 | `vite.config.js` | 1 KB | 23 |
@@ -15,8 +15,8 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 | `css/premium.css` | 8 KB | 114 |
 | `css/style.css` | 50 KB | 2257 |
 | `docs/ai/BACKLOG.md` | 6 KB | 74 |
-| `docs/ai/CONTEXT.md` | 54 KB | 245 |
-| `docs/ai/LOG.md` | 24 KB | 128 |
+| `docs/ai/CONTEXT.md` | 61 KB | 252 |
+| `docs/ai/LOG.md` | 26 KB | 138 |
 | `js/about-photo.js` | 6 KB | 132 |
 | `js/breakdown.js` | 15 KB | 276 |
 | `js/extras.js` | 19 KB | 390 |
@@ -24,14 +24,14 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 | `js/polish.js` | 26 KB | 422 |
 | `js/premium.js` | 22 KB | 360 |
 | `js/script.js` | 84 KB | 2150 |
-| `src/main.js` | 6 KB | 113 |
+| `src/main.js` | 7 KB | 116 |
 | `src/hero/hero-3d.js` | 50 KB | 756 |
 | `src/hero/hero-fallback.js` | 9 KB | 227 |
-| `src/scroll/lenis.js` | 3 KB | 55 |
+| `src/scroll/lenis.js` | 4 KB | 62 |
 | `src/turntable/turntable.js` | 18 KB | 252 |
 | `src/works/planes.js` | 24 KB | 351 |
 | `src/world/world.js` | 6 KB | 99 |
-| `tests/lenis-checks.mjs` | 11 KB | 146 |
+| `tests/lenis-checks.mjs` | 16 KB | 204 |
 | `tests/smoke.mjs` | 40 KB | 363 |
 | `tools/build-hero-model.py` | 6 KB | 108 |
 | `tools/build-site.mjs` | 11 KB | 108 |
@@ -65,17 +65,18 @@ Never published: `tools/`, `source/`, `.github/`, `node_modules/`, `graphify-out
 |---|---|---|
 | `window.__BUILD__` | src/main.js:7 | - |
 | `window.__HERO3D_GLB__` | - | src/hero/hero-3d.js:346, src/hero/hero-3d.js:741 |
-| `window.__WORKS__` | content/works.js:6 | js/script.js:124, src/main.js:101, tests/smoke.mjs:113, tests/smoke.mjs:147, tools/build-site.mjs:38 |
+| `window.__WORKS__` | content/works.js:6 | js/script.js:124, src/main.js:104, tests/smoke.mjs:113, tests/smoke.mjs:147, tools/build-site.mjs:38 |
 | `window.__breakdown` | js/breakdown.js:42 | js/script.js:1913 |
-| `window.__glide` | tests/lenis-checks.mjs:78 | tests/lenis-checks.mjs:85 |
+| `window.__glide` | tests/lenis-checks.mjs:81 | tests/lenis-checks.mjs:89 |
 | `window.__hero3d` | src/hero/hero-3d.js:110, src/main.js:32, src/main.js:37, src/main.js:45, src/main.js:51 | tests/smoke.mjs:162, tests/smoke.mjs:50, tests/smoke.mjs:51, tests/smoke.mjs:57, tests/smoke.mjs:63, tests/smoke.mjs:69, tests/smoke.mjs:71 |
 | `window.__hero3dReady` | src/main.js:11 | js/premium.js:107, js/premium.js:110, src/hero/hero-3d.js:23 |
 | `window.__hero3dResolve` | src/main.js:12 | src/hero/hero-3d.js:25 |
+| `window.__nat` | tests/lenis-checks.mjs:149 | tests/lenis-checks.mjs:151 |
 | `window.__planes` | src/works/planes.js:95 | src/works/planes.js:13, tests/smoke.mjs:100, tests/smoke.mjs:106, tests/smoke.mjs:70, tests/smoke.mjs:73 |
-| `window.__raf` | tests/lenis-checks.mjs:34 | tests/lenis-checks.mjs:64 |
+| `window.__raf` | tests/lenis-checks.mjs:36 | tests/lenis-checks.mjs:66 |
 | `window.__ttDraws` | tests/smoke.mjs:164 | tests/smoke.mjs:168, tests/smoke.mjs:195, tests/smoke.mjs:199, tests/smoke.mjs:257, tests/smoke.mjs:268, tests/smoke.mjs:305 |
 | `window.__ttGl` | tests/smoke.mjs:164 | tests/smoke.mjs:166, tests/smoke.mjs:303 |
-| `window.__turntable` | src/main.js:85 | js/script.js:1914, src/turntable/turntable.js:2, src/turntable/turntable.js:8, src/turntable/turntable.js:98, tests/smoke.mjs:183, tests/smoke.mjs:199, tests/smoke.mjs:238, tests/smoke.mjs:243, tests/smoke.mjs:257, tests/smoke.mjs:266, tests/smoke.mjs:297, tests/smoke.mjs:300, tests/smoke.mjs:303, tests/smoke.mjs:305, tests/smoke.mjs:312, tests/smoke.mjs:338, tests/smoke.mjs:339, tests/smoke.mjs:343 |
+| `window.__turntable` | src/main.js:88 | js/script.js:1914, src/turntable/turntable.js:2, src/turntable/turntable.js:8, src/turntable/turntable.js:98, tests/smoke.mjs:183, tests/smoke.mjs:199, tests/smoke.mjs:238, tests/smoke.mjs:243, tests/smoke.mjs:257, tests/smoke.mjs:266, tests/smoke.mjs:297, tests/smoke.mjs:300, tests/smoke.mjs:303, tests/smoke.mjs:305, tests/smoke.mjs:312, tests/smoke.mjs:338, tests/smoke.mjs:339, tests/smoke.mjs:343 |
 | `window.__vtN` | tests/smoke.mjs:89 | tests/smoke.mjs:95 |
 
 ## Projects (source of truth: `content/works.js`, read by script.js and by the build)

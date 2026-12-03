@@ -56,7 +56,7 @@ A good build ends with: `OK  134 files identical to source (85.7 MB) + index.htm
 
 The smoke test prints one PASS/FAIL line per check (66 in total: 35 desktop, 31 phone) and ends with `SMOKE TEST PASSED` or `SMOKE TEST FAILED (n)`. It takes about 100 s (software rendering, no GPU) and uses fixed waits, so re-run once before blaming a change.
 
-`tests/lenis-checks.mjs` compares a control build and a candidate build in headless Chromium (software GL, so the numbers are relative, never real-device results): idle rAF per second and GSAP ticker frames (home and an open project panel, desktop and phone; the desktop home page is shown but not judged, it is render-bound in software GL and too noisy), whether Lenis loads (`window.lenis`), the hero hold-drag, plain swipe, turntable drag, panel swipe-down close and the desktop wheel glide. It prints one table and a PASS/FAIL line, exits 1 on a regression, and takes about 5 minutes for a pair. To make a control dist: clone the previous commit into a second folder, then `npm ci && npm run build` there, and pass its `dist` as `--control`. Not part of `npm run test:smoke` and not run by Actions.
+`tests/lenis-checks.mjs` compares a control build and a candidate build in headless Chromium (software GL, so the numbers are relative, never real-device results): idle rAF per second and GSAP ticker frames (home and an open project panel, desktop and phone; the desktop home page is shown but not judged, it is render-bound in software GL and too noisy), whether Lenis loads (`window.lenis`), the hero hold-drag, plain swipe, turntable drag, panel swipe-down close and the desktop wheel glide. Checks 8 to 10 load the candidate with `?lenis=touch` (phone) and `?lenis=off` (desktop) and judge those cells against the control's default cells, because the control ignores the parameters. It prints one table and a PASS/FAIL line, exits 1 on a regression, and takes about 8.5 minutes for a pair. To make a control dist: clone the previous commit into a second folder, then `npm ci && npm run build` there, and pass its `dist` as `--control`. Not part of `npm run test:smoke` and not run by Actions.
 
 ## Deployment
 
@@ -152,6 +152,8 @@ Not built, by owner decision (2026-11-28): Solid / Wire modes, a Pause control, 
 
 One renderer and one loop (`src/world/world.js`) serve two layers: the hero, and the project-grid planes (`src/works/planes.js`, a lazy chunk). Planes draw each project card's image in WebGL for the scroll wave, the desktop hover blur pulse and pointer fisheye, and the touch press zoom. A tile shows its plane only after the plane has been drawn once; any failure (no WebGL 2, a texture error, context loss) returns that tile, or all tiles, silently to the plain DOM image. The loop runs only while something moves: at rest, with the grid off screen, with a project panel open and in a hidden tab it does (almost) nothing (numbers below). `window.__planes` = `{ state: 'on' | 'off' | 'lost', reason, tiles, ready, last }`.
 
+Lenis (`src/scroll/lenis.js`) loads by default only for a mouse or trackpad (`(hover: hover) and (pointer: fine)`) with normal motion. On touch it is not loaded unless you add `?lenis=touch`; while it runs on touch, a touch gesture that something else already owns (the hero hold-drag calls `preventDefault`) does not scroll the page.
+
 Planes do not start with reduced motion at load, with Data Saver (the hero is skipped), without WebGL 2, or with `?planes=off`.
 
 | Query | Remembered as | Effect |
@@ -159,6 +161,8 @@ Planes do not start with reduced motion at load, with Data Saver (the hero is sk
 | `?planes=off` / `?planes=on` | `pf_planes` | grid images stay plain DOM / back to planes |
 | `?canvas=docked` / `?canvas=fixed` | `pf_canvas` | hero uses the old docked canvas / the fixed viewport canvas |
 | `?motion=full` | `pf_motion` | keeps motion on although the OS asks for reduced motion |
+| `?lenis=off` | not remembered (this load only) | Lenis smooth scroll is never loaded: `window.lenis` stays undefined and the page scrolls natively (the rollback lever for the smooth scroll) |
+| `?lenis=touch` | not remembered (this load only) | Lenis also starts on touch devices, with `syncTouch` on and the Lenis defaults (a test switch for phones and tablets, not tuned yet). Reduced motion still wins; `?motion=full` overrides that as above |
 
 Owner-tunable values live in one block at the top of each file; edit, rebuild, reload. In `src/works/planes.js` (`FEEL`): `WAVE_AMP` 0.10 (scroll wave strength; flip the sign to flip the direction), `BLUR_PX` 5 (hover blur), `LENS_STRENGTH` 0.25 (pointer fisheye), `PRESS_ZOOM` 1.04 (touch press), plus hover zoom, ramp times and wave smoothing. In `js/polish.js` (`T`): the layout, scroll-motion and swipe values and the close-transition values `VT_VISIBLE` 0.4, `VT_CLOSE_WAIT_MS` 400, `VT_FAILSAFE_MS` 1500.
 

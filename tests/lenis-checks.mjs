@@ -1,6 +1,7 @@
 // Scroll and touch regression gate (Phase 8, stage L0): compares a CONTROL build and a CANDIDATE build of dist/ and exits 1 on a regression.
 // Run: node tests/lenis-checks.mjs [--control <dist dir>] [--candidate <dist dir>]   (both default to ./dist; browser: PW_CHROMIUM or the installed Chrome, as in smoke.mjs)
 // Make a control dist: clone the previous commit into a second folder, npm ci, npm run build. Software GL: numbers are relative (control vs candidate), never real-device results.
+// Checks 8 to 10 (L3) load the CANDIDATE with ?lenis=touch and ?lenis=off. The control ignores those params, so they are judged against the control's DEFAULT cells (checks 1 to 7).
 import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, resolve } from 'node:path';
@@ -24,9 +25,10 @@ const PROFILES = { desktop: { viewport: { width: 1440, height: 900 } }, phone: {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // One fresh context + page: goto, wait for body.go, fixed 7 s settle (fixed waits like smoke.mjs, no polling).
-async function open(base, profile, { reduced } = {}) {
+async function open(base, profile, { reduced, reqs } = {}) {
   const ctx = await browser.newContext({ ...PROFILES[profile], colorScheme: 'dark', reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const page = await ctx.newPage();
+  if (reqs) page.on('request', (q) => reqs.push(q.url()));
   await page.addInitScript(() => {
     // test-only: a fixed strong device, so the QUALITY presets are the same in every run
     Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 });
@@ -71,12 +73,14 @@ const hasLenis = (page) => page.evaluate(() => typeof window.lenis !== 'undefine
 async function measure(dist) {
   const srv = serve(dist); const base = `http://localhost:${srv.address().port}/`; const r = {};
 
-  let s = await open(base, 'desktop'); // desktop home: idle, Lenis, wheel glide
-  r.idleDH = await idle(s.page); r.lenisDesktop = await hasLenis(s.page);
+  const reqs = [];
+  let s = await open(base, 'desktop', { reqs }); // desktop home: idle, Lenis, wheel glide
+  r.idleDH = await idle(s.page); r.lenisDesktop = await hasLenis(s.page); r.chunkDefault = reqs.some((u) => /lenis/.test(new URL(u).pathname));
   await s.page.mouse.move(700, 450);
   await s.page.evaluate(() => { // time to 90 % and 99 % of the 600 px wheel, sampled per frame from the wheel event; ends 3 s after it
-    window.__glide = new Promise((done) => addEventListener('wheel', () => {
-      const t0 = performance.now(), g = { t90: null, t99: null };
+    window.__glide = new Promise((done) => addEventListener('wheel', (e) => {
+      const t0 = performance.now(), g = { t90: null, t99: null, prevented: null };
+      setTimeout(() => { g.prevented = e.defaultPrevented; }, 0); // read after every listener ran: Lenis calls preventDefault, a native wheel scroll does not
       const f = () => { const y = scrollY, t = performance.now() - t0; if (g.t90 === null && y >= 540) g.t90 = t; if (g.t99 === null && y >= 594) g.t99 = t; if (t > 3000) done({ ...g, end: y }); else requestAnimationFrame(f); };
       requestAnimationFrame(f);
     }, { once: true, capture: true, passive: true }));
@@ -115,7 +119,42 @@ async function measure(dist) {
   srv.close(); return r;
 }
 
-const control = await measure(dirArg('--control')); const candidate = await measure(dirArg('--candidate'));
+// L3: the candidate with ?lenis=touch (phone profile) and ?lenis=off (desktop). One fresh context per cell, as above.
+async function measureQuery(dist) {
+  const srv = serve(dist); const base = `http://localhost:${srv.address().port}/`; const r = {};
+  const ticker = async (page) => { const f0 = await page.evaluate(() => window.gsap.ticker.frame); await wait(1000); return (await page.evaluate(() => window.gsap.ticker.frame)) - f0; };
+
+  let s = await open(base + '?lenis=touch', 'phone'); // phone home: Lenis on touch, idle, hero hold-drag, plain swipe, ticker asleep afterwards
+  r.touchLenis = await hasLenis(s.page); r.touchSync = await s.page.evaluate(() => !!(window.lenis && window.lenis.touch));
+  r.touchIdlePH = await idle(s.page);
+  await swipe(s, [195, 500], [195, 200], { hold: 650 }); await wait(800);
+  r.touchHoldY = await s.page.evaluate(() => scrollY);
+  await swipe(s, [195, 600], [195, 200]); await wait(1000);
+  r.touchSwipeY = await s.page.evaluate(() => scrollY);
+  await wait(8000); r.touchAfter = await ticker(s.page);
+  await s.ctx.close();
+
+  s = await open(base + '?lenis=touch', 'phone'); await openPanel(s.page, 'realistic-ice'); r.touchIdlePP = await idle(s.page); // phone panel: idle, swipe-down close
+  await swipe(s, [195, 200], [195, 650]); await wait(1800);
+  r.touchClosed = await s.page.evaluate(() => location.hash === '' && !document.documentElement.classList.contains('panel-open'));
+  await s.ctx.close();
+
+  s = await open(base + '?lenis=touch', 'phone', { reduced: true }); r.touchReduced = await hasLenis(s.page); await s.ctx.close(); // reduced motion wins over ?lenis=touch ...
+  s = await open(base + '?lenis=touch&motion=full', 'phone', { reduced: true }); r.touchReducedFull = await hasLenis(s.page); await s.ctx.close(); // ... unless ?motion=full
+
+  const reqs = [];
+  s = await open(base + '?lenis=off', 'desktop', { reqs }); // desktop: Lenis never imported, the wheel scrolls natively
+  r.offLenis = await hasLenis(s.page); r.offChunk = reqs.some((u) => /lenis/.test(new URL(u).pathname)); // the path only: the page URL itself contains ?lenis=off
+  await s.page.mouse.move(700, 450);
+  await s.page.evaluate(() => { window.__nat = new Promise((done) => addEventListener('wheel', (e) => setTimeout(() => done(e.defaultPrevented), 0), { once: true, capture: true, passive: true })); });
+  await s.page.mouse.wheel(0, 600);
+  r.offPrevented = await s.page.evaluate(() => window.__nat); await wait(3000); r.offEnd = await s.page.evaluate(() => scrollY);
+  await s.ctx.close();
+
+  srv.close(); return r;
+}
+
+const control = await measure(dirArg('--control')); const candidate = await measure(dirArg('--candidate')); const q = await measureQuery(dirArg('--candidate'));
 await browser.close();
 
 const f1 = (n) => (typeof n === 'number' ? String(Math.round(n * 10) / 10) : String(n));
@@ -136,7 +175,26 @@ row('5 turntable horizontal drag: panel scrollTop change (< 5)', control.panelMo
 row('5 turntable vertical swipe: "drag" class mid-gesture', control.vertMid, candidate.vertMid, candidate.vertMid === false);
 row('6 panel swipe-down closes (hash empty, panel-open off, 1.8 s)', control.closed, candidate.closed, candidate.closed === true);
 row('7 wheel 600: end scrollY (within 2 px of control)', control.glide.end, candidate.glide.end, Math.abs(candidate.glide.end - control.glide.end) <= 2 && control.glide.end > 500);
+row('7 wheel 600: Lenis took the wheel event (defaultPrevented)', control.glide.prevented, candidate.glide.prevented, candidate.glide.prevented === true && control.glide.prevented === true);
 for (const k of ['t90', 't99']) row(`7 wheel 600: ms to ${k.slice(1)} % (info; FAIL if control + 500)`, control.glide[k], candidate.glide[k], candidate.glide[k] !== null && candidate.glide[k] <= control.glide[k] + 500);
+
+const idleOk = (c, k) => k.raf <= c.raf * 1.05 + 2; // same rules as checks 1 and 2, against the control's DEFAULT cell
+row('8 ?lenis=touch phone: window.lenis present', control.lenisPhone, q.touchLenis, q.touchLenis === true);
+row('8 ?lenis=touch phone: syncTouch marker (window.lenis.touch)', '-', q.touchSync, q.touchSync === true);
+row('8 ?lenis=touch phone: hero hold-drag scrollY (must be 0)', control.holdY, q.touchHoldY, q.touchHoldY === 0);
+row('8 ?lenis=touch phone: plain swipe scrollY (must be > 100)', control.swipeY, q.touchSwipeY, q.touchSwipeY > 100);
+row('8 ?lenis=touch phone: idle rAF/s, home', control.idlePH.raf, q.touchIdlePH.raf, idleOk(control.idlePH, q.touchIdlePH));
+row('8 ?lenis=touch phone: GSAP ticker frames/s, home', control.idlePH.ticker, q.touchIdlePH.ticker, q.touchIdlePH.ticker <= control.idlePH.ticker + 2);
+row('8 ?lenis=touch phone: ticker frames/s, home, 8 s after the swipes', control.idlePH.ticker, q.touchAfter, q.touchAfter <= control.idlePH.ticker + 2);
+row('8 ?lenis=touch phone: idle rAF/s, panel', control.idlePP.raf, q.touchIdlePP.raf, idleOk(control.idlePP, q.touchIdlePP));
+row('8 ?lenis=touch phone: GSAP ticker frames/s, panel', control.idlePP.ticker, q.touchIdlePP.ticker, q.touchIdlePP.ticker <= control.idlePP.ticker + 2);
+row('8 ?lenis=touch phone: panel swipe-down closes', control.closed, q.touchClosed, q.touchClosed === true);
+row('9 ?lenis=touch + reduced motion: window.lenis absent', '-', q.touchReduced, q.touchReduced === false);
+row('9 ?lenis=touch&motion=full + reduced motion: window.lenis present', '-', q.touchReducedFull, q.touchReducedFull === true);
+row('10 ?lenis=off desktop: window.lenis absent', control.lenisDesktop, q.offLenis, q.offLenis === false && control.lenisDesktop === true);
+row('10 ?lenis=off desktop: Lenis chunk requested', control.chunkDefault, q.offChunk, q.offChunk === false && control.chunkDefault === true);
+row('10 ?lenis=off desktop: wheel event defaultPrevented (native = false)', control.glide.prevented, q.offPrevented, q.offPrevented === false && control.glide.prevented === true);
+row('10 ?lenis=off desktop: wheel 600 end scrollY (info)', control.glide.end, q.offEnd, true, true);
 
 const w = Math.max(...rows.map((x) => x[0].length));
 console.log(`${'check'.padEnd(w)}  ${'control'.padStart(8)}  ${'candidate'.padStart(9)}  verdict`);
