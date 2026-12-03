@@ -15,7 +15,16 @@ Template
 - by: <model>
 ```
 
-### 2026-12-02 | P8B-L2-ON-DEMAND-TICKER | base 4516488 | DELIVERED
+### 2026-12-02 | DOCS-START-TIDY | base ce434e2 | DELIVERED
+- Files: `docs/ai/CONTEXT.md` (header, 1, 6, 8), `LOG.md`; `graphify-out/` regenerated. Docs only: no code, no package files, no README change.
+- Reconcile: HEAD `ce434e2` is L2, PUSHED (git log --grep); Actions run 62 green, read from the Actions page; its 7 files match its entry. L1 was already PUSHED `4516488`. CONTEXT 6 and 8 still said L2 DELIVERED and the 8B table row still said L1 DELIVERED / L2 waits: fixed.
+- Change: START step 1 no longer reads CONTEXT whole: sections 1, 2, 3, 4, 6, 9 and the section 7 "Test harness" block always, then section 5, the section 7 area block and the own stage of section 8 as the task needs (about 15 KB of 54 KB always). END step 4 no longer lists `GUIDE.md` (the project instructions already say no GUIDE.md and no steps file).
+- Verified: build OK; `dist/` byte-identical to a control build of `ce434e2` (`diff -rq` empty, docs are not published); smoke 65/66 on the first run (the turntable auto-rotate check, a known sandbox-timing check with an unchanged dist, so not caused by this change), 66/66 on the re-run; the second-clone replay is in the delivery report.
+- Not verified: the saving in usage terms (the usage meter is not visible); that a task reading by section misses nothing it needed (judged by the next tasks).
+- Next: the owner pushes; the next task flips this entry to PUSHED <sha7>. L3 starts only when the owner authorizes it.
+- by: Claude Sonnet 5.5
+
+### 2026-12-02 | P8B-L2-ON-DEMAND-TICKER | base 4516488 | PUSHED ce434e2 (seen in git log 2026-12-02; Actions run 62 green, read from the Actions page)
 - Files: `src/scroll/lenis.js` (+15 -1), `docs/ai/CONTEXT.md` (header, 5, 6, 7, 8), `LOG.md`; `graphify-out/` regenerated. README untouched (it describes no Lenis ticker; its "812 KB" modern-layer figure is stale, 815 KB now, left as is).
 - Reconcile: HEAD `4516488` is L1, PUSHED (git log --grep); Actions run 61 green, read from the Actions page; its 8 files match its entry. Flipped in this entry and in CONTEXT 6. Other ticker users: only the `js/premium.js` curtain tick (adds and removes itself) and panel-scoped ScrollTrigger; none relies on an awake ticker.
 - Change: `virtualScroll: () => { wake(); return true; }`; `wake()` sets a flag, `lenis.time = 0`, adds `tick`; `tick()` runs `lenis.raf` and removes itself when `!lenis.isScrolling`. Native scrolls need no ticker. FEEL, `prevent`, `QuietLenis`, `endGlide`, `sync`, `ST.update`, `main.js` untouched.
