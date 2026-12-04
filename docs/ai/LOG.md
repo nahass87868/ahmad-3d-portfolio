@@ -15,14 +15,23 @@ Template
 - by: <model>
 ```
 
-### 2026-12-04 | P8B-L4-PANEL-SMOOTH | base 2a57457 | DELIVERED
+### 2026-12-04 | P8B-L5-SCROLL-SPEED | base 0e9f8f0 | DELIVERED
+- Files: `src/scroll/lenis.js`, `tests/lenis-checks.mjs` (checks 16, 17; rows 12 and 14 made valid for an L4 control), README (harness, Lenis note), CONTEXT (5, 6, 7, 8), LOG (L3 and L4 flipped to PUSHED), `graphify-out/`.
+- Change: one preallocated `window.lenis.speed = { page, panel }` (px/s, signed, time-based, exactly 0 at rest) and `window.lenis.add(step)` (step returns true when settled; the clock stays awake while any step is not). Both on the existing marker, so absent where Lenis does not run. Nothing reads them yet; no visible change.
+- Reconcile: L4 is PUSHED `0e9f8f0`, Actions run 65 green (read from the Actions page; the API was rate-limited); L3 run 64 green.
+- Verified (sandbox, software GL): harness 103 of 103 against the L4 control; speed equal at a simulated 30 and 60 fps within 1.3 % (tolerance 5 %); sums equal the scroll distance; page and panel read separately; 0 at rest; clock sleeps and wakes as asked; End, Home, anchor, PageDown identical to control. Gzip -9: lazy +171 B, eager +1 B (chunk hash only).
+- Not verified: any device; smoke: candidate 1 pass and 2 fails in 3 runs (`works planes hover`, then a turntable `stage: a flick` cell), control 2 of 2 passes, cause UNVERIFIED (CONTEXT 7); a throwing step; native scrolls read 0 by design. A page wheel is now and then swallowed on control and candidate alike (cause unknown, CONTEXT 7).
+- Next: owner's go for G1 / K1; K1 and K2 must feature-detect `window.lenis` (it arrives lazily).
+- by: Claude Sonnet 5.5
+
+### 2026-12-04 | P8B-L4-PANEL-SMOOTH | base 2a57457 | PUSHED 0e9f8f0 (seen in git log 2026-12-04; Actions run 65 green, read from the Actions page)
 - Files: `src/scroll/lenis.js`, `tests/lenis-checks.mjs` (checks 11, 12, 14, 15), README (harness, Lenis note, switches), CONTEXT (5, 6, 7, 8), `graphify-out/`.
 - Change: the project panel glides through a child Lenis (`allowNestedScroll: 'smooth'`; `#panel` removed from `prevent`). Touch guard fed by capture listeners (the L3 copy was stale for the child) plus the zone `.x-turn canvas` (touch only). `Lenis.prototype.updateClassName` silencer replaces `QuietLenis`. Sleep check, `wake` and `endGlide` cover children (found by probes: stale glide on close + reopen, child clock jump).
 - Verified (sandbox, software GL, NOT device): harness vs control `2a57457` all rows PASS on the re-run (run 1: one noise FAIL in check 7); panel eased, 0 class mutations, 1 child after 20 cycles, idle equals control; touch cells under `?lenis=touch` match the L3 control except the panel (smooth) and the chips (now scroll). Lazy gzip +86 B, eager 0.
 - Not verified: smoke has no passing candidate run (the same `works planes hover` cell failed 3 of 3 on the candidate and 2 of 2 on the control); real devices; `.x-sheet`; key mid-glide in the panel. Behaviour change by design: panel wheel scroll is no longer native (revert or `?lenis=off`).
 - Next: owner pushes; the next task flips L3 and L4 to PUSHED after `git log`; L5 only on the owner's go.
 
-### 2026-12-03 | P8B-L3-INPUT-GUARD | base 60bb935 | DELIVERED
+### 2026-12-03 | P8B-L3-INPUT-GUARD | base 60bb935 | PUSHED 2a57457 (seen in git log 2026-12-04; Actions run 64 green, read from the Actions page)
 - Files: `src/scroll/lenis.js` (+10 -3), `src/main.js` (+4 -1, the gate only), `tests/lenis-checks.mjs` (checks 8 to 10), `README.md` (switches table, Lenis paragraph, Commands), `docs/ai/CONTEXT.md` (header, 3, 5, 6, 7, 8), `LOG.md`; `graphify-out/` regenerated. No package files, `index.html`, `js/*`, `hero-3d.js`, FEEL, `QuietLenis`, ticker or `#panel` entry touched.
 - Reconcile: HEAD `60bb935` is DOCS-START-TIDY, PUSHED (found by `git log --grep`; Actions run 63 green, read from the Actions page; its 4 files match its entry). CONTEXT 6 still said HEAD `ce434e2`: fixed here.
 - Change: `prevent(node)` also returns true for a touch event that is already `defaultPrevented`; `?lenis=touch` (per load) starts Lenis on touch with `syncTouch` on, Lenis defaults; `?lenis=off` (per load) never imports it. Reduced motion still wins over `?lenis=touch`. Defaults unchanged.
@@ -130,10 +139,4 @@ Template
 - Models: nike-shoe 102 KB (8,628 tris), yerba-mate 377 KB (31,346), youth-affairs 425 KB (37,114; flat-shaded, no normals; the only one with colour), date-cookies 114 KB (9,696). Sources 15.4 MB. int16 positions and int8 normals (KHR_mesh_quantization) were needed for the 500 KB gate.
 - Verified then (sandbox): triangle counts equal the source; independent decode matches; Khronos validator 0 errors; rebuild byte-identical; control comparison: only `content/works.js` differs and `models/` is new.
 - Owner: pushed after checking the aliases on the contact sheet; per-alias yes/no not itemised; "the site is great, as planned" (OWNER-REPORTED).
-- by: Claude Sonnet 5.5 (carried over from the Notion LOG)
-
-### 2026-11-25 | SIDE-spinner | base 4ecd0ef | PUSHED 49b7f19
-- Files: `js/premium.js` (+5), `css/premium.css` (+1), `graphify-out/`. Not a phase; the owner approved touching the curtain.
-- Change: an npm-style `| / - \` spinner replaces the pulsing dots on the loading curtain (GSAP path only; `SPIN_MS` 100 in the `T` block; reduced motion and the no-GSAP path keep "..."). Post-lift page identical to the control (mean diff 0.0).
-- Owner: tested OK, Actions green (OWNER-REPORTED, devices not itemised). The spinner freezes on its last frame during the 250 ms hold at 100% (ticker removed then).
 - by: Claude Sonnet 5.5 (carried over from the Notion LOG)

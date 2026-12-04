@@ -5,15 +5,16 @@
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 542 nodes · 785 edges · 30 communities (20 shown, 10 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 44 edges (avg confidence: 0.85)
+- 561 nodes · 815 edges · 30 communities (20 shown, 10 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 45 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- script.js
 - lenis-checks.mjs
+- script.js
 - hero-3d.js + main.js
 -  + graph-map.py
+- breakdown.js + fixes.js
 - package.json + lenis.js
 - deploy.yml
 - smoke.mjs + 
@@ -23,9 +24,7 @@
 - premium.js
 - turntable.js
 - extras.js
-- breakdown.js
 - hero-3d.js + script.js
-- fixes.js + about-photo.js
 - script.js
 - script.js + build-site.mjs
 - hero-fallback.js
@@ -34,6 +33,7 @@
 - script.js
 - script.js
 - script.js
+- works.js
 
 ## God Nodes (most connected - your core abstractions)
 1. `start()` - 28 edges
@@ -41,11 +41,11 @@
 3. `wake()` - 13 edges
 4. `startPlanes()` - 13 edges
 5. `tick()` - 12 edges
-6. `start()` - 9 edges
-7. `route()` - 9 edges
-8. `wait()` - 9 edges
+6. `wait()` - 11 edges
+7. `start()` - 9 edges
+8. `route()` - 9 edges
 9. `tick()` - 8 edges
-10. `main()` - 8 edges
+10. `serve()` - 8 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `renderProject()` --indirect_call--> `esc()`  [INFERRED]
@@ -60,9 +60,9 @@
 
 ## Communities (30 total, 10 thin omitted)
 
-### Community 1 - "lenis-checks.mjs"
-Cohesion: 0.08
-Nodes (28): cand, closePanel(), ctl, f1(), hasLenis(), idle(), measure(), measureOff() (+20 more)
+### Community 0 - "lenis-checks.mjs"
+Cohesion: 0.05
+Nodes (44): cand, closePanel(), ctl, f1(), hasLenis(), hasSpeed(), idle(), LAGS (+36 more)
 
 ### Community 2 - "hero-3d.js + main.js"
 Cohesion: 0.05
@@ -72,35 +72,35 @@ Nodes (14): fitName(), watchName(), lenisQ, motionParam, panelEl, ttQ, createWor
 Cohesion: 0.09
 Nodes (15): accessor(), main(), pad4(), read_glb(), accessor(), convert(), instances(), local_matrix() (+7 more)
 
-### Community 4 - "package.json + lenis.js"
+### Community 5 - "package.json + lenis.js"
 Cohesion: 0.07
 Nodes (23): dependencies, lenis@1.3.29, three@0.186.1, description, devDependencies, playwright-core@1.65.1, vite@8.3.5, engines (+15 more)
 
-### Community 5 - "deploy.yml"
+### Community 6 - "deploy.yml"
 Cohesion: 0.06
 Nodes (31): runs-on, steps, concurrency, cancel-in-progress, group, environment, needs, runs-on (+23 more)
 
-### Community 6 - "smoke.mjs + "
+### Community 7 - "smoke.mjs + "
 Cohesion: 0.07
 Nodes (6): DIST, server, TYPES, window.__ttDraws, window.__ttGl, window.__vtN
 
-### Community 8 - "build-site.mjs + "
+### Community 9 - "build-site.mjs + "
 Cohesion: 0.08
 Nodes (14): ACCENT_BG, contrast(), ctx, DIRS, DIST, FILES, html, lum() (+6 more)
 
-### Community 9 - "planes.js"
+### Community 10 - "planes.js"
 Cohesion: 0.14
 Nodes (17): bezier(), FEEL, ramp(), smooth(), startPlanes(), build(), clearFx(), draw() (+9 more)
 
-### Community 10 - "premium.js"
+### Community 11 - "premium.js"
 Cohesion: 0.09
 Nodes (4): initIndex(), initPortrait(), initProject(), whenReady()
 
-### Community 11 - "turntable.js"
+### Community 12 - "turntable.js"
 Cohesion: 0.09
 Nodes (5): mountTurntable(), tick(), wake(), parseGLB(), T
 
-### Community 12 - "extras.js"
+### Community 13 - "extras.js"
 Cohesion: 0.13
 Nodes (9): initAvailability(), initBackToTop(), initCopyLabel(), initCursorIdle(), initFilterTransition(), initNavActive(), initScrollProgress(), initToolbarTips() (+1 more)
 
@@ -108,57 +108,57 @@ Nodes (9): initAvailability(), initBackToTop(), initCopyLabel(), initCursorIdle(
 Cohesion: 0.21
 Nodes (17): typeTagline(), run(), collide(), derivePointer(), frame(), measure(), onScroll(), place() (+9 more)
 
-### Community 16 - "script.js"
+### Community 15 - "script.js"
 Cohesion: 0.19
 Nodes (15): bindMagnetRefresh(), heroIntro(), initGlobalUi(), initMedia(), initProjectVideos(), initScrollMotion(), initTheme(), mountPanelContent() (+7 more)
 
-### Community 17 - "script.js + build-site.mjs"
+### Community 16 - "script.js + build-site.mjs"
 Cohesion: 0.21
 Nodes (13): closeFromUi(), closePanel(), disposeHeadings(), go(), initPanel(), openPanel(), parseHash(), renderProject() (+5 more)
 
-### Community 18 - "hero-fallback.js"
+### Community 17 - "hero-fallback.js"
 Cohesion: 0.35
 Nodes (9): ensureFallbackStyle(), fitName(), mountHeroFallback(), mountIntoHero(), observeHero(), queueSizeFallback(), sizeFallback(), sizeGhost() (+1 more)
 
-### Community 19 - "script.js"
+### Community 18 - "script.js"
 Cohesion: 0.22
 Nodes (10): bindHeadingMeasure(), buildWidthTable(), enableEngineB(), frame(), initCursor(), initHeadings(), initPointer(), measureHeadings() (+2 more)
 
-### Community 20 - "script.js"
+### Community 19 - "script.js"
 Cohesion: 0.22
 Nodes (9): boot(), categories(), render(), renderHome(), renderShellBottom(), renderShellTop(), runIntro(), tile() (+1 more)
 
-### Community 21 - "script.js"
+### Community 20 - "script.js"
 Cohesion: 0.40
 Nodes (6): initCards(), initViewport(), apply(), releaseCard(), stepCards(), viewportOff()
 
-### Community 22 - "script.js"
+### Community 21 - "script.js"
 Cohesion: 0.40
 Nodes (5): layoutLines(), stepEngineA(), stepEngineB(), stepHeadings(), widthAt()
 
-### Community 23 - "script.js"
+### Community 22 - "script.js"
 Cohesion: 0.50
 Nodes (4): hudReport(), hudSweepStep(), initHudTriggers(), openHud()
 
 ## Knowledge Gaps
-- **12 isolated node(s):** `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cm`, `window.__g`, `window.__glide` (+7 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 317 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **21 isolated node(s):** `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cm`, `window.__d`, `window.__d0` (+16 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 330 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `window.__WORKS__` connect `fixes.js + about-photo.js` to `script.js`, `build-site.mjs + `, `hero-3d.js + main.js`, `smoke.mjs + `?**
-  _High betweenness centrality (0.155) - this node is a cross-community bridge._
+- **Why does `window.__WORKS__` connect `works.js` to `script.js`, `hero-3d.js + main.js`, `build-site.mjs + `, `smoke.mjs + `?**
+  _High betweenness centrality (0.159) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `start()` (e.g. with `boot()` and `stepCards()`) actually correct?**
   _`start()` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cm` to the rest of the system?**
-  _12 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `script.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.045454545454545456 - nodes in this community are weakly interconnected._
+  _21 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `lenis-checks.mjs` be split into smaller, more focused modules?**
+  _Cohesion score 0.053005464480874315 - nodes in this community are weakly interconnected._
 - **Why does `window.__turntable` connect `hero-3d.js + main.js` to `script.js`, `turntable.js`, `smoke.mjs + `?**
-  _High betweenness centrality (0.101) - this node is a cross-community bridge._
+  _High betweenness centrality (0.109) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `run()` (e.g. with `frame()` and `onScroll()`) actually correct?**
   _`run()` has 4 INFERRED edges - model-reasoned connections that need verification._
-- **Should `lenis-checks.mjs` be split into smaller, more focused modules?**
-  _Cohesion score 0.07641196013289037 - nodes in this community are weakly interconnected._
+- **Should `script.js` be split into smaller, more focused modules?**
+  _Cohesion score 0.045454545454545456 - nodes in this community are weakly interconnected._

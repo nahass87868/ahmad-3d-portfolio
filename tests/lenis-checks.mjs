@@ -3,6 +3,7 @@
 // Make a control dist: clone the previous commit into a second folder, npm ci, npm run build. Software GL: numbers are relative (control vs candidate), never real-device results.
 // Checks 8 to 10 (L3) load the CANDIDATE with ?lenis=touch and ?lenis=off. A control from before L3 ignores those params, so they are judged against the control's DEFAULT cells (checks 1 to 7).
 // Checks 11 to 15 (L4, the project panel) run on BOTH builds in the same way: 11 and 12 desktop with a deep link, 14 phone with ?lenis=touch, 15 desktop with ?lenis=off (candidate only).
+// Check 16 (L5, the shared scroll speed and the consumer API on window.lenis) runs on the candidate only (a control from before L5 has none) and judges the idle cells against the control's DEFAULT cells; 17 (End, Home, an anchor link, PageDown, a key pressed mid-glide) runs on both builds.
 import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, resolve } from 'node:path';
@@ -26,7 +27,7 @@ const PROFILES = { desktop: { viewport: { width: 1440, height: 900 } }, phone: {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // One fresh context + page: goto, wait for body.go, fixed 7 s settle (fixed waits like smoke.mjs, no polling).
-async function open(base, profile, { reduced, reqs, count } = {}) {
+async function open(base, profile, { reduced, reqs, count, fps } = {}) {
   const ctx = await browser.newContext({ ...PROFILES[profile], colorScheme: 'dark', reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const page = await ctx.newPage();
   if (reqs) page.on('request', (q) => reqs.push(q.url()));
@@ -36,6 +37,9 @@ async function open(base, profile, { reduced, reqs, count } = {}) {
     // test-only: count every requestAnimationFrame request (a counter, nothing else)
     window.__raf = 0; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => { window.__raf++; return raf(cb); };
   });
+  if (fps) await page.addInitScript((hz) => { // test-only (L5): frames delivered on a fixed grid of 1000/hz ms, so the frame rate is simulated (the sandbox's own rate varies); cancel must clear the timer too
+    const grid = 1000 / hz; window.requestAnimationFrame = (cb) => { window.__raf++; return setTimeout(() => cb(performance.now()), grid - (performance.now() % grid)); }; window.cancelAnimationFrame = (id) => clearTimeout(id);
+  }, fps);
   if (count) await page.addInitScript(() => { // test-only (L4): net wheel listeners on #panel = live Lenis children there (each Lenis instance adds exactly one); the shipped code exposes no instance
     window.__pw = 0; const add = EventTarget.prototype.addEventListener, rem = EventTarget.prototype.removeEventListener;
     EventTarget.prototype.addEventListener = function (t, f, o) { if (t === 'wheel' && this.id === 'panel') window.__pw++; return add.call(this, t, f, o); };
@@ -79,13 +83,14 @@ async function idle(page) {
   return { raf, ticker: (await page.evaluate(() => window.gsap.ticker.frame)) - f0 };
 }
 const hasLenis = (page) => page.evaluate(() => typeof window.lenis !== 'undefined'); // 1.3.27 sets window.lenis in its constructor (a small marker object)
+const hasSpeed = (page) => page.evaluate(() => !!(window.lenis && window.lenis.speed && typeof window.lenis.add === 'function')); // L5: the speed object and the consumer API live on that marker
 
 async function measure(dist) {
   const srv = serve(dist); const base = `http://localhost:${srv.address().port}/`; const r = {};
 
   const reqs = [];
   let s = await open(base, 'desktop', { reqs }); // desktop home: idle, Lenis, wheel glide
-  r.idleDH = await idle(s.page); r.lenisDesktop = await hasLenis(s.page); r.chunkDefault = reqs.some((u) => /lenis/.test(new URL(u).pathname));
+  r.idleDH = await idle(s.page); r.lenisDesktop = await hasLenis(s.page); r.speedDesktop = await hasSpeed(s.page); r.chunkDefault = reqs.some((u) => /lenis/.test(new URL(u).pathname));
   await s.page.mouse.move(700, 450);
   await s.page.evaluate(() => { // time to 90 % and 99 % of the 600 px wheel, sampled per frame from the wheel event; ends 3 s after it
     window.__glide = new Promise((done) => addEventListener('wheel', (e) => {
@@ -100,10 +105,10 @@ async function measure(dist) {
   await s.ctx.close();
 
   s = await open(base, 'desktop'); await openPanel(s.page, 'realistic-ice'); r.idleDP = await idle(s.page); await s.ctx.close();
-  s = await open(base, 'desktop', { reduced: true }); r.lenisReduced = await hasLenis(s.page); await s.ctx.close();
+  s = await open(base, 'desktop', { reduced: true }); r.lenisReduced = await hasLenis(s.page); r.speedReduced = await hasSpeed(s.page); await s.ctx.close();
 
   s = await open(base, 'phone'); // phone home: idle, Lenis, hero hold-drag, plain swipe
-  r.idlePH = await idle(s.page); r.lenisPhone = await hasLenis(s.page);
+  r.idlePH = await idle(s.page); r.lenisPhone = await hasLenis(s.page); r.speedPhone = await hasSpeed(s.page);
   await swipe(s, [195, 500], [195, 200], { hold: 650 }); await wait(800);
   r.holdY = await s.page.evaluate(() => scrollY);
   await swipe(s, [195, 600], [195, 200]); await wait(1000);
@@ -135,7 +140,7 @@ async function measureQuery(dist) {
   const ticker = async (page) => { const f0 = await page.evaluate(() => window.gsap.ticker.frame); await wait(1000); return (await page.evaluate(() => window.gsap.ticker.frame)) - f0; };
 
   let s = await open(base + '?lenis=touch', 'phone'); // phone home: Lenis on touch, idle, hero hold-drag, plain swipe, ticker asleep afterwards
-  r.touchLenis = await hasLenis(s.page); r.touchSync = await s.page.evaluate(() => !!(window.lenis && window.lenis.touch));
+  r.touchLenis = await hasLenis(s.page); r.touchSpeed = await hasSpeed(s.page); r.touchSync = await s.page.evaluate(() => !!(window.lenis && window.lenis.touch));
   r.touchIdlePH = await idle(s.page);
   await swipe(s, [195, 500], [195, 200], { hold: 650 }); await wait(800);
   r.touchHoldY = await s.page.evaluate(() => scrollY);
@@ -154,7 +159,7 @@ async function measureQuery(dist) {
 
   const reqs = [];
   s = await open(base + '?lenis=off', 'desktop', { reqs }); // desktop: Lenis never imported, the wheel scrolls natively
-  r.offLenis = await hasLenis(s.page); r.offChunk = reqs.some((u) => /lenis/.test(new URL(u).pathname)); // the path only: the page URL itself contains ?lenis=off
+  r.offLenis = await hasLenis(s.page); r.offSpeed = await hasSpeed(s.page); r.offChunk = reqs.some((u) => /lenis/.test(new URL(u).pathname)); // the path only: the page URL itself contains ?lenis=off
   await s.page.mouse.move(700, 450);
   await s.page.evaluate(() => { window.__nat = new Promise((done) => addEventListener('wheel', (e) => setTimeout(() => done(e.defaultPrevented), 0), { once: true, capture: true, passive: true })); });
   await s.page.mouse.wheel(0, 600);
@@ -246,9 +251,79 @@ async function measureOff(dist) {
   await ctx.close(); srv.close(); return r;
 }
 
+
+// L5 check 16: the shared scroll speed and the consumer API (candidate only). A recorder consumer stores [frame mid time, panel speed, page speed, dt] and settles when both speeds are 0.
+// The glide starts at the first dt 0 frame after the wheel (a Lenis clock starts one frame after a wake), and each speed is placed at the middle of its frame: with that anchor 30 and 60 fps agree
+// with the closed form 7.2 * D * exp(-7.2 * t) (lerp .12 * 60) within about 1 %; anchored on the wheel event itself they differ by up to 14 %, which is the frame phase, not the speed.
+const recorder = (page) => page.evaluate(() => {
+  const s = (window.__sp = []); let armed = false; window.__t0 = 0; window.__n = 0;
+  window.lenis.add((sp, dt) => { const now = performance.now(); if (armed && dt === 0) { window.__t0 = now; armed = false; } window.__n++; s.push([now - dt / 2, sp.panel, sp.page, dt]); return sp.panel === 0 && sp.page === 0; });
+  addEventListener('wheel', () => { armed = true; }, { capture: true, passive: true });
+});
+const summary = (page, from, lags) => page.evaluate(([a, lags]) => { // from sample index a to the end: the distance covered (sum of speed * dt), extremes, the speed at each lag after the glide start
+  const s = window.__sp; let pd = 0, gd = 0, pMax = -Infinity, pMin = Infinity, pageAbs = 0, panelAbs = 0;
+  for (let i = a; i < s.length; i++) { pd += (s[i][1] * s[i][3]) / 1000; gd += (s[i][2] * s[i][3]) / 1000; pMax = Math.max(pMax, s[i][1]); pMin = Math.min(pMin, s[i][1]); pageAbs = Math.max(pageAbs, Math.abs(s[i][2])); panelAbs = Math.max(panelAbs, Math.abs(s[i][1])); }
+  const at = (lag, k) => { const T = window.__t0 + lag; for (let i = Math.max(a, 1); i < s.length; i++) if (s[i][0] >= T) { const p = s[i - 1], q = s[i], f = (T - p[0]) / (q[0] - p[0]); return p[k] + (q[k] - p[k]) * f; } return null; };
+  const sp = window.lenis.speed;
+  return { n: s.length, pd, gd, pMax, pMin, pageAbs, panelAbs, lags: lags.map((l) => at(l, 1)), restZero: Object.is(sp.page, 0) && Object.is(sp.panel, 0), scrollY: scrollY, top: document.getElementById('panel') ? document.getElementById('panel').scrollTop : null };
+}, [from, lags]);
+const tlen = (page) => page.evaluate(() => window.gsap.ticker._listeners.length);
+const LAGS = [100, 200, 300, 400];
+
+async function measureSpeed(dist) {
+  const srv = serve(dist); const base = `http://localhost:${srv.address().port}/`; const r = { fps: {} };
+  for (const fps of [60, 30]) { // the panel glide at two simulated frame rates: 400 down, then 250 up
+    const { ctx, page } = await open(base + '#work/realistic-ice', 'desktop', { fps }); await wait(1000);
+    const tl0 = await tlen(page); await recorder(page); await page.mouse.move(700, 450);
+    await page.mouse.wheel(0, 400); await wait(3000);
+    const up = await summary(page, 0, LAGS); const mark = up.n; const top1 = up.top; const tl1 = (await tlen(page)) - tl0;
+    await page.mouse.wheel(0, -250); await wait(3000);
+    const down = await summary(page, mark, LAGS);
+    r.fps[fps] = { up, down, top1, tl1, tl2: (await tlen(page)) - tl0 };
+    await ctx.close();
+  }
+  let s = await open(base, 'desktop'); // the page glide (desktop home is render-bound here: the speed is time-based, so the frame rate does not matter)
+  await s.page.mouse.move(700, 450); const tl0 = await tlen(s.page); await recorder(s.page);
+  // A page wheel is now and then swallowed on BOTH builds (Lenis calls preventDefault, the page does not move; seen about 1 in 6 in a 6-cycle loop on the L4 control too, cause not found, unrelated to L5):
+  // one test-only retry per gesture so that it cannot fail a speed check; the number of retries is an info row.
+  r.retries = 0; const pageWheel = async (dy) => { const y0 = await s.page.evaluate(() => scrollY); await s.page.mouse.wheel(0, dy); await wait(4500); if ((await s.page.evaluate(() => scrollY)) === y0) { r.retries++; await s.page.mouse.wheel(0, dy); await wait(4500); } };
+  await pageWheel(600); r.pageUp = await summary(s.page, 0, LAGS); const mark = r.pageUp.n;
+  await pageWheel(-300); r.pageDown = await summary(s.page, mark, LAGS); r.pageTl = (await tlen(s.page)) - tl0; await s.ctx.close();
+
+  s = await open(base + '#work/realistic-ice', 'desktop'); await wait(1000); // consumers: settled, removed, many add/remove cycles, never settled
+  const { page } = s; const tl = await tlen(page); await page.mouse.move(700, 450);
+  await page.evaluate(() => { window.__d = 0; window.__rmD = window.lenis.add(() => { window.__d++; return true; }); }); await wait(500);
+  r.addSettled = (await tlen(page)) - tl; // a settled consumer wakes the clock once and lets it sleep again
+  await page.mouse.wheel(0, 300); await wait(2500); r.dSteps = await page.evaluate(() => window.__d);
+  await page.evaluate(() => { window.__rmD(); window.__d0 = window.__d; }); await page.mouse.wheel(0, -300); await wait(2500);
+  r.dAfterRemove = await page.evaluate(() => window.__d - window.__d0);
+  await page.evaluate(() => { for (let i = 0; i < 1000; i++) window.lenis.add(() => true)(); }); await wait(1000); r.cyclesTl = (await tlen(page)) - tl;
+  r.idle = await idle(page); // after all of the above: the control's panel idle is the reference
+  await page.evaluate(() => { window.__st = 0; window.__stuck = true; window.__rmS = window.lenis.add(() => { window.__st++; return !window.__stuck; }); }); await wait(600);
+  r.stuckAdd = (await tlen(page)) - tl; await wait(3000); r.stuckLater = (await tlen(page)) - tl; // no scroll at all: the clock stays awake
+  const f0 = await page.evaluate(() => window.gsap.ticker.frame); await wait(1000); r.stuckFrames = (await page.evaluate(() => window.gsap.ticker.frame)) - f0;
+  await page.evaluate(() => { window.__stuck = false; }); await wait(1200); r.settledTl = (await tlen(page)) - tl; // it reports settled: the clock sleeps
+  const n0 = await page.evaluate(() => window.__st); await wait(1000); r.settledSteps = (await page.evaluate(() => window.__st)) - n0;
+  await page.evaluate(() => window.__rmS()); await s.ctx.close();
+  srv.close(); return r;
+}
+
+// L5 check 17 (both builds): End, Home, an anchor link, PageDown and a key pressed in the middle of a glide land where the control lands.
+async function measureKeys(dist) {
+  const srv = serve(dist); const base = `http://localhost:${srv.address().port}/`; const r = {};
+  const { ctx, page } = await open(base, 'desktop'); const y = () => page.evaluate(() => scrollY);
+  await page.mouse.move(700, 450); await page.mouse.wheel(0, 600); await wait(150); await page.keyboard.press('End'); await wait(3500); r.end = await y(); // End in the middle of a glide
+  await page.keyboard.press('Home'); await wait(3500); r.home = await y();
+  await page.click('.nav a[href="#about"]'); await wait(3500); r.anchor = await y();
+  await page.keyboard.press('Home'); await wait(3000); await page.keyboard.press('PageDown'); await wait(3000); r.pageDown = await y();
+  await page.mouse.wheel(0, 500); await wait(150); await page.keyboard.press('Home'); await wait(3500); r.homeMid = await y();
+  await ctx.close(); srv.close(); return r;
+}
+
 const ctl = dirArg('--control'), cand = dirArg('--candidate');
 const control = await measure(ctl); const candidate = await measure(cand); const q = await measureQuery(cand);
 const pC = await measurePanel(ctl); const pK = await measurePanel(cand); const tC = await measureTouch(ctl); const tK = await measureTouch(cand); const o = await measureOff(cand);
+const v = await measureSpeed(cand); const kC = await measureKeys(ctl); const kK = await measureKeys(cand);
 await browser.close();
 
 const f1 = (n) => (typeof n === 'number' ? String(Math.round(n * 10) / 10) : String(n));
@@ -304,9 +379,9 @@ row('11 Breakdown slider value after 3 wheels (equals control)', pC.bd, pK.bd, p
 row('11 panel wheel 20000: scrollTop reaches scrollHeight - clientHeight', pC.bottom.st, pK.bottom.st, near(pK.bottom.st, pK.bottom.max, 1) && near(pC.bottom.st, pC.bottom.max, 1));
 row('11 GSAP ticker listeners 5.5 s after the last panel wheel, above idle (must be 0)', pC.tlRest, pK.tlRest, pK.tlRest === 0);
 row('11 close in the middle of a glide + reopen: scrollTop (must be 0)', pC.reopen, pK.reopen, pK.reopen === 0); // the control (native scroll) is info only: a native wheel animation in flight can survive scrollTop = 0
-row('12 20 open/close cycles with a wheel each: Lenis children left on #panel (at most 1)', pC.cycles, pK.cycles, pK.cycles <= 1 && pC.cycles === 0);
+row('12 20 open/close cycles with a wheel each: Lenis children left on #panel (at most 1; control: 0 before L4, 1 from L4)', pC.cycles, pK.cycles, pK.cycles <= 1 && pC.cycles <= 1);
 row('14 ?lenis=touch panel swipe 400 up: scrollTop (> 300; control is native)', tC.swipe, tK.swipe, tK.swipe > 300);
-row('14 ?lenis=touch panel swipe: touchmoves Lenis took (candidate > 0; control 0)', tC.swipeTaken, tK.swipeTaken, tK.swipeTaken > 0 && tC.swipeTaken === 0);
+row('14 ?lenis=touch panel swipe: touchmoves Lenis took (candidate > 0 and not below the control; control 0 before L4)', tC.swipeTaken, tK.swipeTaken, tK.swipeTaken > 0 && tK.swipeTaken >= tC.swipeTaken);
 row('14 ?lenis=touch panel swipe: window.scrollY (must be 0)', tC.swipeY, tK.swipeY, tK.swipeY === 0);
 row('14 ?lenis=touch swipe down mid-panel: back under 10, panel stays open', `${tC.back}/${tC.stillOpen}`, `${tK.back}/${tK.stillOpen}`, tK.back < 10 && tK.stillOpen === true);
 row('14 ?lenis=touch turntable horizontal drag: "drag" class mid-gesture', tC.turnH.drag, tK.turnH.drag, tK.turnH.drag === true);
@@ -320,6 +395,41 @@ row('14 ?lenis=touch Breakdown vertical swipe: panel scrolls (> 100)', tC.bdV, t
 row('14 ?lenis=touch filter chips swipe: scrollLeft (info; the L3 control: Lenis took the swipe and the chips stayed at 0)', tC.chips, tK.chips, tK.chips > 100, true);
 row('15 ?lenis=off desktop panel wheel 400: defaultPrevented (native = false)', '-', o.prevented, o.prevented === false);
 row('15 ?lenis=off desktop panel wheel 400: scrollTop after 1 s (native 400)', '-', o.st, near(o.st, 400, 2) && o.lenis === false);
+
+// L5: the speed object and the consumer API (candidate only; the control has none).
+const rel = (a, b) => (b === 0 ? (a === 0 ? 0 : Infinity) : Math.abs(a - b) / Math.abs(b));
+row('16 window.lenis.speed and .add present, desktop default (control has none)', control.speedDesktop, candidate.speedDesktop, candidate.speedDesktop === true && control.speedDesktop === false);
+row('16 speed handle absent on a phone by default', control.speedPhone, candidate.speedPhone, candidate.speedPhone === false);
+row('16 speed handle absent under reduced motion', control.speedReduced, candidate.speedReduced, candidate.speedReduced === false);
+row('16 speed handle absent with ?lenis=off', '-', q.offSpeed, q.offSpeed === false);
+row('16 speed handle present with ?lenis=touch on a phone', '-', q.touchSpeed, q.touchSpeed === true);
+const v60 = v.fps[60], v30 = v.fps[30];
+for (const [hz, e] of [[60, v60], [30, v30]]) {
+  row(`16 panel wheel 400 at ${hz} fps: sum of speed * dt (equals the scrollTop change, within 1 px)`, e.top1, e.up.pd, near(e.up.pd, e.top1, 1) && e.top1 > 300);
+  row(`16 panel wheel 400 at ${hz} fps: speed never negative (sign)`, '-', e.up.pMin, e.up.pMin >= 0 && e.up.pMax > 1000);
+  row(`16 panel wheel up 250 at ${hz} fps: sum of speed * dt (-250, within 1 px) and speed never positive`, '-', `${f1(e.down.pd)}/${f1(e.down.pMax)}`, near(e.down.pd, -250, 1) && e.down.pMax <= 0 && e.down.pMin < -500);
+  row(`16 panel gestures at ${hz} fps: page speed stays 0 and window.scrollY stays 0 (the panel is read from the child)`, '-', `${Math.max(e.up.pageAbs, e.down.pageAbs)}/${e.down.scrollY}`, e.up.pageAbs === 0 && e.down.pageAbs === 0 && e.up.scrollY === 0 && e.down.scrollY === 0);
+  row(`16 panel at ${hz} fps: speed exactly 0 at rest (page and panel)`, '-', e.down.restZero, e.up.restZero === true && e.down.restZero === true);
+  row(`16 panel at ${hz} fps: GSAP ticker listeners 3 s after a glide, above idle (must be 0)`, '-', e.tl2, e.tl1 === 0 && e.tl2 === 0);
+}
+LAGS.forEach((l, i) => row(`16 panel speed ${l} ms after the glide starts: 30 fps vs 60 fps (within 5 %)`, v60.up.lags[i], v30.up.lags[i], rel(v30.up.lags[i], v60.up.lags[i]) <= 0.05 && v60.up.lags[i] > 100));
+row('16 page wheels that were swallowed and retried (info; the control swallows one too, section 7)', '-', v.retries, true, true);
+row('16 page wheel 600: sum of speed * dt (equals the scrollY change, within 2 px)', v.pageUp.scrollY, v.pageUp.gd, near(v.pageUp.gd, v.pageUp.scrollY, 2) && v.pageUp.scrollY > 500);
+row('16 page wheel up 300: sum of speed * dt (-300, within 2 px); speed never positive', '-', `${f1(v.pageDown.gd)}/${f1(v.pageDown.pMax)}`, near(v.pageDown.gd, -300, 2) && v.pageDown.pMax <= 0);
+row('16 page glides: panel speed stays 0; speed exactly 0 at rest; ticker listeners above idle (must be 0)', '-', `${Math.max(v.pageUp.panelAbs, v.pageDown.panelAbs)}/${v.pageDown.restZero}/${v.pageTl}`, v.pageUp.panelAbs === 0 && v.pageDown.panelAbs === 0 && v.pageDown.restZero === true && v.pageTl === 0);
+row('16 consumer added (settled): clock back asleep after 0.5 s, listeners above idle (must be 0)', '-', v.addSettled, v.addSettled === 0);
+row('16 consumer added: stepped during a glide (> 5 steps), not at all after remove (must be 0)', v.dSteps, v.dAfterRemove, v.dSteps > 5 && v.dAfterRemove === 0);
+row('16 1000 consumers added and removed: ticker listeners above idle (must be 0)', '-', v.cyclesTl, v.cyclesTl === 0);
+row('16 idle rAF/s, panel, after consumers came and went (control: panel idle)', control.idleDP.raf, v.idle.raf, idleOk(control.idleDP, v.idle));
+row('16 GSAP ticker frames/s, panel, after consumers came and went', control.idleDP.ticker, v.idle.ticker, v.idle.ticker <= control.idleDP.ticker + 2);
+row('16 a consumer that never settles: wakes the clock at once and keeps it awake with no scroll (listeners above idle must be 1, then 1)', '-', `${v.stuckAdd}/${v.stuckLater}`, v.stuckAdd === 1 && v.stuckLater === 1);
+row('16 a consumer that never settles: ticker frames in 1 s (clock awake, > 20)', control.idleDP.ticker, v.stuckFrames, v.stuckFrames > 20);
+row('16 the same consumer reports settled: clock asleep (listeners above idle must be 0) and no more steps', '-', `${v.settledTl}/${v.settledSteps}`, v.settledTl === 0 && v.settledSteps === 0);
+
+// L5: keys, an anchor link and a key in the middle of a glide land where the control lands.
+for (const [label, k] of [['End pressed 150 ms into a wheel glide', 'end'], ['Home after End', 'home'], ['anchor link #about', 'anchor'], ['PageDown from the top', 'pageDown'], ['Home pressed 150 ms into a wheel glide', 'homeMid']]) {
+  row(`17 ${label}: scrollY (within 2 px of control)`, kC[k], kK[k], near(kK[k], kC[k], 2));
+}
 
 const w = Math.max(...rows.map((x) => x[0].length));
 console.log(`${'check'.padEnd(w)}  ${'control'.padStart(8)}  ${'candidate'.padStart(9)}  verdict`);

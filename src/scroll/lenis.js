@@ -3,6 +3,7 @@
  * or on touch for one load with ?lenis=touch (L3); ?lenis=off never loads it.
  * Lenis moves the real window scroll, so ScrollTrigger, the scroll listeners, hash links and keyboard scrolling keep working unchanged.
  * L4: the project panel glides the same way (allowNestedScroll); it still scrolls its real scrollTop, so panel.scrollTop readers (progress bar, Breakdown) keep working.
+ * L5: one shared scroll speed (window.lenis.speed, px/s) and a consumer API (window.lenis.add) on the same clock; nothing reads them yet (K1, K2 will).
  */
 import Lenis from 'lenis';
 
@@ -41,22 +42,46 @@ if (gsap) {
   // On demand: GSAP's ticker (a rAF every frame) runs only while Lenis moves, so the page idles at rest. Native scrolls (keys, scrollbar, hash links)
   // reach Lenis through its own scroll listener and need no frames. Sleep on isScrolling only: isTouching sticks true on a stopped parent (panel open).
   // L4: the child on #panel is advanced by lenis.raf, so the clock also stays awake while a child moves. Preallocated callbacks: no allocation per frame.
-  let awake = false, busy = false;
-  const flag = (c) => { if (c.isScrolling) busy = true; };
+  // L5: the same clock also computes the shared speed and steps the consumers; it stays awake while any consumer is not settled.
+  //   window.lenis.speed = { page, panel }: px/s, signed (down is positive), Lenis's animatedScroll change over the lenis.time change (time-based, so the same at any frame rate),
+  //     exactly 0 at rest (zeroed when the clock sleeps) and on the first frame after a wake. page = the window; panel = the adopted vertical child(ren) (today #panel).
+  //     Native scrolls (keys, scrollbar) wake no clock, so they read 0: shortcut, K2 can listen to lenis.on('scroll') if it wants them.
+  //   window.lenis.add(step) -> remove(): step(speed, dt) runs once per clock frame (dt in ms, 0 on the first frame after a wake) and returns true when it is settled
+  //     (nothing left to animate). A step that returns nothing never settles and keeps the clock awake for ever. add wakes the clock once so the step is seen at least once.
+  let awake = false, busy = false, last = 0, dt = 0, pagePos = 0, panelV = 0;
+  const speed = { page: 0, panel: 0 }, consumers = new Set(), childPos = new WeakMap(); // childPos grows by one number per child, once
+  const readChild = (c) => {
+    if (c.isScrolling) busy = true;
+    if (c.options.orientation === 'horizontal') return; // the phone filter chips scroll sideways: not the panel
+    const p = childPos.get(c);
+    childPos.set(c, c.animatedScroll);
+    if (p !== undefined && dt > 0) panelV += ((c.animatedScroll - p) * 1000) / dt;
+  };
+  const step = (fn) => { if (!fn(speed, dt)) busy = true; };
   const zeroTime = (c) => { c.time = 0; };
   const tick = () => {
     lenis.raf(performance.now());
+    dt = last ? lenis.time - last : 0;
+    last = lenis.time;
     busy = !!lenis.isScrolling;
-    lenis.nestedInstances.forEach(flag);
-    if (!busy) { gsap.ticker.remove(tick); awake = false; }
+    panelV = 0;
+    lenis.nestedInstances.forEach(readChild);
+    speed.page = dt > 0 ? ((lenis.animatedScroll - pagePos) * 1000) / dt : 0;
+    pagePos = lenis.animatedScroll;
+    speed.panel = panelV;
+    consumers.forEach(step);
+    if (!busy) { speed.page = speed.panel = 0; gsap.ticker.remove(tick); awake = false; } // the last frame's speed must not stay readable at rest
   };
   const wake = () => {
     if (awake) return;
     awake = true;
+    last = 0;
     lenis.time = 0; // the first frame after a sleep must not count the whole sleep as one frame's time (the child's clock too, or its glide would jump)
     lenis.nestedInstances.forEach(zeroTime);
     gsap.ticker.add(tick);
   };
+  window.lenis.speed = speed; // the constructor made the window.lenis marker (version, touch): it exists only where Lenis runs, so these two are absent everywhere else
+  window.lenis.add = (fn) => { consumers.add(fn); wake(); return () => consumers.delete(fn); };
   if (ST) lenis.on('scroll', () => ST.update());
 
   // While it glides Lenis rewrites the scroll position every frame, which would cancel the browser's own scroll for a nav link or a scroll key
