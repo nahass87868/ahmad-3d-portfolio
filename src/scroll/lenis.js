@@ -2,6 +2,7 @@
  * Phase 5a: Lenis smooth scroll. main.js loads this only for a mouse or trackpad with normal motion, after the intro (body.go),
  * or on touch for one load with ?lenis=touch (L3); ?lenis=off never loads it.
  * Lenis moves the real window scroll, so ScrollTrigger, the scroll listeners, hash links and keyboard scrolling keep working unchanged.
+ * L4: the project panel glides the same way (allowNestedScroll); it still scrolls its real scrollTop, so panel.scrollTop readers (progress bar, Breakdown) keep working.
  */
 import Lenis from 'lenis';
 
@@ -11,37 +12,49 @@ const FEEL = {
   wheelMultiplier: 1, // distance per wheel notch: above 1 travels further per flick
 };
 
-// premium.js calls ScrollTrigger.refresh() on every <html> class change and Lenis would flip lenis-scrolling per gesture, so it gets no classes.
-class QuietLenis extends Lenis { updateClassName() {} }
+// premium.js calls ScrollTrigger.refresh() on every <html> class change, js/extras.js watches #panel's class, and Lenis would flip lenis-scrolling per gesture,
+// so no instance writes classes. Patched on the prototype (L4) because the child that allowNestedScroll adopts on #panel is created inside Lenis and a subclass would not reach it.
+Lenis.prototype.updateClassName = () => {};
 
 const gsap = window.gsap;
 const ST = window.ScrollTrigger;
 if (gsap) {
-  // Touch guard (L3). Lenis calls virtualScroll(data) and then prevent(node) for the SAME event, inside one listener call (window, bubble, passive:false,
-  // checked in lenis 1.3.29), and the hero's own touchmove handler on its element has already run by then. So the event kept here is read after that handler:
-  // if it is a touch event and already defaultPrevented, something else owns the gesture (the hero hold-drag) and Lenis must not scroll the page too.
-  // One reference assignment per event, no allocation. L4 must re-check this for nested instances (they get prevent but not virtualScroll).
+  // Touch guard (L3). prevent(node) gets only the node, so the event in flight is kept here by a passive capture listener on window (runs before every other listener
+  // of that event, one reference assignment, no allocation). prevent runs later, in Lenis's bubble listeners, after the hero's own touchmove handler on its element: a touch event
+  // already defaultPrevented belongs to something else (the hero hold-drag), so Lenis must not scroll the page too. L4: the child Lenis adopts on #panel listens on #panel, below
+  // window, and gets prevent but not virtualScroll, so the L3 copy taken in virtualScroll was one event old there; the capture listener is current for both.
+  // Zone: a touch that starts on the turntable canvas is never Lenis's (touch-action pan-y lets the browser scroll the panel; the drag stays the turntable's). It follows the
+  // turntable markup (.x-turn canvas): a rename breaks it and tests/lenis-checks.mjs check 14 catches that.
   let live = null;
-  const lenis = new QuietLenis({
+  const track = (e) => { live = e; };
+  for (const type of ['wheel', 'touchstart', 'touchmove', 'touchend']) addEventListener(type, track, { capture: true, passive: true });
+  const lenis = new Lenis({
     lerp: FEEL.lerp,
     wheelMultiplier: FEEL.wheelMultiplier,
     syncTouch: new URLSearchParams(location.search).get('lenis') === 'touch', // touch moves the page through Lenis only when asked, per load; Lenis defaults, untuned (M1)
     respectReducedMotion: false, // main.js already applied the site's rule, ?motion=full included
-    prevent: (node) => node.id === 'panel' || (live !== null && live.defaultPrevented && live.type.includes('touch')), // #panel: native scroll (Phase 4c reads panel.scrollTop; L4 removes this)
-    virtualScroll: (data) => { live = data.event; wake(); return true; }, // any wheel or touch input wakes the clock; true = Lenis handles the event as before
+    allowNestedScroll: 'smooth', // L4: a scroller under the pointer (the project panel) gets its own child Lenis, driven by this one's raf; it keeps its real scrollTop
+    prevent: (node) => live !== null && live.type.includes('touch') && (live.defaultPrevented || node.matches('.x-turn canvas')),
+    virtualScroll: () => { wake(); return true; }, // any wheel or touch input wakes the clock (also when a child takes the event); true = Lenis handles the event as before
   });
 
   // On demand: GSAP's ticker (a rAF every frame) runs only while Lenis moves, so the page idles at rest. Native scrolls (keys, scrollbar, hash links)
   // reach Lenis through its own scroll listener and need no frames. Sleep on isScrolling only: isTouching sticks true on a stopped parent (panel open).
-  let awake = false;
+  // L4: the child on #panel is advanced by lenis.raf, so the clock also stays awake while a child moves. Preallocated callbacks: no allocation per frame.
+  let awake = false, busy = false;
+  const flag = (c) => { if (c.isScrolling) busy = true; };
+  const zeroTime = (c) => { c.time = 0; };
   const tick = () => {
     lenis.raf(performance.now());
-    if (!lenis.isScrolling) { gsap.ticker.remove(tick); awake = false; }
+    busy = !!lenis.isScrolling;
+    lenis.nestedInstances.forEach(flag);
+    if (!busy) { gsap.ticker.remove(tick); awake = false; }
   };
   const wake = () => {
     if (awake) return;
     awake = true;
-    lenis.time = 0; // the first frame after a sleep must not count the whole sleep as one frame's time
+    lenis.time = 0; // the first frame after a sleep must not count the whole sleep as one frame's time (the child's clock too, or its glide would jump)
+    lenis.nestedInstances.forEach(zeroTime);
     gsap.ticker.add(tick);
   };
   if (ST) lenis.on('scroll', () => ST.update());
@@ -49,7 +62,8 @@ if (gsap) {
   // While it glides Lenis rewrites the scroll position every frame, which would cancel the browser's own scroll for a nav link or a scroll key
   // pressed mid-glide (landed far short in testing). So those end the glide first and the browser takes over.
   const SCROLL_KEYS = new Set([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown']);
-  const endGlide = () => lenis.reset();
+  // L4: the same for a glide on #panel, and an open, swap or close (hashchange) must not let an old glide write the old target over the new scrollTop 0 (measured: 800 after close + reopen).
+  const endGlide = () => { lenis.reset(); lenis.nestedInstances.forEach((c) => c.reset()); };
   document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('a[href^="#"]')) endGlide(); }, true);
   addEventListener('keydown', (e) => { if (SCROLL_KEYS.has(e.key)) endGlide(); }, true);
   addEventListener('hashchange', endGlide);

@@ -15,6 +15,13 @@ Template
 - by: <model>
 ```
 
+### 2026-12-04 | P8B-L4-PANEL-SMOOTH | base 2a57457 | DELIVERED
+- Files: `src/scroll/lenis.js`, `tests/lenis-checks.mjs` (checks 11, 12, 14, 15), README (harness, Lenis note, switches), CONTEXT (5, 6, 7, 8), `graphify-out/`.
+- Change: the project panel glides through a child Lenis (`allowNestedScroll: 'smooth'`; `#panel` removed from `prevent`). Touch guard fed by capture listeners (the L3 copy was stale for the child) plus the zone `.x-turn canvas` (touch only). `Lenis.prototype.updateClassName` silencer replaces `QuietLenis`. Sleep check, `wake` and `endGlide` cover children (found by probes: stale glide on close + reopen, child clock jump).
+- Verified (sandbox, software GL, NOT device): harness vs control `2a57457` all rows PASS on the re-run (run 1: one noise FAIL in check 7); panel eased, 0 class mutations, 1 child after 20 cycles, idle equals control; touch cells under `?lenis=touch` match the L3 control except the panel (smooth) and the chips (now scroll). Lazy gzip +86 B, eager 0.
+- Not verified: smoke has no passing candidate run (the same `works planes hover` cell failed 3 of 3 on the candidate and 2 of 2 on the control); real devices; `.x-sheet`; key mid-glide in the panel. Behaviour change by design: panel wheel scroll is no longer native (revert or `?lenis=off`).
+- Next: owner pushes; the next task flips L3 and L4 to PUSHED after `git log`; L5 only on the owner's go.
+
 ### 2026-12-03 | P8B-L3-INPUT-GUARD | base 60bb935 | DELIVERED
 - Files: `src/scroll/lenis.js` (+10 -3), `src/main.js` (+4 -1, the gate only), `tests/lenis-checks.mjs` (checks 8 to 10), `README.md` (switches table, Lenis paragraph, Commands), `docs/ai/CONTEXT.md` (header, 3, 5, 6, 7, 8), `LOG.md`; `graphify-out/` regenerated. No package files, `index.html`, `js/*`, `hero-3d.js`, FEEL, `QuietLenis`, ticker or `#panel` entry touched.
 - Reconcile: HEAD `60bb935` is DOCS-START-TIDY, PUSHED (found by `git log --grep`; Actions run 63 green, read from the Actions page; its 4 files match its entry). CONTEXT 6 still said HEAD `ce434e2`: fixed here.
@@ -130,9 +137,3 @@ Template
 - Change: an npm-style `| / - \` spinner replaces the pulsing dots on the loading curtain (GSAP path only; `SPIN_MS` 100 in the `T` block; reduced motion and the no-GSAP path keep "..."). Post-lift page identical to the control (mean diff 0.0).
 - Owner: tested OK, Actions green (OWNER-REPORTED, devices not itemised). The spinner freezes on its last frame during the 250 ms hold at 100% (ticker removed then).
 - by: Claude Sonnet 5.5 (carried over from the Notion LOG)
-
-### 2026-11-24 | Phase 6f | base fb325ed | PUSHED 4ecd0ef
-- Files: `README.md` and `graphify-out/` only (no application code).
-- Change: budgets measured against the end of Phase 5 (`6e914d5`): eager gzip +587 B (over the stage rule, never decided: CONTEXT section 7), lazy +5,559 B; CLS 0.212 at 1440x900 (pre-existing, at load) and 0.006 at 390x844; 0 errors over 27 scenarios; world rAF 0 at rest. README stale facts fixed; review notes are now in CONTEXT section 7.
-- Owner: iPad Pro Safari gate passed, "excellent, native" (OWNER-REPORTED). Phase 6 closed.
-- by: Claude (carried over from the Notion LOG)

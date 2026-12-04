@@ -1,7 +1,8 @@
 // Scroll and touch regression gate (Phase 8, stage L0): compares a CONTROL build and a CANDIDATE build of dist/ and exits 1 on a regression.
 // Run: node tests/lenis-checks.mjs [--control <dist dir>] [--candidate <dist dir>]   (both default to ./dist; browser: PW_CHROMIUM or the installed Chrome, as in smoke.mjs)
 // Make a control dist: clone the previous commit into a second folder, npm ci, npm run build. Software GL: numbers are relative (control vs candidate), never real-device results.
-// Checks 8 to 10 (L3) load the CANDIDATE with ?lenis=touch and ?lenis=off. The control ignores those params, so they are judged against the control's DEFAULT cells (checks 1 to 7).
+// Checks 8 to 10 (L3) load the CANDIDATE with ?lenis=touch and ?lenis=off. A control from before L3 ignores those params, so they are judged against the control's DEFAULT cells (checks 1 to 7).
+// Checks 11 to 15 (L4, the project panel) run on BOTH builds in the same way: 11 and 12 desktop with a deep link, 14 phone with ?lenis=touch, 15 desktop with ?lenis=off (candidate only).
 import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, resolve } from 'node:path';
@@ -25,7 +26,7 @@ const PROFILES = { desktop: { viewport: { width: 1440, height: 900 } }, phone: {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // One fresh context + page: goto, wait for body.go, fixed 7 s settle (fixed waits like smoke.mjs, no polling).
-async function open(base, profile, { reduced, reqs } = {}) {
+async function open(base, profile, { reduced, reqs, count } = {}) {
   const ctx = await browser.newContext({ ...PROFILES[profile], colorScheme: 'dark', reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const page = await ctx.newPage();
   if (reqs) page.on('request', (q) => reqs.push(q.url()));
@@ -35,11 +36,20 @@ async function open(base, profile, { reduced, reqs } = {}) {
     // test-only: count every requestAnimationFrame request (a counter, nothing else)
     window.__raf = 0; const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (cb) => { window.__raf++; return raf(cb); };
   });
+  if (count) await page.addInitScript(() => { // test-only (L4): net wheel listeners on #panel = live Lenis children there (each Lenis instance adds exactly one); the shipped code exposes no instance
+    window.__pw = 0; const add = EventTarget.prototype.addEventListener, rem = EventTarget.prototype.removeEventListener;
+    EventTarget.prototype.addEventListener = function (t, f, o) { if (t === 'wheel' && this.id === 'panel') window.__pw++; return add.call(this, t, f, o); };
+    EventTarget.prototype.removeEventListener = function (t, f, o) { if (t === 'wheel' && this.id === 'panel') window.__pw--; return rem.call(this, t, f, o); };
+  });
   await page.goto(base);
   await page.waitForFunction(() => document.body.classList.contains('go'), null, { timeout: 30000 });
   await wait(7000);
   return { ctx, page, cdp: await ctx.newCDPSession(page) };
 }
+const closePanel = async (page) => {
+  await page.evaluate(() => { location.hash = ''; });
+  await page.waitForFunction(() => !document.documentElement.classList.contains('panel-open'), null, { timeout: 15000 });
+};
 const openPanel = async (page, slug) => {
   await page.evaluate((s) => { location.hash = '#work/' + s; }, slug);
   await page.waitForFunction(() => document.documentElement.classList.contains('panel-open'), null, { timeout: 15000 });
@@ -154,7 +164,91 @@ async function measureQuery(dist) {
   srv.close(); return r;
 }
 
-const control = await measure(dirArg('--control')); const candidate = await measure(dirArg('--candidate')); const q = await measureQuery(dirArg('--candidate'));
+
+// L4 checks 11 and 12: the project panel on desktop, opened by a deep link on load. The control scrolls it natively, the candidate through a Lenis child.
+async function measurePanel(dist) {
+  const srv = serve(dist); const base = `http://localhost:${srv.address().port}/`; const r = {};
+  const { ctx, page } = await open(base + '#work/realistic-ice', 'desktop', { count: true });
+  const top = () => page.evaluate(() => document.getElementById('panel').scrollTop);
+  r.deepLink = await page.evaluate(() => document.documentElement.classList.contains('panel-open') && location.hash === '#work/realistic-ice'); await wait(1500);
+  const b0 = await page.evaluate(() => ({ pw: window.__pw, tl: window.gsap.ticker._listeners.length }));
+  await page.evaluate(() => { window.__cm = 0; new MutationObserver((l) => { window.__cm += l.length; }).observe(document.getElementById('panel'), { attributes: true, attributeFilter: ['class'] }); });
+  await page.mouse.move(700, 450);
+  await page.evaluate(() => { // one 400 px wheel: scrollTop sampled per frame for 2.5 s; defaultPrevented read after every listener ran
+    window.__g = new Promise((done) => addEventListener('wheel', (e) => { const t0 = performance.now(), v = new Set(); let prevented = null; setTimeout(() => { prevented = e.defaultPrevented; }, 0);
+      const f = () => { const p = document.getElementById('panel'); v.add(p.scrollTop); if (performance.now() - t0 > 2500) done({ prevented, end: p.scrollTop, distinct: v.size }); else requestAnimationFrame(f); }; requestAnimationFrame(f); }, { once: true, capture: true, passive: true }));
+  });
+  await page.mouse.wheel(0, 400); r.glide = await page.evaluate(() => window.__g);
+  for (let i = 0; i < 2; i++) { await page.mouse.wheel(0, 400); await wait(1500); }
+  r.end3 = await top();
+  Object.assign(r, await page.evaluate(() => ({ y: scrollY, cm: window.__cm, prog: parseFloat(document.querySelector('.x-progress i').style.transform.slice(7)), bd: document.querySelector('.bd-stage [aria-valuenow], .bd-stage[aria-valuenow], [role=slider][aria-valuenow]').getAttribute('aria-valuenow') })));
+  await page.mouse.wheel(0, 20000); await wait(4500);
+  r.bottom = await page.evaluate(() => { const p = document.getElementById('panel'); return { st: p.scrollTop, max: p.scrollHeight - p.clientHeight }; });
+  await wait(1000); r.tlRest = (await page.evaluate(() => window.gsap.ticker._listeners.length)) - b0.tl; // listeners above the idle baseline: the on-demand tick must have left
+  const slugs = ['realistic-ice', 'date-cookies-animation']; // 20 open + wheel + close cycles
+  for (let i = 0; i < 20; i++) { await openPanel(page, slugs[i % 2]); await wait(250); await page.mouse.move(700, 450); await page.mouse.wheel(0, 300); await wait(300); await closePanel(page); await wait(200); }
+  await wait(1500); r.cycles = (await page.evaluate(() => window.__pw)) - b0.pw;
+  await openPanel(page, 'realistic-ice'); await wait(800); await page.mouse.wheel(0, 800); await wait(150); // close in the middle of a glide, reopen at once: scrollTop must be 0
+  await closePanel(page); await openPanel(page, 'realistic-ice'); await wait(1200); r.reopen = await top();
+  await ctx.close(); srv.close(); return r;
+}
+
+// L4 check 14: the panel on a phone with ?lenis=touch (the control is the L3 build, which honours the param and scrolls the panel natively).
+async function measureTouch(dist) {
+  const srv = serve(dist); const base = `http://localhost:${srv.address().port}/?lenis=touch`; const r = {};
+  const track = (page) => page.evaluate(() => { window.__tm = []; addEventListener('touchmove', (e) => window.__tm.push(e), { capture: true, passive: true }); });
+  const taken = (page) => page.evaluate(() => { const n = window.__tm.filter((e) => e.defaultPrevented).length; window.__tm = []; return n; }); // touchmoves Lenis took (it calls preventDefault)
+  const st = (page) => page.evaluate(() => document.getElementById('panel').scrollTop);
+
+  let s = await open(base, 'phone'); await openPanel(s.page, 'realistic-ice'); await wait(1500); await track(s.page);
+  await swipe(s, [195, 700], [195, 300]); await wait(1800);
+  r.swipe = await st(s.page); r.swipeY = await s.page.evaluate(() => scrollY); r.swipeTaken = await taken(s.page);
+  await swipe(s, [195, 300], [195, 700]); await wait(1800); // swipe down in the middle of the panel: scrolls back, must not close it
+  r.back = await st(s.page); r.stillOpen = await s.page.evaluate(() => document.documentElement.classList.contains('panel-open'));
+  await s.ctx.close();
+
+  s = await open(base, 'phone'); await openPanel(s.page, 'date-cookies-animation'); await s.page.waitForSelector('.x-turn canvas', { timeout: 20000 }); await track(s.page);
+  const place = () => s.page.evaluate(() => { const p = document.getElementById('panel'), c = document.querySelector('.x-turn canvas'); p.scrollTop += c.getBoundingClientRect().top - 200; const b = c.getBoundingClientRect(); return { top: p.scrollTop, x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+  const drag = () => s.page.evaluate(() => document.querySelector('.x-turn canvas').classList.contains('drag'));
+  let c = await place(); await wait(500); c = await place(); await taken(s.page);
+  r.turnH = { drag: await swipe(s, [c.x + 100, c.y], [c.x - 100, c.y + 36], { mid: drag }) }; await wait(300);
+  r.turnH.move = Math.abs((await st(s.page)) - c.top); r.turnH.taken = await taken(s.page);
+  await wait(1000); c = await place(); await taken(s.page);
+  r.turnV = { drag: await swipe(s, [c.x, c.y], [c.x, c.y - 260], { mid: drag }) }; await wait(1500);
+  r.turnV.taken = await taken(s.page); // the guard zone: a swipe that starts on the canvas is never Lenis's
+  await s.ctx.close();
+
+  s = await open(base, 'phone'); await openPanel(s.page, 'realistic-ice'); await wait(1500); await track(s.page);
+  const bd = () => s.page.evaluate(() => { const e = document.querySelector('.bd-stage'), sl = document.querySelector('.bd-stage [aria-valuenow], .bd-stage[aria-valuenow], [role=slider][aria-valuenow]'), b = e.getBoundingClientRect(); return { v: sl.getAttribute('aria-valuenow'), x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+  await s.page.evaluate(() => { const p = document.getElementById('panel'); p.scrollTop += document.querySelector('.bd-stage').getBoundingClientRect().top - 150; }); await wait(800);
+  const b0 = await bd(), bt = await st(s.page); await taken(s.page);
+  await swipe(s, [b0.x + 120, b0.y], [b0.x - 120, b0.y]); await wait(1500);
+  const b1 = await bd(); r.bdH = { change: `${b0.v}>${b1.v}`, move: Math.abs((await st(s.page)) - bt) };
+  await swipe(s, [b1.x, b1.y + 100], [b1.x, b1.y - 150]); await wait(1500); r.bdV = Math.abs((await st(s.page)) - bt);
+  await s.ctx.close();
+
+  s = await open(base, 'phone'); // filter chips, a horizontal scroller on phones: informational
+  const rc = await s.page.evaluate(() => { const e = document.querySelector('.chips'); e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+  await wait(800); const rc2 = await s.page.evaluate(() => { const b = document.querySelector('.chips').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+  await swipe(s, [rc2.x + 100, rc2.y], [rc2.x - 100, rc2.y + 4]); await wait(1200); r.chips = await s.page.evaluate(() => document.querySelector('.chips').scrollLeft);
+  await s.ctx.close();
+  srv.close(); return r;
+}
+
+// L4 check 15: ?lenis=off on desktop, panel deep-linked: the panel scrolls natively again (candidate only).
+async function measureOff(dist) {
+  const srv = serve(dist); const base = `http://localhost:${srv.address().port}/`; const r = {};
+  const { ctx, page } = await open(base + '?lenis=off#work/realistic-ice', 'desktop');
+  await page.mouse.move(700, 450);
+  await page.evaluate(() => { window.__nat = new Promise((done) => addEventListener('wheel', (e) => setTimeout(() => done(e.defaultPrevented), 0), { once: true, capture: true, passive: true })); });
+  await page.mouse.wheel(0, 400); r.prevented = await page.evaluate(() => window.__nat); await wait(1000);
+  r.st = await page.evaluate(() => document.getElementById('panel').scrollTop); r.lenis = await hasLenis(page);
+  await ctx.close(); srv.close(); return r;
+}
+
+const ctl = dirArg('--control'), cand = dirArg('--candidate');
+const control = await measure(ctl); const candidate = await measure(cand); const q = await measureQuery(cand);
+const pC = await measurePanel(ctl); const pK = await measurePanel(cand); const tC = await measureTouch(ctl); const tK = await measureTouch(cand); const o = await measureOff(cand);
 await browser.close();
 
 const f1 = (n) => (typeof n === 'number' ? String(Math.round(n * 10) / 10) : String(n));
@@ -195,6 +289,37 @@ row('10 ?lenis=off desktop: window.lenis absent', control.lenisDesktop, q.offLen
 row('10 ?lenis=off desktop: Lenis chunk requested', control.chunkDefault, q.offChunk, q.offChunk === false && control.chunkDefault === true);
 row('10 ?lenis=off desktop: wheel event defaultPrevented (native = false)', control.glide.prevented, q.offPrevented, q.offPrevented === false && control.glide.prevented === true);
 row('10 ?lenis=off desktop: wheel 600 end scrollY (info)', control.glide.end, q.offEnd, true, true);
+
+// L4: the project panel. 11 and 12 desktop (control native, candidate Lenis child), 14 phone with ?lenis=touch, 15 ?lenis=off.
+const near = (a, b, d) => Math.abs(a - b) <= d;
+row('11 deep link #work/<slug> opens the panel on load', pC.deepLink, pK.deepLink, pK.deepLink === true && pC.deepLink === true);
+row('11 panel wheel 400: Lenis took the event (defaultPrevented)', pC.glide.prevented, pK.glide.prevented, pK.glide.prevented === true);
+row('11 panel wheel 400: end scrollTop (within 2 px of control)', pC.glide.end, pK.glide.end, near(pK.glide.end, pC.glide.end, 2) && pC.glide.end > 300);
+row('11 panel wheel 400: distinct scrollTop values in 2.5 s (eased >= 4; native 2)', pC.glide.distinct, pK.glide.distinct, pK.glide.distinct >= 4);
+row('11 panel wheel x3: end scrollTop (within 2 px of control)', pC.end3, pK.end3, near(pK.end3, pC.end3, 2) && pC.end3 > 1000);
+row('11 panel wheel x3: window.scrollY (the page behind must not move)', pC.y, pK.y, pK.y === 0 && pC.y === 0);
+row('11 panel wheel x3: class mutations on #panel (must be 0)', pC.cm, pK.cm, pK.cm === 0);
+row('11 progress bar after 3 wheels (within 0.01 of control)', pC.prog, pK.prog, near(pK.prog, pC.prog, 0.01) && pC.prog > 0.1);
+row('11 Breakdown slider value after 3 wheels (equals control)', pC.bd, pK.bd, pK.bd === pC.bd);
+row('11 panel wheel 20000: scrollTop reaches scrollHeight - clientHeight', pC.bottom.st, pK.bottom.st, near(pK.bottom.st, pK.bottom.max, 1) && near(pC.bottom.st, pC.bottom.max, 1));
+row('11 GSAP ticker listeners 5.5 s after the last panel wheel, above idle (must be 0)', pC.tlRest, pK.tlRest, pK.tlRest === 0);
+row('11 close in the middle of a glide + reopen: scrollTop (must be 0)', pC.reopen, pK.reopen, pK.reopen === 0); // the control (native scroll) is info only: a native wheel animation in flight can survive scrollTop = 0
+row('12 20 open/close cycles with a wheel each: Lenis children left on #panel (at most 1)', pC.cycles, pK.cycles, pK.cycles <= 1 && pC.cycles === 0);
+row('14 ?lenis=touch panel swipe 400 up: scrollTop (> 300; control is native)', tC.swipe, tK.swipe, tK.swipe > 300);
+row('14 ?lenis=touch panel swipe: touchmoves Lenis took (candidate > 0; control 0)', tC.swipeTaken, tK.swipeTaken, tK.swipeTaken > 0 && tC.swipeTaken === 0);
+row('14 ?lenis=touch panel swipe: window.scrollY (must be 0)', tC.swipeY, tK.swipeY, tK.swipeY === 0);
+row('14 ?lenis=touch swipe down mid-panel: back under 10, panel stays open', `${tC.back}/${tC.stillOpen}`, `${tK.back}/${tK.stillOpen}`, tK.back < 10 && tK.stillOpen === true);
+row('14 ?lenis=touch turntable horizontal drag: "drag" class mid-gesture', tC.turnH.drag, tK.turnH.drag, tK.turnH.drag === true);
+row('14 ?lenis=touch turntable horizontal drag: panel scrollTop change (< 5)', tC.turnH.move, tK.turnH.move, tK.turnH.move < 5);
+row('14 ?lenis=touch turntable horizontal drag: touchmoves Lenis took (must be 0)', tC.turnH.taken, tK.turnH.taken, tK.turnH.taken === 0);
+row('14 ?lenis=touch turntable vertical swipe from the canvas: "drag" mid-gesture (must be false)', tC.turnV.drag, tK.turnV.drag, tK.turnV.drag === false);
+row('14 ?lenis=touch turntable vertical swipe from the canvas: touchmoves Lenis took (zone, must be 0)', tC.turnV.taken, tK.turnV.taken, tK.turnV.taken === 0);
+row('14 ?lenis=touch Breakdown horizontal drag: slider change (equals control)', tC.bdH.change, tK.bdH.change, tK.bdH.change === tC.bdH.change && tC.bdH.change.split('>')[0] !== tC.bdH.change.split('>')[1]);
+row('14 ?lenis=touch Breakdown horizontal drag: panel scrollTop change (< 5)', tC.bdH.move, tK.bdH.move, tK.bdH.move < 5);
+row('14 ?lenis=touch Breakdown vertical swipe: panel scrolls (> 100)', tC.bdV, tK.bdV, tK.bdV > 100);
+row('14 ?lenis=touch filter chips swipe: scrollLeft (info; the L3 control: Lenis took the swipe and the chips stayed at 0)', tC.chips, tK.chips, tK.chips > 100, true);
+row('15 ?lenis=off desktop panel wheel 400: defaultPrevented (native = false)', '-', o.prevented, o.prevented === false);
+row('15 ?lenis=off desktop panel wheel 400: scrollTop after 1 s (native 400)', '-', o.st, near(o.st, 400, 2) && o.lenis === false);
 
 const w = Math.max(...rows.map((x) => x[0].length));
 console.log(`${'check'.padEnd(w)}  ${'control'.padStart(8)}  ${'candidate'.padStart(9)}  verdict`);
