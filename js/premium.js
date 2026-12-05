@@ -119,8 +119,9 @@
           g.ticker.remove(tick);
           counter.textContent = '100'; g.set(bar, { scaleX: 1 });
           store.set('intro_seen', '1');
-          root.classList.remove('pre');
-          const tl = g.timeline({ onComplete: () => { curtain.classList.add('out'); curtain.remove(); } });
+          // html.pre (overflow:hidden) stays until the curtain is gone: releasing it at the start of the lift made mobile browsers
+          // re-measure the viewport for ~165 ms, the fixed curtain grew and its bottom-anchored name dropped out of view
+          const tl = g.timeline({ onComplete: () => { curtain.classList.add('out'); curtain.remove(); root.classList.remove('pre'); } });
           if (reduced) { tl.to(curtain, { opacity: 0, duration: 0.3, ease: 'power1.out' }); resolve(); return; }
           const d = seen ? T.LIFT_S * 0.8 : T.LIFT_S;
           tl.to(letters, { yPercent: -115, duration: 0.6, stagger: 0.02, ease: 'power3.in' }, 0)

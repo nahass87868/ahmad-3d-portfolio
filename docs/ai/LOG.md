@@ -15,7 +15,16 @@ Template
 - by: <model>
 ```
 
-### 2026-12-05 | P8B-L5-FIXES | base 83da01c | DELIVERED
+### 2026-12-05 | P8B-CURTAIN-FIX | base 7ead4b3 | DELIVERED
+- Files: `js/premium.js`, `css/style.css`, `tests/smoke.mjs` (1 phone check), README (check count), CONTEXT (5, 6, 7, 8), LOG (L5-FIXES flipped to PUSHED), `graphify-out/`.
+- Reconcile: L5-FIXES is PUSHED `7ead4b3` (found with `git log --grep`), Actions run 67 green (read from the Actions page); its 9 files match its LOG entry. The first build of this task was on base `83da01c`; the remote had moved to `7ead4b3` before delivery, so it was redone on a fresh clone of `7ead4b3` (that zip was never delivered).
+- Change: (1) `html.pre` (overflow:hidden) is released when the curtain lift completes, not when it starts. Released at the start, the layout viewport went 844 to 1007 px for about 165 ms (sandbox phone emulation), the fixed curtain grew and its bottom-anchored name dropped 163 px (NAHASS out of view). (2) `#pre .l2` is `color-mix(acc 30%, bg)` (the old `--surface` stays as fallback): both layers were almost the page colour, so the lift could not be seen. Timings, easing, name and hero sequence unchanged.
+- Verified (sandbox, Chromium phone emulation 390x844, software GL): control innerHeight 844 and 1007, name top 604 to 777; candidate 844 only, 604 to 625 (dark, light, reduced motion). Timeline scrub: dark copper band, light peach band. The new smoke check fails on the control and passes on the candidate. Gzip -9 (CLI): style.css +51 B, premium.js +118 B.
+- Not verified: a real phone (Android toolbar, A10, iPad Safari); the toolbar-sized offset on a device is inferred from the owner's screenshot.
+- Next: P8B-TOUCH-PLANES-GUARD (planes stop themselves on touch when clearly slow; see CONTEXT 7).
+- by: Claude Sonnet 5.5
+
+### 2026-12-05 | P8B-L5-FIXES | base 83da01c | PUSHED 7ead4b3 (seen in git log; Actions run 67 green)
 - Files: `src/scroll/lenis.js` (+11 -5), `tests/lenis-checks.mjs` (checks 18 to 21, row 16 made valid for an L5 control, profile `phoneShort`), README (harness, Lenis note), CONTEXT (5, 6, 7, 8), LOG (L5 flipped to PUSHED), `graphify-out/`.
 - Reconcile: L5 is PUSHED `83da01c` (found with `git log --grep P8B-L5`; Actions run 66 green, read from the Actions page; the 9 files in HEAD match the zip).
 - Change: (1) a throwing consumer is removed and logged once; (2) `panel` counts only the child on `#panel` (the `.x-sheet` and chips no longer count); (3) the clock sleeps only on a frame with `dt > 0`: the swallowed wheel (since L2) came from `gsap.ticker.add` running `tick` at once inside the wheel hook when GSAP's ticker was asleep, so the clock slept before Lenis started the glide.
@@ -135,10 +144,4 @@ Template
 - Files (git): `src/turntable/turntable.js` (+98 -7), `tests/smoke.mjs` (+108 -1), `graphify-out/`.
 - Change (from the file header and the smoke check names): yaw orbit by drag, inertia, arrow keys, slow auto-rotate; one rAF loop gated by on screen AND panel open AND tab visible AND something changing; touch at most 30 fps; reduced motion = no auto-rotate or inertia. New smoke checks cover auto-rotate advance/stop/resume, reduced motion, and no tick after close.
 - Actions: VERIFIED success, run 53 (Actions page read at migration). Owner: Actions green and the live site checked, everything working (OWNER-REPORTED, devices not itemised). Sandbox then: smoke 63/64, the one failure the known planes-hover flake. Not verified here: device feel.
-- by: reconstructed from git
-
-### 2026-11-27 | Phase 7b | base a995a25 | PUSHED 836da41 (seen in git log at migration)
-- Files (git): new `src/turntable/turntable.js` (161 lines), `src/main.js` (+20: the `window.__turntable` stub), `js/script.js` (+1: the hook line after the Breakdown), `tests/smoke.mjs` (+85 -2), `graphify-out/`.
-- Change: the stage mounts above the gallery at final size (aspect 4/3), fetches and parses the model, draws one clay frame, and disposes on close, swap, failure and context loss.
-- Actions: VERIFIED success, run 52 (Actions page read at migration). Owner: tested the live site, "great" (OWNER-REPORTED, devices not itemised). Not verified here: the D1 risk (a second GL context on low-end phones) and per-device feel.
 - by: reconstructed from git

@@ -353,7 +353,8 @@ html:not(.js) .dock {
   color: var(--ink);
 }
 #pre .l2 {
-  background: var(--surface);
+  background: var(--surface); /* fallback for browsers without color-mix */
+  background: color-mix(in srgb, var(--acc) 30%, var(--bg)); /* the layer behind the lifting curtain: a dark accent tint, so the lift can be seen */
   transition-delay: 0.12s;
 }
 #pre.out .pc {

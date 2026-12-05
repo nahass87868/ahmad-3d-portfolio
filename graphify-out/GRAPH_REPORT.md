@@ -1,11 +1,11 @@
-# Graph Report - ahmad-3d-portfolio  (2026-12-04)
+# Graph Report - ahmad-3d-portfolio  (2026-12-05)
 
 ## Corpus Check
 - 27 files · ~0 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 566 nodes · 830 edges · 30 communities (20 shown, 10 thin omitted)
+- 567 nodes · 831 edges · 30 communities (20 shown, 10 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 45 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -82,7 +82,7 @@ Nodes (31): runs-on, steps, concurrency, cancel-in-progress, group, environment,
 
 ### Community 7 - "smoke.mjs + "
 Cohesion: 0.07
-Nodes (6): DIST, server, TYPES, window.__ttDraws, window.__ttGl, window.__vtN
+Nodes (7): DIST, server, TYPES, window.__pre, window.__ttDraws, window.__ttGl, window.__vtN
 
 ### Community 9 - "build-site.mjs + "
 Cohesion: 0.08
@@ -141,8 +141,8 @@ Cohesion: 0.50
 Nodes (4): hudReport(), hudSweepStep(), initHudTriggers(), openHud()
 
 ## Knowledge Gaps
-- **23 isolated node(s):** `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cm`, `window.__d`, `window.__d0` (+18 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 333 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **24 isolated node(s):** `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cm`, `window.__d`, `window.__d0` (+19 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 334 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
@@ -153,11 +153,11 @@ _Questions this graph is uniquely positioned to answer:_
 - **Are the 5 inferred relationships involving `start()` (e.g. with `boot()` and `stepCards()`) actually correct?**
   _`start()` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cm` to the rest of the system?**
-  _23 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _24 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `lenis-checks.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.052214452214452214 - nodes in this community are weakly interconnected._
 - **Why does `window.__turntable` connect `hero-3d.js + main.js` to `script.js`, `turntable.js`, `smoke.mjs + `?**
-  _High betweenness centrality (0.110) - this node is a cross-community bridge._
+  _High betweenness centrality (0.111) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `run()` (e.g. with `frame()` and `onScroll()`) actually correct?**
   _`run()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `script.js` be split into smaller, more focused modules?**

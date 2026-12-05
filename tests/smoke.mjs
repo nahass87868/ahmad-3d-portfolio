@@ -32,6 +32,8 @@ for (const [profile, ctxOpts] of [
   const problems = [];
   // pretend to be a strong device so the 3D is allowed to start (it is skipped on weak hardware on purpose)
   await page.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 }); });
+  // curtain recorder: the viewport height and the name block's position while the curtain is up (the lift once made both jump on phones)
+  await page.addInitScript(() => { window.__pre = { ih: [], top: [] }; const f = () => { const n = document.querySelector('#pre .pname'); if (n) { const ih = innerHeight; if (!window.__pre.ih.includes(ih)) window.__pre.ih.push(ih); window.__pre.top.push(Math.round(n.getBoundingClientRect().top)); } requestAnimationFrame(f); }; requestAnimationFrame(f); });
   page.on('pageerror', (e) => problems.push('script error: ' + String(e).slice(0, 120)));
   page.on('console', (m) => { if (m.type() === 'error') problems.push('console error: ' + m.text().slice(0, 120)); });
   page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.url().replace(base, '')}`); });
@@ -41,6 +43,11 @@ for (const [profile, ctxOpts] of [
   let lifted = true; try { await page.waitForFunction(() => document.body.classList.contains('go'), null, { timeout: 30000 }); } catch { lifted = false; }
   check(profile, 'loading curtain lifts', lifted);
   if (!lifted) { await ctx.close(); continue; }
+  if (profile === 'phone') { // the name must stay put until the curtain is gone (the page lock is released only after the lift)
+    try { await page.waitForFunction(() => !document.getElementById('pre'), null, { timeout: 15000 }); } catch {}
+    const pre = await page.evaluate(() => window.__pre);
+    check(profile, 'curtain: viewport and name stay put through the lift', pre.top.length > 5 && pre.ih.length === 1 && Math.max(...pre.top) - Math.min(...pre.top) < 60, JSON.stringify({ ih: pre.ih, topMin: Math.min(...pre.top), topMax: Math.max(...pre.top) }));
+  }
 
   const name = await page.locator('#heroName').innerText();
   check(profile, 'hero name is there', /AHMAD/i.test(name), name);
