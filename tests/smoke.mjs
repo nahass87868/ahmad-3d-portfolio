@@ -33,7 +33,7 @@ for (const [profile, ctxOpts] of [
   // pretend to be a strong device so the 3D is allowed to start (it is skipped on weak hardware on purpose)
   await page.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 }); });
   // curtain recorder: the viewport height and the name block's position while the curtain is up (the lift once made both jump on phones)
-  await page.addInitScript(() => { window.__pre = { ih: [], top: [] }; const f = () => { const n = document.querySelector('#pre .pname'); if (n) { const ih = innerHeight; if (!window.__pre.ih.includes(ih)) window.__pre.ih.push(ih); window.__pre.top.push(Math.round(n.getBoundingClientRect().top)); } requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await page.addInitScript(() => { window.__pre = { ih: [], top: [], tw: 0, lag: 0 }; const f = () => { const l1 = document.querySelector('#pre .l1'), g = window.gsap; if (l1 && g && g.getTweensOf(l1).some((x) => x.vars && x.vars.yPercent === -101 && x.isActive())) { window.__pre.tw++; window.__pre.lag = Math.max(window.__pre.lag, Math.abs(-g.getProperty(l1, 'yPercent') + l1.getBoundingClientRect().top / innerHeight * 100)); } const n = document.querySelector('#pre .pname'); if (n) { const ih = innerHeight; if (!window.__pre.ih.includes(ih)) window.__pre.ih.push(ih); window.__pre.top.push(Math.round(n.getBoundingClientRect().top)); } requestAnimationFrame(f); }; requestAnimationFrame(f); });
   page.on('pageerror', (e) => problems.push('script error: ' + String(e).slice(0, 120)));
   page.on('console', (m) => { if (m.type() === 'error') problems.push('console error: ' + m.text().slice(0, 120)); });
   page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.url().replace(base, '')}`); });
@@ -43,10 +43,13 @@ for (const [profile, ctxOpts] of [
   let lifted = true; try { await page.waitForFunction(() => document.body.classList.contains('go'), null, { timeout: 30000 }); } catch { lifted = false; }
   check(profile, 'loading curtain lifts', lifted);
   if (!lifted) { await ctx.close(); continue; }
+  try { await page.waitForFunction(() => !document.getElementById('pre'), null, { timeout: 15000 }); } catch {}
+  const pre = await page.evaluate(() => window.__pre);
+  // the layers must be where GSAP put them: a CSS transition on #pre .pc once swallowed every write (rendered 0 to 12 % while GSAP reached 101 %), so the lift was never seen
+  check(profile, 'curtain: the lift is rendered frame by frame, not swallowed by a CSS transition', pre.tw > 3 && pre.lag < 15, JSON.stringify({ frames: pre.tw, maxLagPercent: Math.round(pre.lag) }));
   if (profile === 'phone') { // the name must stay put until the curtain is gone (the page lock is released only after the lift)
-    try { await page.waitForFunction(() => !document.getElementById('pre'), null, { timeout: 15000 }); } catch {}
-    const pre = await page.evaluate(() => window.__pre);
-    check(profile, 'curtain: viewport and name stay put through the lift', pre.top.length > 5 && pre.ih.length === 1 && Math.max(...pre.top) - Math.min(...pre.top) < 60, JSON.stringify({ ih: pre.ih, topMin: Math.min(...pre.top), topMax: Math.max(...pre.top) }));
+    const base = Math.max(...pre.top.slice(0, 5)); // the name rises with the curtain now; it must never drop below where it started (the jump was +163 px)
+    check(profile, 'curtain: the viewport does not change and the name never drops during the lift', pre.top.length > 5 && pre.ih.length === 1 && Math.max(...pre.top) - base < 40, JSON.stringify({ ih: pre.ih, start: base, lowest: Math.max(...pre.top) }));
   }
 
   const name = await page.locator('#heroName').innerText();

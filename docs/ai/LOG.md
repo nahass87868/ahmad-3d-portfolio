@@ -15,7 +15,19 @@ Template
 - by: <model>
 ```
 
-### 2026-12-05 | P8B-CURTAIN-FIX | base 7ead4b3 | DELIVERED
+### 2026-12-05 | P8B-CURTAIN-TRANSITION | base db81172 | DELIVERED
+- Files: `js/premium.js` (3 lines), `tests/smoke.mjs` (1 new check on both profiles; the name check corrected), README (check count), CONTEXT (5, 6, 7, 8), LOG (CURTAIN-FIX flipped to PUSHED), `graphify-out/`.
+- Reconcile: P8B-CURTAIN-FIX is PUSHED `db81172` (found with `git log --grep`), Actions run 68 green (read from the Actions page); its 10 files match its LOG entry. A zip named P8B-CURTAIN-EASE (ease and duration change) was produced but never applied (not in `git log`; the owner only previewed it). It is dropped: it rested on a wrong diagnosis.
+- Owner report after CURTAIN-FIX: still no visible curtain (blank curtain, then the hero, a small tint at the bottom for one frame), on desktop and phone.
+- Cause (verified): `#pre .pc` has a permanent CSS transition (transform and border-radius, 1.1 s; the lift for the no-GSAP fallback, with a 0.12 s delay on `.l2`). GSAP writes the inline transform on every frame, each write restarts the CSS transition from the current value with a slow-start curve, so the layers barely move. Measured on the build of `db81172` (desktop 1280x800, per-frame sampling): GSAP l1 reached -101 % while the rendered l1 was at 0 to 12 % and l2 at 0 to 2 %; then `onComplete` removed the curtain. So the lift was never rendered, on any device, since the curtain was built. The earlier explanations in this thread (the ease; software raster) were wrong: the missing frames in the probes were this bug.
+- Change: `js/premium.js`: `l1.style.transition = l2.style.transition = 'none'` before the lift tweens (an inline style wins over the stylesheet; the CSS fallback for no-GSAP stays). Ease, duration, tint and layer offsets are unchanged.
+- Smoke: new check `curtain: the lift is rendered frame by frame, not swallowed by a CSS transition` (desktop and phone: the rendered layer stays within 15 % of GSAP's value). The check `viewport and name stay put` only passed before because the layer was frozen (the name rises with the curtain now), so it became `the viewport does not change and the name never drops during the lift` (lowest name position within 40 px of its start; the jump was +163 px).
+- Verified (sandbox, Chromium, software GL): after the fix the rendered l1 equals GSAP's value on every frame (43 samples against 27); truthful frames (dark and light): a curved dark curtain sweeps up over the accent band and reveals the hero. Control `db81172` with the new smoke: both new curtain checks fail (maxLag 98 % desktop, 101 % phone). Candidate smoke: 68 of 69 with only the turntable flick (known flaky cell, also fails on the control) on run 2. Gzip -9 (CLI): `js/premium.js` +144 B.
+- Not verified: how it looks and feels on a real device (A10, iPad, desktop GPU).
+- Next: owner check; then P8B-TOUCH-PLANES-GUARD (CONTEXT 7).
+- by: Claude Sonnet 5.5
+
+### 2026-12-05 | P8B-CURTAIN-FIX | base 7ead4b3 | PUSHED db81172 (seen in git log; Actions run 68 green)
 - Files: `js/premium.js`, `css/style.css`, `tests/smoke.mjs` (1 phone check), README (check count), CONTEXT (5, 6, 7, 8), LOG (L5-FIXES flipped to PUSHED), `graphify-out/`.
 - Reconcile: L5-FIXES is PUSHED `7ead4b3` (found with `git log --grep`), Actions run 67 green (read from the Actions page); its 9 files match its LOG entry. The first build of this task was on base `83da01c`; the remote had moved to `7ead4b3` before delivery, so it was redone on a fresh clone of `7ead4b3` (that zip was never delivered).
 - Change: (1) `html.pre` (overflow:hidden) is released when the curtain lift completes, not when it starts. Released at the start, the layout viewport went 844 to 1007 px for about 165 ms (sandbox phone emulation), the fixed curtain grew and its bottom-anchored name dropped 163 px (NAHASS out of view). (2) `#pre .l2` is `color-mix(acc 30%, bg)` (the old `--surface` stays as fallback): both layers were almost the page colour, so the lift could not be seen. Timings, easing, name and hero sequence unchanged.
@@ -138,10 +150,4 @@ Template
 - Change: Phase 7 closed; 7d (Solid/Wire styles, accent, Pause) and 7e (ASUS decimation) dropped by the owner 2026-11-28.
 - Budgets (README, measured by the original chat against `a995a25`): eager +338 B (limit +400, met), lazy +4,457 B (three.js is now its own shared chunk).
 - Actions: VERIFIED success, run 54 (Actions page read at migration and again at review). Owner: closed the stage after the push (OWNER-REPORTED, devices not itemised); the Galaxy A10 test comes later. The hash the owner typed was 8d0bc25 (the 7c commit); the real hash was read from git. Not verified here: any device.
-- by: reconstructed from git
-
-### 2026-11-28 | Phase 7c | base 836da41 | PUSHED 8d0bc25 (seen in git log at migration)
-- Files (git): `src/turntable/turntable.js` (+98 -7), `tests/smoke.mjs` (+108 -1), `graphify-out/`.
-- Change (from the file header and the smoke check names): yaw orbit by drag, inertia, arrow keys, slow auto-rotate; one rAF loop gated by on screen AND panel open AND tab visible AND something changing; touch at most 30 fps; reduced motion = no auto-rotate or inertia. New smoke checks cover auto-rotate advance/stop/resume, reduced motion, and no tick after close.
-- Actions: VERIFIED success, run 53 (Actions page read at migration). Owner: Actions green and the live site checked, everything working (OWNER-REPORTED, devices not itemised). Sandbox then: smoke 63/64, the one failure the known planes-hover flake. Not verified here: device feel.
 - by: reconstructed from git

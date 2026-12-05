@@ -124,6 +124,9 @@
           const tl = g.timeline({ onComplete: () => { curtain.classList.add('out'); curtain.remove(); root.classList.remove('pre'); } });
           if (reduced) { tl.to(curtain, { opacity: 0, duration: 0.3, ease: 'power1.out' }); resolve(); return; }
           const d = seen ? T.LIFT_S * 0.8 : T.LIFT_S;
+          // #pre .pc has a CSS transition (the no-GSAP fallback lift, css/style.css): left on, it restarts on every GSAP write and the layers
+          // barely move (rendered 0 to 12 % while GSAP reached 101 %), so the curtain was removed before it was ever seen lifting
+          l1.style.transition = l2.style.transition = 'none';
           tl.to(letters, { yPercent: -115, duration: 0.6, stagger: 0.02, ease: 'power3.in' }, 0)
             .to([line, counter, track], { opacity: 0, duration: 0.3, ease: 'power1.out' }, 0)
             .to(l1, { yPercent: -101, borderBottomLeftRadius: '50% 14vh', borderBottomRightRadius: '50% 14vh', duration: d, ease: 'expo.inOut' }, 0.12)
