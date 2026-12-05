@@ -44,20 +44,24 @@ if (gsap) {
   // L4: the child on #panel is advanced by lenis.raf, so the clock also stays awake while a child moves. Preallocated callbacks: no allocation per frame.
   // L5: the same clock also computes the shared speed and steps the consumers; it stays awake while any consumer is not settled.
   //   window.lenis.speed = { page, panel }: px/s, signed (down is positive), Lenis's animatedScroll change over the lenis.time change (time-based, so the same at any frame rate),
-  //     exactly 0 at rest (zeroed when the clock sleeps) and on the first frame after a wake. page = the window; panel = the adopted vertical child(ren) (today #panel).
+  //     exactly 0 at rest (zeroed when the clock sleeps) and on the first frame after a wake. page = the window; panel = the adopted child on #panel only.
   //     Native scrolls (keys, scrollbar) wake no clock, so they read 0: shortcut, K2 can listen to lenis.on('scroll') if it wants them.
   //   window.lenis.add(step) -> remove(): step(speed, dt) runs once per clock frame (dt in ms, 0 on the first frame after a wake) and returns true when it is settled
-  //     (nothing left to animate). A step that returns nothing never settles and keeps the clock awake for ever. add wakes the clock once so the step is seen at least once.
+  //     (nothing left to animate). A step that returns nothing never settles and keeps the clock awake for ever. A step that throws is removed and logged once (console.error). add wakes the clock once so the step is seen at least once.
   let awake = false, busy = false, last = 0, dt = 0, pagePos = 0, panelV = 0;
   const speed = { page: 0, panel: 0 }, consumers = new Set(), childPos = new WeakMap(); // childPos grows by one number per child, once
   const readChild = (c) => {
     if (c.isScrolling) busy = true;
-    if (c.options.orientation === 'horizontal') return; // the phone filter chips scroll sideways: not the panel
+    if (c.options.wrapper.id !== 'panel') return; // only the project panel counts as `panel`: not the filter chips (sideways) or any other adopted scroller (.x-sheet); they still keep the clock awake above
     const p = childPos.get(c);
     childPos.set(c, c.animatedScroll);
     if (p !== undefined && dt > 0) panelV += ((c.animatedScroll - p) * 1000) / dt;
   };
-  const step = (fn) => { if (!fn(speed, dt)) busy = true; };
+  const step = (fn) => {
+    let done;
+    try { done = fn(speed, dt); } catch (err) { consumers.delete(fn); console.error('lenis.add: consumer threw and was removed', err); done = true; } // a throw would abort tick (no sleep, no speed reset, other listeners starved) every frame; the Set tolerates the delete during forEach
+    if (!done) busy = true;
+  };
   const zeroTime = (c) => { c.time = 0; };
   const tick = () => {
     lenis.raf(performance.now());
@@ -70,7 +74,9 @@ if (gsap) {
     pagePos = lenis.animatedScroll;
     speed.panel = panelV;
     consumers.forEach(step);
-    if (!busy) { speed.page = speed.panel = 0; gsap.ticker.remove(tick); awake = false; } // the last frame's speed must not stay readable at rest
+    // Sleep only on a frame with time (dt > 0): wake() runs in Lenis's virtualScroll hook, before Lenis starts the glide for that event, and gsap.ticker.add runs tick at once when GSAP's own
+    // ticker was asleep. That dt 0 call saw nothing scrolling and slept, so the glide was never advanced (the wheel prevented but not moved). Zeroing also keeps the last speed unreadable at rest.
+    if (!busy && dt > 0) { speed.page = speed.panel = 0; gsap.ticker.remove(tick); awake = false; }
   };
   const wake = () => {
     if (awake) return;

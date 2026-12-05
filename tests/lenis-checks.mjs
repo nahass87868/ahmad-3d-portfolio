@@ -4,6 +4,7 @@
 // Checks 8 to 10 (L3) load the CANDIDATE with ?lenis=touch and ?lenis=off. A control from before L3 ignores those params, so they are judged against the control's DEFAULT cells (checks 1 to 7).
 // Checks 11 to 15 (L4, the project panel) run on BOTH builds in the same way: 11 and 12 desktop with a deep link, 14 phone with ?lenis=touch, 15 desktop with ?lenis=off (candidate only).
 // Check 16 (L5, the shared scroll speed and the consumer API on window.lenis) runs on the candidate only (a control from before L5 has none) and judges the idle cells against the control's DEFAULT cells; 17 (End, Home, an anchor link, PageDown, a key pressed mid-glide) runs on both builds.
+// Checks 18 to 21 (L5 follow-ups): 18 a throwing consumer is dropped; 19 a wheel after GSAP's ticker slept moves the page (both builds; the control shows the old bug); 20 the speed under ?lenis=touch; 21 the phone menu sheet is not the panel (all candidate only except 19).
 import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, resolve } from 'node:path';
@@ -23,7 +24,7 @@ const browser = await chromium.launch({
   channel: process.env.PW_CHROMIUM ? undefined : 'chrome',
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], // software WebGL so CI has no GPU
 });
-const PROFILES = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } };
+const PROFILES = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, phoneShort: { viewport: { width: 390, height: 300 }, isMobile: true, hasTouch: true } }; // phoneShort (L5 follow-up): short enough that the phone menu sheet (.x-sheet) overflows and scrolls
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // One fresh context + page: goto, wait for body.go, fixed 7 s settle (fixed waits like smoke.mjs, no polling).
@@ -320,10 +321,51 @@ async function measureKeys(dist) {
   await ctx.close(); srv.close(); return r;
 }
 
+// L5 follow-ups, check 18 (candidate only: a throwing consumer is dropped) and check 19 (both builds: a wheel after GSAP's own ticker went to sleep moves the page).
+// GSAP puts its ticker to sleep at a 120-frame checkpoint when only its root listener is left; gsap.ticker.sleep() is that state on demand. Before the fix the wake inside the wheel hook ran tick at once
+// (dt 0, nothing scrolling yet), tick put the clock to sleep, and the glide Lenis started a moment later was never advanced: the wheel was prevented and nothing moved (the "swallowed wheel").
+async function measureFix(dist) {
+  const srv = serve(dist); const base = `http://localhost:${srv.address().port}/`; const r = {};
+  let s = await open(base, 'desktop'); const y = () => s.page.evaluate(() => scrollY); await s.page.mouse.move(700, 450); const tl0 = await tlen(s.page);
+  const asleep = async (dy) => { await s.page.evaluate(() => window.gsap.ticker.sleep()); const y0 = await y(); await s.page.mouse.wheel(0, dy); await wait(4500); return (await y()) - y0; };
+  r.asleepDown = await asleep(600); r.asleepUp = await asleep(-300); await wait(1000); r.asleepTl = (await tlen(s.page)) - tl0; await s.ctx.close();
+  s = await open(base + '#work/realistic-ice', 'desktop'); await wait(1000); await s.page.mouse.move(700, 450); const st = () => s.page.evaluate(() => document.getElementById('panel').scrollTop);
+  await s.page.evaluate(() => window.gsap.ticker.sleep()); await s.page.mouse.wheel(0, 400); await wait(3000); r.asleepPanel = await st();
+  const hasHandle = await s.page.evaluate(() => !!(window.lenis && window.lenis.add)); await s.ctx.close(); // the control has no add: check 18 is candidate only
+  if (hasHandle) {
+    s = await open(base + '#work/realistic-ice', 'desktop'); await wait(1000); const page = s.page; await page.mouse.move(700, 450); const tl = await tlen(page);
+    r.thConsole = 0; r.thPageErr = 0; page.on('console', (m) => { if (m.type() === 'error' && m.text().includes('consumer threw')) r.thConsole++; }); page.on('pageerror', () => { r.thPageErr++; });
+    await page.evaluate(() => { window.__th = 0; window.__ok = 0; window.lenis.add(() => { window.__th++; throw new Error('boom'); }); window.lenis.add((sp) => { window.__ok++; return sp.page === 0 && sp.panel === 0; }); });
+    await page.mouse.move(700, 450); await page.mouse.wheel(0, 400); await wait(3000);
+    r.thThrows = await page.evaluate(() => window.__th); r.thOk = await page.evaluate(() => window.__ok); r.thTop = await st();
+    r.thTl = (await tlen(page)) - tl; r.thRest = await page.evaluate(() => Object.is(window.lenis.speed.page, 0) && Object.is(window.lenis.speed.panel, 0)); await s.ctx.close();
+  }
+  srv.close(); return r;
+}
+
+// L5 follow-ups, checks 20 and 21 (candidate only): the speed under ?lenis=touch (a phone), and the phone menu sheet (.x-sheet), which Lenis adopts like the panel but which is not the panel.
+async function measureTouchSpeed(dist) {
+  const srv = serve(dist); const base = `http://localhost:${srv.address().port}/?lenis=touch`; const r = {};
+  let s = await open(base, 'phone'); const tl0 = await tlen(s.page); await recorder(s.page);
+  await swipe(s, [195, 600], [195, 200]); await wait(3000);
+  r.page = await summary(s.page, 0, []); r.pageTl = (await tlen(s.page)) - tl0; await s.ctx.close();
+  s = await open(base, 'phone'); await openPanel(s.page, 'realistic-ice'); await wait(1500); const st = () => s.page.evaluate(() => document.getElementById('panel').scrollTop);
+  const tl1 = await tlen(s.page); await recorder(s.page);
+  await swipe(s, [195, 700], [195, 300]); await wait(3000); const top1 = await st(); r.panelUp = await summary(s.page, 0, []); r.panelUp.top1 = top1; const mark = r.panelUp.n;
+  await swipe(s, [195, 300], [195, 500]); await wait(3000); r.panelDown = await summary(s.page, mark, []); r.panelDown.top2 = await st(); r.panelTl = (await tlen(s.page)) - tl1; await s.ctx.close();
+  s = await open(base, 'phoneShort'); const sheet = () => s.page.evaluate(() => { const e = document.getElementById('xSheet'); return { top: e.scrollTop, over: e.scrollHeight - e.clientHeight }; });
+  await s.page.tap('#xMenu'); await wait(1200); r.sheet0 = await sheet(); await recorder(s.page);
+  await s.page.evaluate(() => { window.__tm = []; addEventListener('touchmove', (e) => window.__tm.push(e), { capture: true, passive: true }); });
+  await swipe(s, [195, 280], [195, 100]); await wait(2500);
+  r.sheet1 = await sheet(); r.sheetTaken = await s.page.evaluate(() => window.__tm.filter((e) => e.defaultPrevented).length); r.sheetSpeed = await summary(s.page, 0, []); await s.ctx.close();
+  srv.close(); return r;
+}
+
 const ctl = dirArg('--control'), cand = dirArg('--candidate');
 const control = await measure(ctl); const candidate = await measure(cand); const q = await measureQuery(cand);
 const pC = await measurePanel(ctl); const pK = await measurePanel(cand); const tC = await measureTouch(ctl); const tK = await measureTouch(cand); const o = await measureOff(cand);
 const v = await measureSpeed(cand); const kC = await measureKeys(ctl); const kK = await measureKeys(cand);
+const fC = await measureFix(ctl); const fK = await measureFix(cand); const ts = await measureTouchSpeed(cand);
 await browser.close();
 
 const f1 = (n) => (typeof n === 'number' ? String(Math.round(n * 10) / 10) : String(n));
@@ -396,9 +438,9 @@ row('14 ?lenis=touch filter chips swipe: scrollLeft (info; the L3 control: Lenis
 row('15 ?lenis=off desktop panel wheel 400: defaultPrevented (native = false)', '-', o.prevented, o.prevented === false);
 row('15 ?lenis=off desktop panel wheel 400: scrollTop after 1 s (native 400)', '-', o.st, near(o.st, 400, 2) && o.lenis === false);
 
-// L5: the speed object and the consumer API (candidate only; the control has none).
+// L5: the speed object and the consumer API (candidate only; an L4 control has none, an L5 control has them).
 const rel = (a, b) => (b === 0 ? (a === 0 ? 0 : Infinity) : Math.abs(a - b) / Math.abs(b));
-row('16 window.lenis.speed and .add present, desktop default (control has none)', control.speedDesktop, candidate.speedDesktop, candidate.speedDesktop === true && control.speedDesktop === false);
+row('16 window.lenis.speed and .add present, desktop default (control: info, an L4 control has none, an L5 control has them)', control.speedDesktop, candidate.speedDesktop, candidate.speedDesktop === true);
 row('16 speed handle absent on a phone by default', control.speedPhone, candidate.speedPhone, candidate.speedPhone === false);
 row('16 speed handle absent under reduced motion', control.speedReduced, candidate.speedReduced, candidate.speedReduced === false);
 row('16 speed handle absent with ?lenis=off', '-', q.offSpeed, q.offSpeed === false);
@@ -430,6 +472,25 @@ row('16 the same consumer reports settled: clock asleep (listeners above idle mu
 for (const [label, k] of [['End pressed 150 ms into a wheel glide', 'end'], ['Home after End', 'home'], ['anchor link #about', 'anchor'], ['PageDown from the top', 'pageDown'], ['Home pressed 150 ms into a wheel glide', 'homeMid']]) {
   row(`17 ${label}: scrollY (within 2 px of control)`, kC[k], kK[k], near(kK[k], kC[k], 2));
 }
+
+// L5 follow-ups. 18: a consumer that throws is dropped. 19: a wheel after GSAP's ticker slept moves the page (the control shows the bug: it is not judged, the candidate must not).
+row('18 a consumer that throws: stepped once, then removed (must be 1)', '-', fK.thThrows, fK.thThrows === 1);
+row('18 a consumer that throws: console.error lines about it / uncaught page errors (must be 1/0)', '-', `${fK.thConsole}/${fK.thPageErr}`, fK.thConsole === 1 && fK.thPageErr === 0);
+row('18 a healthy consumer next to it: still stepped during the glide (> 5), and the glide itself ran (panel scrollTop > 300)', fK.thTop, fK.thOk, fK.thOk > 5 && fK.thTop > 300);
+row('18 after the throw: ticker listeners above idle 3 s after the glide (must be 0) and speed exactly 0', '-', `${fK.thTl}/${fK.thRest}`, fK.thTl === 0 && fK.thRest === true);
+row('19 page wheel 600 with GSAP\'s ticker asleep: scrollY change (> 500; control: the swallowed wheel, not judged)', fC.asleepDown, fK.asleepDown, fK.asleepDown > 500, false);
+row('19 page wheel up 300 with the ticker asleep: scrollY change (-300, within 2 px)', fC.asleepUp, fK.asleepUp, near(fK.asleepUp, -300, 2));
+row('19 panel wheel 400 with the ticker asleep: scrollTop (> 300)', fC.asleepPanel, fK.asleepPanel, fK.asleepPanel > 300);
+row('19 after those wheels: ticker listeners above idle 5 s later (must be 0)', fC.asleepTl, fK.asleepTl, fK.asleepTl === 0);
+
+// L5 follow-ups. 20: the speed under ?lenis=touch (phone). 21: the phone menu sheet is adopted by Lenis but is not the panel.
+row('20 ?lenis=touch phone page swipe 400: sum of speed * dt (equals the scrollY change, within 2 px) and speed never negative', ts.page.scrollY, ts.page.gd, near(ts.page.gd, ts.page.scrollY, 2) && ts.page.scrollY > 300 && ts.page.pMin >= 0 && ts.page.panelAbs === 0);
+row('20 ?lenis=touch phone page swipe: speed exactly 0 at rest, ticker listeners above idle 3 s later (must be 0)', '-', `${ts.page.restZero}/${ts.pageTl}`, ts.page.restZero === true && ts.pageTl === 0);
+row('20 ?lenis=touch phone panel swipe 400 up: sum of speed * dt (equals the scrollTop change, within 2 px), page speed stays 0', ts.panelUp.top1, ts.panelUp.pd, near(ts.panelUp.pd, ts.panelUp.top1, 2) && ts.panelUp.top1 > 300 && ts.panelUp.pageAbs === 0 && ts.panelUp.scrollY === 0);
+row('20 ?lenis=touch phone panel swipe 200 down: sum of speed * dt (equals the scrollTop change, within 2 px)', ts.panelDown.top2 - ts.panelUp.top1, ts.panelDown.pd, near(ts.panelDown.pd, ts.panelDown.top2 - ts.panelUp.top1, 2) && ts.panelDown.top2 < ts.panelUp.top1 - 50);
+row('20 ?lenis=touch phone panel: speed exactly 0 at rest, ticker listeners above idle 3 s later (must be 0)', '-', `${ts.panelDown.restZero}/${ts.panelTl}`, ts.panelDown.restZero === true && ts.panelTl === 0);
+row('21 phone menu sheet swipe: the sheet overflows (> 80 px) and Lenis took touchmoves on it (> 0), so the cell is valid', ts.sheet0.over, ts.sheetTaken, ts.sheet0.over > 80 && ts.sheetTaken > 0);
+row('21 phone menu sheet swipe: the sheet scrolled (> 50) and panel speed stayed 0 (the sheet is not the panel)', ts.sheet1.top, ts.sheetSpeed.panelAbs, ts.sheet1.top > 50 && ts.sheetSpeed.panelAbs === 0);
 
 const w = Math.max(...rows.map((x) => x[0].length));
 console.log(`${'check'.padEnd(w)}  ${'control'.padStart(8)}  ${'candidate'.padStart(9)}  verdict`);

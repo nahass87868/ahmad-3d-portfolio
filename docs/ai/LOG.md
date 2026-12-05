@@ -15,7 +15,16 @@ Template
 - by: <model>
 ```
 
-### 2026-12-04 | P8B-L5-SCROLL-SPEED | base 0e9f8f0 | DELIVERED
+### 2026-12-05 | P8B-L5-FIXES | base 83da01c | DELIVERED
+- Files: `src/scroll/lenis.js` (+11 -5), `tests/lenis-checks.mjs` (checks 18 to 21, row 16 made valid for an L5 control, profile `phoneShort`), README (harness, Lenis note), CONTEXT (5, 6, 7, 8), LOG (L5 flipped to PUSHED), `graphify-out/`.
+- Reconcile: L5 is PUSHED `83da01c` (found with `git log --grep P8B-L5`; Actions run 66 green, read from the Actions page; the 9 files in HEAD match the zip).
+- Change: (1) a throwing consumer is removed and logged once; (2) `panel` counts only the child on `#panel` (the `.x-sheet` and chips no longer count); (3) the clock sleeps only on a frame with `dt > 0`: the swallowed wheel (since L2) came from `gsap.ticker.add` running `tick` at once inside the wheel hook when GSAP's ticker was asleep, so the clock slept before Lenis started the glide.
+- Verified (sandbox, software GL, NOT device): harness 117 of 118 vs control `83da01c` (the 1 FAIL was row 16 needing an L4 control, fixed, not re-run); swallowed wheel 6 of 6 stuck on `83da01c`, 4 of 4 on L4, 0 of 6 fixed; sheet `panel` speed 537 px/s before, 0 after; touch speed sums equal the distance (no fix needed); smoke 3 runs each: control 0 of 3, candidate 2 of 3, only the turntable flick cell failed; green run = 66 PASS lines. Gzip: eager +0, lazy +63 B (absolute totals in CONTEXT 6).
+- Not verified: any device; Actions for this task; check 18 and the touch checks not shown to fail without the fix; the cause of the turntable smoke failures; frame rate on the page (the 30 vs 60 fps result is panel-only); native scrolls read 0 by design.
+- Next: owner pushes; the next task flips this to PUSHED after `git log`; K1 and K2 only on the owner's go.
+- by: Claude Sonnet 5.5
+
+### 2026-12-04 | P8B-L5-SCROLL-SPEED | base 0e9f8f0 | PUSHED 83da01c (seen in git log 2026-12-05; Actions run 66 green, read from the Actions page)
 - Files: `src/scroll/lenis.js`, `tests/lenis-checks.mjs` (checks 16, 17; rows 12 and 14 made valid for an L4 control), README (harness, Lenis note), CONTEXT (5, 6, 7, 8), LOG (L3 and L4 flipped to PUSHED), `graphify-out/`.
 - Change: one preallocated `window.lenis.speed = { page, panel }` (px/s, signed, time-based, exactly 0 at rest) and `window.lenis.add(step)` (step returns true when settled; the clock stays awake while any step is not). Both on the existing marker, so absent where Lenis does not run. Nothing reads them yet; no visible change.
 - Reconcile: L4 is PUSHED `0e9f8f0`, Actions run 65 green (read from the Actions page; the API was rate-limited); L3 run 64 green.
@@ -133,10 +142,3 @@ Template
 - Change: the stage mounts above the gallery at final size (aspect 4/3), fetches and parses the model, draws one clay frame, and disposes on close, swap, failure and context loss.
 - Actions: VERIFIED success, run 52 (Actions page read at migration). Owner: tested the live site, "great" (OWNER-REPORTED, devices not itemised). Not verified here: the D1 risk (a second GL context on low-end phones) and per-device feel.
 - by: reconstructed from git
-
-### 2026-11-25 | Phase 7a | base 49b7f19 | PUSHED a995a25 (checked against GitHub then; Actions success via the API then)
-- Files: new `tools/build-turntable-models.py` and `models/` (4 GLBs); `content/works.js` (`model` on 4 projects); `tools/build-site.mjs` (publishes `models/`, validates `model`); `tools/graph-map.py` (a "turntable model" column); `README.md`; `graphify-out/`. No visible change.
-- Models: nike-shoe 102 KB (8,628 tris), yerba-mate 377 KB (31,346), youth-affairs 425 KB (37,114; flat-shaded, no normals; the only one with colour), date-cookies 114 KB (9,696). Sources 15.4 MB. int16 positions and int8 normals (KHR_mesh_quantization) were needed for the 500 KB gate.
-- Verified then (sandbox): triangle counts equal the source; independent decode matches; Khronos validator 0 errors; rebuild byte-identical; control comparison: only `content/works.js` differs and `models/` is new.
-- Owner: pushed after checking the aliases on the contact sheet; per-alias yes/no not itemised; "the site is great, as planned" (OWNER-REPORTED).
-- by: Claude Sonnet 5.5 (carried over from the Notion LOG)

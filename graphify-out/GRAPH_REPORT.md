@@ -5,8 +5,8 @@
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 561 nodes · 815 edges · 30 communities (20 shown, 10 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 45 edges (avg confidence: 0.85)
+- 566 nodes · 830 edges · 30 communities (20 shown, 10 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 45 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -40,12 +40,12 @@
 2. `run()` - 20 edges
 3. `wake()` - 13 edges
 4. `startPlanes()` - 13 edges
-5. `tick()` - 12 edges
-6. `wait()` - 11 edges
-7. `start()` - 9 edges
-8. `route()` - 9 edges
-9. `tick()` - 8 edges
-10. `serve()` - 8 edges
+5. `wait()` - 13 edges
+6. `tick()` - 12 edges
+7. `serve()` - 10 edges
+8. `start()` - 9 edges
+9. `route()` - 9 edges
+10. `tick()` - 8 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `renderProject()` --indirect_call--> `esc()`  [INFERRED]
@@ -62,7 +62,7 @@
 
 ### Community 0 - "lenis-checks.mjs"
 Cohesion: 0.05
-Nodes (44): cand, closePanel(), ctl, f1(), hasLenis(), hasSpeed(), idle(), LAGS (+36 more)
+Nodes (48): cand, closePanel(), ctl, f1(), hasLenis(), hasSpeed(), idle(), LAGS (+40 more)
 
 ### Community 2 - "hero-3d.js + main.js"
 Cohesion: 0.05
@@ -141,23 +141,23 @@ Cohesion: 0.50
 Nodes (4): hudReport(), hudSweepStep(), initHudTriggers(), openHud()
 
 ## Knowledge Gaps
-- **21 isolated node(s):** `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cm`, `window.__d`, `window.__d0` (+16 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 330 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **23 isolated node(s):** `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cm`, `window.__d`, `window.__d0` (+18 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 333 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `window.__WORKS__` connect `works.js` to `script.js`, `hero-3d.js + main.js`, `build-site.mjs + `, `smoke.mjs + `?**
-  _High betweenness centrality (0.159) - this node is a cross-community bridge._
+  _High betweenness centrality (0.160) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `start()` (e.g. with `boot()` and `stepCards()`) actually correct?**
   _`start()` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cm` to the rest of the system?**
-  _21 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _23 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `lenis-checks.mjs` be split into smaller, more focused modules?**
-  _Cohesion score 0.053005464480874315 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.052214452214452214 - nodes in this community are weakly interconnected._
 - **Why does `window.__turntable` connect `hero-3d.js + main.js` to `script.js`, `turntable.js`, `smoke.mjs + `?**
-  _High betweenness centrality (0.109) - this node is a cross-community bridge._
+  _High betweenness centrality (0.110) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `run()` (e.g. with `frame()` and `onScroll()`) actually correct?**
   _`run()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `script.js` be split into smaller, more focused modules?**
