@@ -10,7 +10,11 @@
  * (reverses from where it is), then smoothstepped; at rest every uniform is 0 and the shader takes the 6c path.
  * Phase 6e: while polish.js runs its reverse View Transition on close (html.x-vt-close, the card carries data-x-hold) that one card stays its DOM image (vtHold); it is a plane again once the class is gone.
  * Switch: ?planes=off | on (remembered in localStorage pf_planes; ?planes=on clears it).
- * window.__planes (the 8th window global) = { state: 'on'|'off'|'lost', reason, tiles, ready, last }
+ * Touch guard (P8B-TOUCH-PLANES-GUARD): on touch (not with ?planes=on) the planes watch their own cadence while the page scrolls. GUARD_N scroll-driven draw passes in a row, GUARD_FRAC of the
+ * gaps between them slower than GUARD_SLOW_MS, and the planes stop for this load through fail() (every card is its DOM image again). A gap over GUARD_STALE_MS (idle, a one-off stall) is not counted.
+ * Nothing is stored: the next load starts fresh. The fixed canvas is repainted from scroll positions read at frame time while the page scrolls on the compositor, so a slow device sees the cards lag the page.
+ * window.__planes (the 8th window global) = { state: 'on'|'off'|'lost', reason, guard, tiles, ready, last }
+ *   guard: the touch guard is armed (touch device, no ?planes=on); tripped = state 'lost' with a reason starting 'touch guard'.
  *   tiles: tiles found; ready: tiles in plane mode now; last[i]: the last drawn rectangle of tile i, { x, y, w, h } in CSS px (reused objects).
  */
 
@@ -35,6 +39,7 @@ const FEEL = {
   SETTLE_FRAMES: 3, // frames without any change before the layer goes idle
   AFTER_CLICK_MS: 1500, // keep drawing this long after a filter or Grid/Index click (the Grid/Index fade is a GSAP tween: no event marks its end)
   UPLOADS_PER_FRAME: 1,
+  GUARD_N: 8, GUARD_SLOW_MS: 90, GUARD_FRAC: 0.7, GUARD_STALE_MS: 1000, // touch guard: verdict every 8 gaps between consecutive scroll-driven draw passes; 70 % of them above 90 ms (under about 11 fps) stops the planes; a gap over 1 s is not counted. A 30 fps device has 33 ms gaps
 };
 
 const VS = `
@@ -92,7 +97,7 @@ const smooth = (v) => v * v * (3 - 2 * v);
 const ramp = (v, to, d) => (to > v ? Math.min(to, v + d) : Math.max(to, v - d)); // v moves towards `to` by at most d
 
 export function startPlanes(world, THREE) {
-  const P = (window.__planes = { state: 'off', reason: 'starting', tiles: 0, ready: 0, last: [] });
+  const P = (window.__planes = { state: 'off', reason: 'starting', guard: false, tiles: 0, ready: 0, last: [] });
   const root = document.documentElement, renderer = world.renderer, grid = document.getElementById('grid');
   const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const stop = (reason) => { P.state = 'off'; P.reason = reason; return null; };
@@ -129,6 +134,8 @@ export function startPlanes(world, THREE) {
   const geo = new THREE.PlaneGeometry(1, 1, 1, FEEL.SEGMENTS); // shared by every tile; disposed in fail()
   const sz = new THREE.Vector2();
   const uWave = { value: 0 }; // one uniform object shared by every tile's material
+  const GUARD = (P.guard = !FINE && sw !== 'on'); // sw is 'on' only from the URL here (a stored 'off' returned above)
+  let gQ = false, gN = 0, gSlow = 0; // guard: the last pass was a scroll-driven draw pass; gaps counted and slow ones in this verdict
   const AMP = FEEL.WAVE_AMP * (FINE ? 1 : FEEL.WAVE_TOUCH), REDUCED = matchMedia('(prefers-reduced-motion: reduce)'); // planes never start with reduced motion; this guards a runtime change
   let wv = 0, wY = 0, wT = -1e9; // smoothed scroll speed (px per ms), the last frame's scrollY and time
   let W = 0, H = 0, hadDrawn = false, calm = 0, until = 0, nearCount = 0, force = false, held = null, heldAt = 0, sawOpen = false, hoverRec = null, focusRec = null, vtHold = null;
@@ -209,6 +216,7 @@ export function startPlanes(world, THREE) {
     // 2. UPDATE (uniforms, textures): no DOM access
     let moved = false, busy = false, uploads = 0;
     const dt = now - wT, fdt = dt <= 0 ? 0 : dt < FEEL.GAP_MS ? dt : FEEL.FIRST_MS; // frame time of the 6d ramps
+    const scrolled = sy !== wY; // before the wave block below moves wY
     if (pressRec && wv !== 0) { pressRec = null; pressFast = true; } // never a press zoom during a scroll wave
     // scroll wave: exponential smoothing of the scroll speed, exactly zero below WAVE_EPS
     if (dt > 0) {
@@ -270,6 +278,17 @@ export function startPlanes(world, THREE) {
     // 3. DRAW (also once with nothing visible, to wipe what was drawn before)
     let any = false;
     for (const r of recs) if (r.draw) { any = true; break; }
+    if (GUARD) { // touch guard: dt is the gap to the previous pass; it counts only between two scroll-driven draw passes in a row
+      const q = any && scrolled;
+      if (q && gQ && dt > 0 && dt < FEEL.GUARD_STALE_MS) {
+        if (dt > FEEL.GUARD_SLOW_MS) gSlow++;
+        if (++gN === FEEL.GUARD_N) {
+          const slow = gSlow >= FEEL.GUARD_FRAC * gN; gN = gSlow = 0;
+          if (slow) { for (const r of recs) if (r.mesh) r.mesh.visible = false; draw(); fail('touch guard: slow draw passes'); return; } // draw() with nothing visible wipes the canvas, then every tile is its DOM image
+        }
+      }
+      gQ = q;
+    }
     if (any || hadDrawn) draw();
     hadDrawn = any;
     if (wv !== 0 && any) moved = true; // a frame with the wave is a frame that moved

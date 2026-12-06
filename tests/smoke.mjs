@@ -39,7 +39,7 @@ for (const [profile, ctxOpts] of [
   page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.url().replace(base, '')}`); });
   page.on('requestfailed', (r) => problems.push('request failed: ' + r.url().replace(base, '')));
 
-  await page.goto(base);
+  await page.goto(base + (profile === 'phone' ? '?planes=on' : '')); // phone: the touch guard (planes.js) skips ?planes=on, so the plane checks below do not depend on the sandbox's speed (scrollIntoView is a smooth scroll)
   let lifted = true; try { await page.waitForFunction(() => document.body.classList.contains('go'), null, { timeout: 30000 }); } catch { lifted = false; }
   check(profile, 'loading curtain lifts', lifted);
   if (!lifted) { await ctx.close(); continue; }
@@ -80,7 +80,7 @@ for (const [profile, ctxOpts] of [
     const planesOn = (pg) => pg.waitForFunction(() => { document.getElementById('works').scrollIntoView(); return !!window.__planes && window.__planes.state === 'on' && document.querySelectorAll('.tile.x-pl').length > 0; }, null, { timeout: 20000, polling: 500 }).then(() => true, () => false); // re-scrolls while polling: the intro can reset an early scroll
     const toWorks = async (pg) => { await pg.waitForFunction(() => window.__hero3d && window.__hero3d.state === 'running' && document.documentElement.classList.contains('x-hero-clear'), null, { timeout: 25000 }).catch(() => {}); await pg.evaluate(() => document.getElementById('works').scrollIntoView()); };
     await page.evaluate(() => document.getElementById('works').scrollIntoView());
-    check(profile, 'works planes are on by default and at least one tile is a plane', await planesOn(page), JSON.stringify(await page.evaluate(() => window.__planes || null)));
+    check(profile, 'works planes are on (desktop default, phone ?planes=on) and at least one tile is a plane', await planesOn(page), JSON.stringify(await page.evaluate(() => window.__planes || null)));
     await page.waitForTimeout(2500); // Phase 6c: at rest (after the scroll wave has settled) the planes layer draws nothing
     const draws = await page.evaluate(() => new Promise((res) => { const G = WebGL2RenderingContext.prototype, de = G.drawElements, da = G.drawArrays; let n = 0; G.drawElements = function (...a) { n++; return de.apply(this, a); }; G.drawArrays = function (...a) { n++; return da.apply(this, a); }; setTimeout(() => { G.drawElements = de; G.drawArrays = da; res(n); }, 1000); }));
     check(profile, 'works planes idle: no GL draw call at rest', draws === 0, 'draw calls in 1 s: ' + draws);
@@ -116,6 +116,31 @@ for (const [profile, ctxOpts] of [
     const lost = await p3.evaluate(() => ({ pl: document.querySelectorAll('.tile.x-pl').length, st: window.__planes && window.__planes.state }));
     check(profile, 'forced context loss: no plane tiles remain, state lost', again && lost.pl === 0 && lost.st === 'lost', JSON.stringify(lost));
     await p3.evaluate(() => localStorage.removeItem('pf_planes')); await p3.close();
+    // P8B-TOUCH-PLANES-GUARD. The frame clock is injected: requestAnimationFrame hands out a time that advances by the next gap per frame, so the cadence does not depend on the sandbox's speed. The page scrolls 25 px per frame.
+    const guardRun = async (query, gaps) => {
+      const pg = await ctx.newPage();
+      await pg.addInitScript((g) => { const raf = window.requestAnimationFrame.bind(window); let t = 1000, last = -1, k = 0; window.requestAnimationFrame = (cb) => raf((ts) => { if (ts !== last) { last = ts; t += g[k++ % g.length]; } cb(t); }); }, gaps);
+      await pg.goto(base + query); await toWorks(pg);
+      const on = await planesOn(pg); await pg.waitForTimeout(1000);
+      const r = await pg.evaluate((n) => new Promise((res) => {
+        const G = WebGL2RenderingContext.prototype, de = G.drawElements; let draws = 0, i = 0; const y0 = scrollY; G.drawElements = function (...a) { draws++; return de.apply(this, a); };
+        const step = () => { scrollBy({ top: 25, behavior: 'instant' }); if (++i < n) requestAnimationFrame(step); else setTimeout(() => { const P = window.__planes; res({ draws, moved: scrollY - y0, state: P.state, reason: P.reason, guard: P.guard, pl: document.querySelectorAll('.tile.x-pl').length, xp: document.documentElement.classList.contains('x-planes') }); }, 600); };
+        requestAnimationFrame(step);
+      }), 48);
+      await pg.close();
+      return { on, ...r };
+    };
+    if (profile === 'phone') {
+      const gs = await guardRun('', [120]);
+      check(profile, 'touch guard: sustained slow draw passes (120 ms) stop the planes and every card is its DOM image again', gs.on && gs.guard && gs.state === 'lost' && /^touch guard/.test(gs.reason) && gs.pl === 0 && !gs.xp, JSON.stringify(gs));
+      const gh = await guardRun('', [16, 33, 16, 16, 33, 16, 16, 400, 16, 33, 16, 16, 33, 16, 16, 1500]); // 60 and 30 fps, one 400 ms and one 1.5 s stall
+      check(profile, 'touch guard: a healthy cadence (16 and 33 ms with a lone stall) does not trip it', gh.on && gh.guard && gh.state === 'on' && gh.pl > 0 && gh.xp && gh.draws >= 24 && gh.moved >= 1000, JSON.stringify(gh));
+      const go = await guardRun('?planes=on', [120]);
+      check(profile, 'touch guard: ?planes=on skips it even when every pass is slow', go.on && go.guard === false && go.state === 'on' && go.pl > 0 && go.draws >= 24 && go.moved >= 1000, JSON.stringify(go));
+    } else {
+      const gd = await guardRun('', [120]);
+      check(profile, 'desktop: slow draw passes (120 ms) never trip the guard', gd.on && gd.guard === false && gd.state === 'on' && gd.pl > 0 && gd.draws >= 24 && gd.moved >= 1000, JSON.stringify(gd));
+    }
   }
   const badFonts = await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter((f) => f.status === 'error').map((f) => f.family); });
   check(profile, 'all fonts loaded', badFonts.length === 0, badFonts.join(', '));

@@ -15,7 +15,16 @@ Template
 - by: <model>
 ```
 
-### 2026-12-05 | P8B-CURTAIN-TRANSITION | base db81172 | DELIVERED
+### 2026-12-06 | P8B-TOUCH-PLANES-GUARD | base 2f78291 | DELIVERED
+- Files: `src/works/planes.js` (+21 -2), `tests/smoke.mjs` (4 new checks, phone main page on `?planes=on`), README (switches, guard paragraph, check count), CONTEXT (3, 5, 6, 7, 8), LOG (CURTAIN-TRANSITION flipped to PUSHED), `graphify-out/`.
+- Reconcile: P8B-CURTAIN-TRANSITION is PUSHED `2f78291` (found with `git log --grep`), Actions run 69 green (read from the Actions page); its 7 files in HEAD match its LOG entry.
+- Change: on touch (not with `?planes=on`) the planes measure the gap between consecutive scroll-driven draw passes. 8 gaps in a row with at least 70 % above 90 ms stop the planes for this load through the existing `fail()` (one wipe draw first, so no stale pixels). A gap over 1 s is not counted. Nothing stored. `window.__planes.guard` (armed) and `state 'lost'` + `reason 'touch guard: slow draw passes'` (tripped). Rule differs from the task text: its "8 passes within 2 s" cannot trip at 3 fps (about 6 passes fit), so the window is 8 consecutive passes instead.
+- Verified (sandbox, software GL, injected rAF clock, NOT device): phone 16, 33, 89 ms no trip; 91, 120, 300 ms trip; 5 of 8 slow no trip, 6 of 8 trip; lone 400 ms or 1.5 s stall and a 3-slow burst no trip; `?planes=on` and desktop at 120 ms no trip. After a trip the cards are DOM images; hero out of view: canvas hidden; hero in view: hero redrawn, no ghost cards (screenshots). `.th img` transitions `transform` only, so no fade gap. Smoke 73 checks: the replay on a second fresh clone (zip extracted, same `dist` fingerprint as the first build) passed 73 of 73; the first candidate run had 69 PASS and 4 FAIL (desktop turntable cells), control `2f78291` with the same smoke the same 4 FAIL plus the 4 new checks by design; a throwaway build (guard forced on, 10 ms threshold) failed the desktop, healthy and `?planes=on` checks. Gzip -9: eager +1 B (chunk hash name), lazy +164 B.
+- Not verified: any real device (A10 cadence, iPad false trip, smoothness after a trip); a real-clock trip (the sandbox cadence never trips); the lenis harness; Actions for this task.
+- Next: owner tests the A10 (default vs `?planes=on`) and the iPad; if the wordmark is still slow on the A10, a separate task designed from data (suspect: off-screen tiles within `NEAR` are drawn on every scroll frame; inferred).
+- by: Claude Sonnet 5.5
+
+### 2026-12-05 | P8B-CURTAIN-TRANSITION | base db81172 | PUSHED 2f78291 (seen in git log; Actions run 69 green, read from the Actions page)
 - Files: `js/premium.js` (3 lines), `tests/smoke.mjs` (1 new check on both profiles; the name check corrected), README (check count), CONTEXT (5, 6, 7, 8), LOG (CURTAIN-FIX flipped to PUSHED), `graphify-out/`.
 - Reconcile: P8B-CURTAIN-FIX is PUSHED `db81172` (found with `git log --grep`), Actions run 68 green (read from the Actions page); its 10 files match its LOG entry. A zip named P8B-CURTAIN-EASE (ease and duration change) was produced but never applied (not in `git log`; the owner only previewed it). It is dropped: it rested on a wrong diagnosis.
 - Owner report after CURTAIN-FIX: still no visible curtain (blank curtain, then the hero, a small tint at the bottom for one frame), on desktop and phone.
@@ -144,10 +153,3 @@ Template
 - Not verified: any device or GPU; whether CONTEXT drops a fact the owner still needs (the owner reviews the "dropped" list in the delivery message); why the 7c flick check fails in this sandbox (inferred: sandbox speed, since Actions passed smoke for `e5bed98`).
 - Next: the owner pushes; the next task flips this entry to PUSHED <sha7>. The owner removes the Notion rules from his chat preferences and swaps in the short Coder prompt from the delivery message.
 - by: Claude Sonnet 5.5
-
-### 2026-11-28 | Phase 7f | base 8d0bc25 | PUSHED e5bed98 (seen in git log at migration)
-- Files (git): `README.md` (+56 -5: "Add a 3D model" guide, "3D turntable" section, Phase 7 budgets table, counts updated to 64 smoke checks and a 6-file 811 KB modern layer), `graphify-out/` (3 files), `src/turntable/turntable.js` (3 comment lines: Phase 7 closed at 7c, known WCAG gap accepted).
-- Change: Phase 7 closed; 7d (Solid/Wire styles, accent, Pause) and 7e (ASUS decimation) dropped by the owner 2026-11-28.
-- Budgets (README, measured by the original chat against `a995a25`): eager +338 B (limit +400, met), lazy +4,457 B (three.js is now its own shared chunk).
-- Actions: VERIFIED success, run 54 (Actions page read at migration and again at review). Owner: closed the stage after the push (OWNER-REPORTED, devices not itemised); the Galaxy A10 test comes later. The hash the owner typed was 8d0bc25 (the 7c commit); the real hash was read from git. Not verified here: any device.
-- by: reconstructed from git
