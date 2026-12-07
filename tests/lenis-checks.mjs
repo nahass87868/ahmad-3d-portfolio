@@ -5,6 +5,7 @@
 // Checks 11 to 15 (L4, the project panel) run on BOTH builds in the same way: 11 and 12 desktop with a deep link, 14 phone with ?lenis=touch, 15 desktop with ?lenis=off (candidate only).
 // Check 16 (L5, the shared scroll speed and the consumer API on window.lenis) runs on the candidate only (a control from before L5 has none) and judges the idle cells against the control's DEFAULT cells; 17 (End, Home, an anchor link, PageDown, a key pressed mid-glide) runs on both builds.
 // Checks 18 to 21 (L5 follow-ups): 18 a throwing consumer is dropped; 19 a wheel after GSAP's ticker slept moves the page (both builds; the control shows the old bug); 20 the speed under ?lenis=touch; 21 the phone menu sheet is not the panel (all candidate only except 19).
+// Checks 22 to 31 (K1, the heading hover wave) run on BOTH builds with the page's frame clock replaced by a manual one (every frame is stepped by the test, so a control and a candidate see the identical frames); 24, 28 and 29 judge the candidate only where the control has no wave.
 import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
 import { join, extname, resolve } from 'node:path';
@@ -24,11 +25,11 @@ const browser = await chromium.launch({
   channel: process.env.PW_CHROMIUM ? undefined : 'chrome',
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], // software WebGL so CI has no GPU
 });
-const PROFILES = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, phoneShort: { viewport: { width: 390, height: 300 }, isMobile: true, hasTouch: true } }; // phoneShort (L5 follow-up): short enough that the phone menu sheet (.x-sheet) overflows and scrolls
+const PROFILES = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, phoneShort: { viewport: { width: 390, height: 300 }, isMobile: true, hasTouch: true }, desktop1024: { viewport: { width: 1024, height: 768 } }, desktop800: { viewport: { width: 800, height: 700 } }, hybrid: { viewport: { width: 1440, height: 900 }, hasTouch: true } }; // desktop1024/800 and hybrid (a desktop with a touch screen): K1 // phoneShort (L5 follow-up): short enough that the phone menu sheet (.x-sheet) overflows and scrolls
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // One fresh context + page: goto, wait for body.go, fixed 7 s settle (fixed waits like smoke.mjs, no polling).
-async function open(base, profile, { reduced, reqs, count, fps } = {}) {
+async function open(base, profile, { reduced, reqs, count, fps, pe } = {}) {
   const ctx = await browser.newContext({ ...PROFILES[profile], colorScheme: 'dark', reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const page = await ctx.newPage();
   if (reqs) page.on('request', (q) => reqs.push(q.url()));
@@ -45,6 +46,11 @@ async function open(base, profile, { reduced, reqs, count, fps } = {}) {
     window.__pw = 0; const add = EventTarget.prototype.addEventListener, rem = EventTarget.prototype.removeEventListener;
     EventTarget.prototype.addEventListener = function (t, f, o) { if (t === 'wheel' && this.id === 'panel') window.__pw++; return add.call(this, t, f, o); };
     EventTarget.prototype.removeEventListener = function (t, f, o) { if (t === 'wheel' && this.id === 'panel') window.__pw--; return rem.call(this, t, f, o); };
+  });
+  if (pe) await page.addInitScript(() => { // test-only (K1): net pointerenter listeners on the headings (.px) = hover waves wired and not yet torn down
+    window.__pe = 0; const add = EventTarget.prototype.addEventListener, rem = EventTarget.prototype.removeEventListener;
+    EventTarget.prototype.addEventListener = function (t, f, o) { if (t === 'pointerenter' && this.classList && this.classList.contains('px')) window.__pe++; return add.call(this, t, f, o); };
+    EventTarget.prototype.removeEventListener = function (t, f, o) { if (t === 'pointerenter' && this.classList && this.classList.contains('px')) window.__pe--; return rem.call(this, t, f, o); };
   });
   await page.goto(base);
   await page.waitForFunction(() => document.body.classList.contains('go'), null, { timeout: 30000 });
@@ -366,9 +372,130 @@ const control = await measure(ctl); const candidate = await measure(cand); const
 const pC = await measurePanel(ctl); const pK = await measurePanel(cand); const tC = await measureTouch(ctl); const tK = await measureTouch(cand); const o = await measureOff(cand);
 const v = await measureSpeed(cand); const kC = await measureKeys(ctl); const kK = await measureKeys(cand);
 const fC = await measureFix(ctl); const fK = await measureFix(cand); const ts = await measureTouchSpeed(cand);
-await browser.close();
 
 const f1 = (n) => (typeof n === 'number' ? String(Math.round(n * 10) / 10) : String(n));
+// K1 (P8B-K1-HOVER-WAVE), checks 22 to 31. The page's requestAnimationFrame is replaced by a manual clock: the test steps every frame (kinStep) and dispatches the pointer events itself, so a control and a candidate run the
+// identical frame sequence and any difference is the wave. The hash covers every letter's font-variation-settings and transform (what the morph and engine B write); the wave only ever writes `translate`.
+const kinClock = (page) => page.evaluate(() => {
+  window.__nraf = window.requestAnimationFrame; window.__q = []; window.__t = 1e6; window.__cls = 0;
+  window.requestAnimationFrame = (cb) => { window.__q.push(cb); return window.__q.length; }; window.cancelAnimationFrame = () => {};
+  window.__step = (ms) => { window.__t += ms; const q = window.__q; window.__q = []; for (const cb of q) cb(window.__t); };
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift' }); } catch (e) { /* no layout-shift entries here */ }
+});
+// Enter heading `sel` at letter e0 (frame 0) and at letter e1 (frame reAt: a re-entry mid-wave), stepping `secs` seconds at `hz`. Returns per-frame hashes, the first frame each letter moved, offsets, jumps and (layout) the largest change of the layout numbers.
+const kinRun = (page, o) => page.evaluate((o) => {
+  const el = document.querySelector(o.sel), L = [...el.querySelectorAll('.l')], all = [...document.querySelectorAll('.px .l')];
+  const R = L.map((l) => { const r = l.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }), fs = parseFloat(getComputedStyle(el).fontSize);
+  const move = (x, y) => window.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, pointerType: 'mouse' }));
+  const enter = (i) => { move(R[i].x, R[i].y); el.dispatchEvent(new PointerEvent('pointerenter', { clientX: R[i].x, clientY: R[i].y, pointerType: 'mouse' })); };
+  const ty = () => L.map((l) => { const t = l.style.translate; return t ? parseFloat(t.split(' ')[1]) : 0; });
+  const hash = () => { let h = 2166136261; for (const l of all) { const t = l.style.fontVariationSettings + '|' + l.style.transform; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= 124; } return h >>> 0; };
+  const pan = document.getElementById('panel'), nx = el.nextElementSibling;
+  const lay = () => { const a = el.getBoundingClientRect(), b = nx ? nx.getBoundingClientRect() : a; return [a.left, a.top, a.width, a.height, b.left, b.top, b.width, b.height, pan ? pan.scrollWidth : 0, pan ? pan.clientWidth : 0, pan ? pan.scrollHeight : 0, document.documentElement.scrollWidth, scrollX, pan ? pan.scrollLeft : 0]; };
+  const lay0 = lay(), dt = 1000 / o.hz, N = Math.round(o.hz * o.secs), first = L.map(() => -1), digests = [];
+  let maxOff = 0, maxJump = 0, prev = L.map(() => 0), lastLive = -1, maxLay = 0;
+  for (let f = 0; f < N; f++) {
+    if (f === 0) enter(o.e0); else if (f === o.reAt) enter(o.e1); else { const i = f < o.reAt ? o.e0 : o.e1; move(R[i].x + (f % 7), R[i].y); }
+    window.__step(dt);
+    const t = ty(); let live = 0;
+    t.forEach((v, i) => { const a = Math.abs(v); if (a > maxOff) maxOff = a; if (a > 0.05 && first[i] < 0) first[i] = f; const j = Math.abs(v - prev[i]); if (j > maxJump) maxJump = j; if (a > 0) live++; });
+    if (live) lastLive = f; prev = t; digests.push(hash());
+    if (o.layout) lay().forEach((v, i) => { const d = Math.abs(v - lay0[i]); if (d > maxLay) maxLay = d; });
+  }
+  return { fs, hz: o.hz, N, digest: digests.reduce((a, b) => (Math.imul(a, 31) + b) >>> 0, 7), first, maxOff, maxJump, lastLive, maxLay, n: L.length, R: R.map((r) => Math.round(r.x)),
+    live: all.filter((l) => l.style.translate).length, // letters still carrying a wave style
+    sr: [...document.querySelectorAll('.px')].map((h) => { const sr = h.querySelector('.sr'); return (sr ? sr.textContent : '?') + '/' + h.querySelectorAll('[aria-hidden]').length; }).join(';'),
+    html: [...document.querySelectorAll('.px')].map((h) => h.outerHTML.replace(/ style="[^"]*"/g, '')).join('\n') };
+}, o);
+// The pointer leaves for good and the manual clock runs 400 more frames: the morph goes back to rest; then the real clock returns and the heading is photographed (same crop in both builds).
+async function kinRest(page, sel) {
+  const live = await page.evaluate((sel) => {
+    window.dispatchEvent(new PointerEvent('pointermove', { clientX: 4, clientY: 4, pointerType: 'mouse' })); for (let i = 0; i < 400; i++) window.__step(1000 / 60);
+    window.requestAnimationFrame = window.__nraf; return [...document.querySelectorAll('.px .l')].filter((l) => l.style.translate).length;
+  }, sel);
+  await wait(300);
+  const c = await page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: Math.max(0, r.left - 20), y: Math.max(0, r.top - 30), width: Math.min(innerWidth - Math.max(0, r.left - 20), r.width + 40), height: Math.min(innerHeight - Math.max(0, r.top - 30), r.height + 60) }; }, sel);
+  return { live, png: await page.screenshot({ clip: c }) };
+}
+// Two photos compared in the browser: how many pixels differ and by how much at most (any channel). Two runs of the SAME build already differ by a few faint pixels (animated layers behind the text), so check 23 judges against that.
+async function pngDiff(a, b) {
+  const pg = await browser.newPage();
+  const r = await pg.evaluate(async ([a, b]) => {
+    const dec = async (t) => { const bm = await createImageBitmap(new Blob([Uint8Array.from(atob(t), (c) => c.charCodeAt(0))])); const c = new OffscreenCanvas(bm.width, bm.height), x = c.getContext('2d'); x.drawImage(bm, 0, 0); return x.getImageData(0, 0, bm.width, bm.height); };
+    const A = await dec(a), B = await dec(b); if (A.width !== B.width || A.height !== B.height) return { n: -1, m: -1 };
+    let n = 0, m = 0; for (let i = 0; i < A.data.length; i += 4) { let d = 0; for (let k = 0; k < 3; k++) d = Math.max(d, Math.abs(A.data[i + k] - B.data[i + k])); if (d) { n++; if (d > m) m = d; } }
+    return { n, m };
+  }, [a.toString('base64'), b.toString('base64')]);
+  await pg.close(); return r;
+}
+// A pointerenter of the given pointerType dispatched on #wt; the most letters carrying a wave style over the next 1.5 s (real clock).
+const kinSynth = (page, type) => page.evaluate((type) => new Promise((done) => {
+  const el = document.querySelector('#wt'), r = el.querySelector('.l').getBoundingClientRect();
+  el.dispatchEvent(new PointerEvent('pointerenter', { clientX: r.left + 5, clientY: r.top + 5, pointerType: type }));
+  let mx = 0, n = 0; const t = setInterval(() => { mx = Math.max(mx, [...document.querySelectorAll('.px .l')].filter((l) => l.style.translate).length); if (++n > 14) { clearInterval(t); done(mx); } }, 100);
+}), type);
+const longestSlug = (page) => page.evaluate(() => [...window.__WORKS__].sort((a, b) => b.title.length - a.title.length)[0]);
+// One heading scene: open, bring the heading on screen, install the clock, run the wave, put the heading back to rest and photograph it.
+async function kinScene(base, { profile = 'desktop', sel, url = '', panel, hz = 60, secs = 4, layout, pe } = {}) {
+  const { ctx, page } = await open(base + url, profile, { pe }); let slug = null;
+  if (panel) { slug = await longestSlug(page); await openPanel(page, slug.slug); await wait(2500); } else { await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), sel); await wait(5000); }
+  await kinClock(page);
+  const n = await page.evaluate((s) => document.querySelectorAll(s + ' .l').length, sel), pull = sel.includes('pull');
+  const r = await kinRun(page, { sel, hz, secs, layout, reAt: Math.round(hz * 0.5), e0: pull ? Math.floor(n / 2) : 0, e1: pull ? Math.floor(n / 2) + 3 : n - 1 });
+  await wait(200); r.cls = await page.evaluate(() => window.__cls); if (slug) r.title = slug.title;
+  const rest = await kinRest(page, sel); r.restLive = rest.live; r.png = rest.png; await ctx.close(); return r;
+}
+// Real mouse, real clock: how many letters carry a wave style while the mouse enters a heading and stays there for 1.8 s (max over 100 ms samples), and after 3 more seconds.
+async function kinHover(page, sel) {
+  await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), sel); await wait(4000);
+  const p = await page.evaluate((s) => { const r = document.querySelector(s + ' .l').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
+  await page.mouse.move(Math.max(2, p.x - 400), p.y); await wait(400); await page.mouse.move(p.x, p.y, { steps: 3 });
+  let max = 0; for (let i = 0; i < 18; i++) { max = Math.max(max, await page.evaluate(() => [...document.querySelectorAll('.px .l')].filter((l) => l.style.translate).length)); await wait(100); }
+  await wait(3000); return { max, after: await page.evaluate(() => [...document.querySelectorAll('.px .l')].filter((l) => l.style.translate).length) };
+}
+async function measureKinetic(dist, second) { // second: also photograph each heading a second time (the control's own run-to-run noise for check 23)
+  const srv = serve(dist); const base = `http://localhost:${srv.address().port}/`; const r = {};
+  r.wt = await kinScene(base, { sel: '#wt' });                                  // 22, 23, 24, 31: WORKS heading, 60 Hz, an entry at the first letter and a re-entry at the last after 0.5 s
+  r.wt30 = await kinScene(base, { sel: '#wt', hz: 30 });                        // 24: the same at 30 Hz
+  r.pull = await kinScene(base, { sel: '.px.st.pull', hz: 30 });                // 22, 23, 24: the About pull-quote
+  r.pt = await kinScene(base, { sel: '#pt', panel: true });                     // 22, 23: the panel title (longest project title)
+  if (second) r.noise = { wt: (await kinScene(base, { sel: '#wt' })).png, pull: (await kinScene(base, { sel: '.px.st.pull', hz: 30 })).png, pt: (await kinScene(base, { sel: '#pt', panel: true })).png };
+  r.engB = await kinScene(base, { sel: '#wt', url: '?engine=b', secs: 3 });     // 22: engine B (?engine=b) untouched
+  r.lay = {}; for (const prof of ['desktop', 'desktop1024', 'desktop800']) r.lay[prof] = await kinScene(base, { profile: prof, sel: '#pt', panel: true, layout: true }); // 26: longest title, three desktop widths
+  let s = await open(base + '#work/realistic-ice', 'desktop'); // 25: idle after a wave, on the panel (control: the same hover)
+  const p = await s.page.evaluate(() => { const r = document.querySelector('#pt .l').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await s.page.mouse.move(Math.max(2, p.x - 300), p.y); await wait(300); await s.page.mouse.move(p.x, p.y, { steps: 3 }); await wait(3500);
+  await s.page.mouse.move(Math.max(2, p.x - 300), 700, { steps: 3 }); await wait(1500); // leave the heading
+  await s.page.evaluate(() => { window.__sm = 0; new MutationObserver((l) => { window.__sm += l.length; }).observe(document.getElementById('panel'), { attributes: true, attributeFilter: ['style'], subtree: true }); });
+  r.mut = await s.page.evaluate(() => new Promise((d) => setTimeout(() => d(window.__sm), 2500))); // style writes in 2.5 s once the heading is at rest and the pointer is away
+  r.idle = await idle(s.page); await s.ctx.close();
+  s = await open(base, 'desktop', { reduced: true }); r.reduced = await kinHover(s.page, '#wt'); await s.ctx.close();                    // 27 reduced motion: off
+  s = await open(base + '?motion=full', 'desktop', { reduced: true }); r.full = await kinHover(s.page, '#wt'); await s.ctx.close();       // 27 ?motion=full beats reduced motion
+  s = await open(base + '?kinetic=off', 'desktop'); r.off = await kinHover(s.page, '#wt'); r.offStore = await s.page.evaluate(() => localStorage.getItem('pf_kinetic'));
+  await s.page.goto(base); await s.page.waitForFunction(() => document.body.classList.contains('go'), null, { timeout: 30000 }); await wait(7000);
+  r.offKept = await kinHover(s.page, '#wt');                                                                                              // 28 remembered: a reload without the parameter stays off
+  await s.page.goto(base + '?kinetic=on'); await s.page.waitForFunction(() => document.body.classList.contains('go'), null, { timeout: 30000 }); await wait(7000);
+  r.on = await kinHover(s.page, '#wt'); r.onStore = await s.page.evaluate(() => localStorage.getItem('pf_kinetic'));
+  r.synthTouch = await kinSynth(s.page, 'touch'); await wait(2500); r.synthPen = await kinSynth(s.page, 'pen'); await s.ctx.close(); // 29: a touch pointerenter on a page that has a mouse never starts the wave, a pen does    // 28 ?kinetic=on clears it
+  s = await open(base, 'phone'); await s.page.evaluate(() => document.querySelector('#wt').scrollIntoView({ block: 'center' })); await wait(3000);   // 29 phone: a tap on a heading
+  const pc = await s.page.evaluate(() => { const r = document.querySelector('#wt .l').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, fine: matchMedia('(hover: hover) and (pointer: fine)').matches }; });
+  r.phoneFine = pc.fine; await s.page.touchscreen.tap(pc.x, pc.y); let mx = 0; for (let i = 0; i < 15; i++) { mx = Math.max(mx, await s.page.evaluate(() => [...document.querySelectorAll('.px .l')].filter((l) => l.style.translate).length)); await wait(100); } r.phoneTap = mx; await s.ctx.close();
+  s = await open(base, 'hybrid'); await s.page.evaluate(() => document.querySelector('#wt').scrollIntoView({ block: 'center' })); await wait(3000);   // 29 desktop with a touch screen: a tap, then the mouse
+  const hc = await s.page.evaluate(() => { const r = document.querySelector('#wt .l').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, fine: matchMedia('(hover: hover) and (pointer: fine)').matches }; });
+  r.hybridFine = hc.fine; await s.page.touchscreen.tap(hc.x, hc.y); mx = 0; for (let i = 0; i < 15; i++) { mx = Math.max(mx, await s.page.evaluate(() => [...document.querySelectorAll('.px .l')].filter((l) => l.style.translate).length)); await wait(100); } r.hybridTap = mx;
+  r.hybridMouse = (await kinHover(s.page, '#wt')).max; await s.ctx.close();
+  s = await open(base, 'desktop', { pe: true }); // 30: 20 panel open/close cycles, each with a hover that is cut off mid-wave
+  r.peBase = await s.page.evaluate(() => window.__pe); const slugs = ['realistic-ice', 'date-cookies-animation']; r.peOpen = 0; r.peStyled = 0;
+  for (let i = 0; i < 20; i++) {
+    await openPanel(s.page, slugs[i % 2]); await wait(350); if (i === 0) r.peOpen = await s.page.evaluate(() => window.__pe);
+    const q = await s.page.evaluate(() => { const r = document.querySelector('#pt .l').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await s.page.mouse.move(Math.max(2, q.x - 250), q.y); await s.page.mouse.move(q.x, q.y, { steps: 2 }); await wait(150); await closePanel(s.page); await wait(250);
+  }
+  await wait(1500); r.peAfter = await s.page.evaluate(() => window.__pe); r.peStyled = await s.page.evaluate(() => [...document.querySelectorAll('.px .l')].filter((l) => l.style.translate).length); await s.ctx.close();
+  srv.close(); return r;
+}
+
+const kinC = await measureKinetic(ctl, true); const kinK = await measureKinetic(cand); // (after the K1 helpers above: they are consts)
 const rows = []; // [check, control, candidate, ok, info]: an info row is printed but never fails
 const row = (name, c, k, ok, info = false) => rows.push([name, f1(c), f1(k), ok, info]);
 for (const [cell, key] of [['desktop home', 'DH'], ['desktop panel', 'DP'], ['phone home', 'PH'], ['phone panel', 'PP']]) {
@@ -492,6 +619,43 @@ row('20 ?lenis=touch phone panel: speed exactly 0 at rest, ticker listeners abov
 row('21 phone menu sheet swipe: the sheet overflows (> 80 px) and Lenis took touchmoves on it (> 0), so the cell is valid', ts.sheet0.over, ts.sheetTaken, ts.sheet0.over > 80 && ts.sheetTaken > 0);
 row('21 phone menu sheet swipe: the sheet scrolled (> 50) and panel speed stayed 0 (the sheet is not the panel)', ts.sheet1.top, ts.sheetSpeed.panelAbs, ts.sheet1.top > 50 && ts.sheetSpeed.panelAbs === 0);
 
+// K1 (P8B-K1-HOVER-WAVE). 22 the morph is unchanged, 23 rest state is pixel-identical, 24 the wave itself (candidate only), 25 idle, 26 layout, 27 reduced motion, 28 the switch, 29 touch, 30 teardown, 31 screen-reader text.
+const W = kinK.wt, W3 = kinK.wt30, PU = kinK.pull, PT = kinK.pt, EB = kinK.engB;
+for (const [label, k] of [['#wt, 60 Hz, entry + re-entry', 'wt'], ['About pull-quote, 30 Hz', 'pull'], ['panel title #pt (longest project title), 60 Hz', 'pt'], ['#wt with ?engine=b, 60 Hz', 'engB']]) {
+  row(`22 ${label}: hash of every letter's font-variation-settings + transform over all frames (must equal the control; the wave moved letters > 2 % of the font size)`, kinC[k].digest, kinK[k].digest, kinK[k].digest === kinC[k].digest && kinK[k].maxOff > 0.02 * kinK[k].fs && kinC[k].maxOff === 0);
+}
+for (const [label, k] of [['#wt', 'wt'], ['About pull-quote', 'pull'], ['panel title #pt', 'pt']]) {
+  const d1 = await pngDiff(kinK[k].png, kinC[k].png), d2 = await pngDiff(kinK[k].png, kinC.noise[k]), noise = await pngDiff(kinC.noise[k], kinC[k].png); // candidate vs each of the control's two photos, and the control's two photos against each other
+  const lvl = Math.max(noise.m, 1) + 1, good = (x) => x.n >= 0 && x.m <= lvl, d = good(d1) || !good(d2) ? d1 : d2; // one run of one build can differ in a faint animated layer (and once in 307 px of the panel): the candidate must match either control photo
+  row(`23 ${label} back at rest after the wave: letters with a wave style (must be 0) and pixels that differ from the control's photo (px/max channel level of 255, from whichever of the control's two photos is closer; the largest level may be 2: six photos of one heading showed up to 139 px / level 1 between two runs of the SAME build, a faint animated layer; the control against its own second run here: ${noise.n} px / ${noise.m})`, kinC[k].restLive, `${kinK[k].restLive}/${d.n}px/${d.m}`, kinK[k].restLive === 0 && (good(d1) || good(d2)));
+}
+const mono = W.first.every((f, i, a) => i === 0 || f > a[i - 1]); // letters further from the entry letter (index order, entry at 0) start later
+row('24 #wt ripple: first frame each letter moves (entry letter first, then strictly later outward; 60 Hz)', '-', W.first.join(','), mono && W.first[0] <= 1);
+row('24 #wt peak rise in px (6 % of the font size, within 15 %; 60 Hz) and at 30 Hz (within 10 % of 60 Hz)', '-', `${f1(W.maxOff)}/${f1(W3.maxOff)}`, near(W.maxOff, 0.06 * W.fs, 0.15 * 0.06 * W.fs) && rel(W3.maxOff, W.maxOff) <= 0.1);
+row('24 #wt settle: seconds until the last letter is back at rest (about 0.8 s after its kick; must be < 2 s: includes the 0.5 s before the re-entry and the ripple), and none still moving after 4 s', '-', `${f1((W.lastLive + 1) / 60)}/${W.live}`, (W.lastLive + 1) / 60 < 2 && W.lastLive > 20 && W.live === 0);
+row('24 #wt re-entry mid-wave: largest one-frame jump of any letter (px; 60 Hz, < 4 % of the font size = no restart from zero)', '-', f1(W.maxJump), W.maxJump < 0.04 * W.fs);
+const reach = 2.5 * PU.fs, xe = [PU.R[Math.floor(PU.n / 2)], PU.R[Math.floor(PU.n / 2) + 3]], moved = PU.first.filter((f) => f >= 0).length;
+row('24 About pull-quote: letters that moved / letters (some, not all) and none further than 2.5 font sizes from either entry letter', '-', `${moved}/${PU.n}`, moved > 2 && moved < PU.n && PU.first.every((f, i) => f < 0 || Math.min(Math.abs(PU.R[i] - xe[0]), Math.abs(PU.R[i] - xe[1])) <= reach + 1));
+row('25 idle rAF/s, panel, after a wave and the pointer leaving (control: the same hover, no wave)', kinC.idle.raf, kinK.idle.raf, idleOk(kinC.idle, kinK.idle));
+row('25 GSAP ticker frames/s, panel, after the wave', kinC.idle.ticker, kinK.idle.ticker, kinK.idle.ticker <= kinC.idle.ticker + 2);
+row('25 style attribute writes inside #panel in the 2.5 s after the heading is at rest and the pointer is away (must not exceed the control)', kinC.mut, kinK.mut, kinK.mut <= kinC.mut);
+for (const prof of ['desktop', 'desktop1024', 'desktop800']) {
+  const a = kinK.lay[prof], b = kinC.lay[prof];
+  row(`26 longest title ("${a.title}") at ${prof}: largest change of the heading box, the next element, panel/document scroll size and scroll position during the wave (px; must be 0) (layout shift, control vs candidate: ${Math.round(b.cls * 1e4) / 1e4} vs ${Math.round(a.cls * 1e4) / 1e4}, shown only: it varies between runs of the same build, the panel shifts by itself)`, b.maxLay, f1(a.maxLay), a.maxLay === 0 && a.maxOff > 0.02 * a.fs && b.maxLay === 0);
+}
+row('27 reduced motion (OS setting emulated): letters with a wave style while the mouse enters #wt (must be 0)', '-', kinK.reduced.max, kinK.reduced.max === 0);
+row('27 reduced motion + ?motion=full: the wave runs (letters with a wave style > 0), none left 3 s later', '-', `${kinK.full.max}/${kinK.full.after}`, kinK.full.max > 0 && kinK.full.after === 0);
+row('28 ?kinetic=off: letters with a wave style (must be 0), and pf_kinetic saved', '-', `${kinK.off.max}/${kinK.offStore}`, kinK.off.max === 0 && kinK.offStore === 'off');
+row('28 reload without the parameter: still off (must be 0)', '-', kinK.offKept.max, kinK.offKept.max === 0);
+row('28 ?kinetic=on: the wave is back (> 0), none left 3 s later, pf_kinetic saved', '-', `${kinK.on.max}/${kinK.on.after}/${kinK.onStore}`, kinK.on.max > 0 && kinK.on.after === 0 && kinK.onStore === 'on');
+row('29 a pointerenter with pointerType touch dispatched on #wt of a page that has a mouse (must be 0), then one with pointerType pen (> 0)', '-', `${kinK.synthTouch}/${kinK.synthPen}`, kinK.synthTouch === 0 && kinK.synthPen > 0);
+row('29 phone (no hover, no fine pointer): a tap on a heading leaves letters with a wave style (must be 0); matchMedia fine = false', '-', `${kinK.phoneTap}/${kinK.phoneFine}`, kinK.phoneTap === 0 && kinK.phoneFine === false);
+row(`29 desktop with a touch screen (matchMedia fine = ${kinK.hybridFine}): a tap on a heading (must be 0), then the mouse on it (> 0 when fine)`, '-', `${kinK.hybridTap}/${kinK.hybridMouse}`, kinK.hybridTap === 0 && (kinK.hybridFine ? kinK.hybridMouse > 0 : kinK.hybridMouse === 0));
+row('30 pointerenter listeners on headings: at load / panel open / after 20 open-hover-close cycles (control: none; candidate: 5, 6, 5)', `${kinC.peBase}/${kinC.peOpen}/${kinC.peAfter}`, `${kinK.peBase}/${kinK.peOpen}/${kinK.peAfter}`, kinK.peOpen === kinK.peBase + 1 && kinK.peAfter === kinK.peBase && kinK.peBase > 0 && kinC.peAfter === 0);
+row('30 letters with a wave style after those 20 cycles (must be 0)', kinC.peStyled, kinK.peStyled, kinK.peStyled === 0);
+row('31 screen-reader text: .sr text and aria-hidden counts of every heading, and the heading markup without style attributes, equal the control after the waves', '-', `${kinK.wt.sr === kinC.wt.sr}/${kinK.wt.html === kinC.wt.html}`, kinK.wt.sr === kinC.wt.sr && kinK.wt.html === kinC.wt.html && !kinK.wt.sr.includes('?'));
+
+await browser.close(); // after the K1 checks, which use the browser too
 const w = Math.max(...rows.map((x) => x[0].length));
 console.log(`${'check'.padEnd(w)}  ${'control'.padStart(8)}  ${'candidate'.padStart(9)}  verdict`);
 for (const [name, c, k, ok, info] of rows) console.log(`${name.padEnd(w)}  ${c.padStart(8)}  ${k.padStart(9)}  ${info ? (ok ? 'info' : 'info (over limit)') : ok ? 'PASS' : 'FAIL'}`);

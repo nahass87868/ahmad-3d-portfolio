@@ -248,6 +248,41 @@
     MAG_MAX_W: 320,
     MAG_MAX_H: 96,
   };
+
+  /*
+   * Heading hover wave (P8B-K1-HOVER-WAVE). Desktop only: it runs when the pointer ENTERS a heading, as a ripple that
+   * travels outward from the entry letter; each letter is kicked up once and a damped spring carries it through one or
+   * two swings back to rest. Starting values, judged by the owner on screen. ?kinetic=off switches it off.
+   *   RISE          peak rise of a kicked letter, as a fraction of the font size (0.06 = 6 % of the font size)
+   *   SPEED         how fast the ripple travels outward, in font sizes per second (higher = letters follow each other faster)
+   *   PERIOD_S      one full swing of the spring, seconds (smaller = snappier; with DAMP this sets the settle time, about 0.8 s now)
+   *   DAMP          damping ratio, 0.05 to 0.95 (1 would be no overshoot; lower = more swings and more dip below the baseline)
+   *   REACH_EM      letters farther than this from the entry letter (in font sizes) get a weaker kick, none beyond it
+   *   PULL_REACH_EM the same for the About pull-quote, where only letters near the entry point should move
+   *   REST_PX/V     below this offset (px) and speed (px/s) a letter is put back to rest and its wave style is removed
+   *   DT_MAX_S      longest time step (s): a frame after a stall is not integrated further than this
+   */
+  const KINETIC = {
+    RISE: 0.06,
+    SPEED: 9,
+    PERIOD_S: 0.4,
+    DAMP: 0.4,
+    REACH_EM: 12,
+    PULL_REACH_EM: 2.5,
+    REST_PX: 0.03,
+    REST_V: 2,
+    DT_MAX_S: 0.1,
+  };
+  // the spring, derived once from PERIOD_S and DAMP: w0 natural frequency, g decay rate, wd damped frequency,
+  // kick = starting speed (px/s) that gives a peak rise of 1 px (impulse response y = v/wd * e^(-g t) * sin(wd t))
+  const SPRING = (function () {
+    const w0 = (2 * Math.PI) / KINETIC.PERIOD_S;
+    const z = Math.min(0.95, Math.max(0.05, KINETIC.DAMP));
+    const g = z * w0;
+    const wd = w0 * Math.sqrt(1 - z * z);
+    const tp = Math.atan2(wd, g) / wd;
+    return { w0, g, wd, kick: wd / (Math.exp(-g * tp) * Math.sin(wd * tp)) };
+  })();
   const INTRO = { COUNT_MS: 2600, COUNT_MS_REDUCED: 300, SETTLE_MS: 380, FAILSAFE_MS: 9000, CLEANUP_MS: 1900 };
 
   /* ════════════════════════════════════════════════════════════════════════════
@@ -302,6 +337,14 @@
   const FINE = mq('(hover: hover) and (pointer: fine)');
   const ENGINE_B = param('engine') === 'b';
   const DEBUG = param('debug') === '1';
+  /** ?kinetic=off turns the heading hover wave off; remembered in pf_kinetic like the other switches, ?kinetic=on clears it. */
+  const KINETIC_ON = (function () {
+    const v = param('kinetic');
+    if ((v === 'off' || v === 'on') && /[?&]kinetic=/.test(location.search)) store.set('pf_kinetic', v);
+    return v !== 'off';
+  })();
+  /** The hover wave needs a mouse, no reduced motion, the switch on and the individual `translate` property (engine B keeps `transform`). */
+  const WAVE_ON = KINETIC_ON && FINE && !REDUCED && typeof CSS !== 'undefined' && !!CSS.supports && CSS.supports('translate', '0 0');
 
   /* ── pre-paint boot: theme + flags, so there is no flash of the wrong colours ── */
   (function boot() {
@@ -892,6 +935,13 @@
           cx: 0,
           cy: 0,
           wpx: 0,
+          ky: 0, // hover wave: offset (px, down positive), speed (px/s), pending kick time (ms) and speed, offset written to the DOM,
+          kv: 0, // and the letter centre read when the wave started
+          kt: 0,
+          ka: 0,
+          kw: 0,
+          ox: 0,
+          oy: 0,
         });
       }
       el.appendChild(wordEl);
@@ -912,6 +962,12 @@
       table: null,
       lines: null,
       pageRect: { left: 0, top: 0, width: 1, height: 1 },
+      reach: el.classList.contains('pull') ? KINETIC.PULL_REACH_EM : KINETIC.REACH_EM,
+      onEnter: null, // pointerenter listener (hover wave), removed in disposeHeadings
+      enter: false, // an entry is waiting for the next frame, at (ex, ey)
+      ex: 0,
+      ey: 0,
+      wave: false, // letters of this heading are moving or have a kick pending
     };
     headings.push(heading);
     return heading;
@@ -972,7 +1028,18 @@
   function initHeadings(scope) {
     $$('.px', scope).forEach((el) => {
       if (el.dataset.split) return;
-      splitHeading(el);
+      const h = splitHeading(el);
+      if (WAVE_ON && el.id !== 'heroName') {
+        // a mouse or pen entering the heading starts the wave; touch never does (a hybrid's finger fires pointerenter too)
+        h.onEnter = (e) => {
+          if (e.pointerType === 'touch') return;
+          h.enter = true;
+          h.ex = e.clientX;
+          h.ey = e.clientY;
+          wake();
+        };
+        el.addEventListener('pointerenter', h.onEnter);
+      }
       if (visibilityObserver) visibilityObserver.observe(el);
       if (el.id !== 'heroName') {
         // the hero name is revealed by the hero sequence
@@ -997,6 +1064,7 @@
     for (let i = headings.length - 1; i >= 0; i--) {
       const h = headings[i];
       if (!scope.contains(h.el)) continue;
+      if (h.onEnter) h.el.removeEventListener('pointerenter', h.onEnter);
       if (visibilityObserver) visibilityObserver.unobserve(h.el);
       revealObserver.unobserve(h.el);
       headings.splice(i, 1);
@@ -1142,10 +1210,111 @@
     return layoutLines(h, false);
   }
 
+  /*
+   * Hover wave (K1). The wave only writes the individual `translate` property on letters (never `transform`, which engine B owns)
+   * and removes it at rest. No allocation: numbers on the letters, one time-based step per frame, nothing runs once settled.
+   */
+  let kLast = 0; // timestamp of the previous wave step; 0 = no wave was running (the first step then has dt 0)
+  let waveOn = false;
+  function anyWave() {
+    for (let i = 0; i < headings.length; i++) if (headings[i].wave) return true;
+    return false;
+  }
+  // A heading was entered: find the entry letter (the one nearest the pointer) and give every letter its kick time and size.
+  // Reads only; runs before any write of the frame. A re-entry mid-wave keeps every letter's current offset and speed (it only
+  // replaces the kicks that have not fired yet), so the motion is redirected from where it is.
+  function waveEnter(now) {
+    for (let i = 0; i < headings.length; i++) {
+      const h = headings[i];
+      if (!h.enter) continue;
+      h.enter = false;
+      if (!anyWave()) kLast = 0;
+      const ls = h.letters;
+      let best = 0;
+      let bd = Infinity;
+      for (let j = 0; j < ls.length; j++) {
+        const l = ls[j];
+        const r = l.el.getBoundingClientRect();
+        l.ox = r.left + r.width / 2;
+        l.oy = r.top + r.height / 2 - l.kw; // the rect includes the offset written last frame
+        const d = Math.hypot(l.ox - h.ex, l.oy - h.ey);
+        if (d < bd) {
+          bd = d;
+          best = j;
+        }
+      }
+      const bx = ls[best].ox;
+      const by = ls[best].oy;
+      const fs = h.fontSize;
+      const reach = h.reach * fs;
+      for (let j = 0; j < ls.length; j++) {
+        const l = ls[j];
+        const d = Math.hypot(l.ox - bx, l.oy - by);
+        const a = smooth(clamp(1 - d / reach, 0, 1));
+        l.kt = a > 0.02 ? now + (d / fs / KINETIC.SPEED) * 1000 : 0;
+        l.ka = a * KINETIC.RISE * fs * SPRING.kick;
+      }
+      h.wave = true;
+    }
+  }
+  // One step of every letter's spring (exact solution of the damped oscillator over dt, so it is frame-rate independent).
+  function waveStep(now) {
+    if (!anyWave()) {
+      kLast = 0;
+      waveOn = false;
+      return 0;
+    }
+    const dt = kLast ? Math.min((now - kLast) / 1000, KINETIC.DT_MAX_S) : 0;
+    kLast = now;
+    const { w0, g, wd } = SPRING;
+    const e = Math.exp(-g * dt);
+    const c = Math.cos(wd * dt);
+    const s = Math.sin(wd * dt) / wd;
+    let writes = 0;
+    waveOn = false;
+    for (let i = 0; i < headings.length; i++) {
+      const h = headings[i];
+      if (!h.wave) continue;
+      const ls = h.letters;
+      let busy = false;
+      for (let j = 0; j < ls.length; j++) {
+        const l = ls[j];
+        if (l.kt) {
+          if (now >= l.kt) {
+            l.kv = Math.max(l.kv - l.ka, -l.ka); // up is negative; a rapid re-entry cannot stack past one kick
+            l.kt = 0;
+          } else busy = true;
+        }
+        if (l.ky === 0 && l.kv === 0) continue;
+        if (dt > 0) {
+          const y = l.ky;
+          const v = l.kv;
+          l.ky = e * (y * c + (v + g * y) * s);
+          l.kv = e * (v * c - (g * v + w0 * w0 * y) * s);
+        }
+        if (Math.abs(l.ky) < KINETIC.REST_PX && Math.abs(l.kv) < KINETIC.REST_V) {
+          l.ky = 0;
+          l.kv = 0;
+        } else busy = true;
+        const q = Math.round(l.ky * 100) / 100;
+        if (q !== l.kw) {
+          l.kw = q;
+          l.el.style.translate = q === 0 ? '' : '0 ' + q + 'px';
+          writes++;
+        }
+      }
+      h.wave = busy;
+      if (busy) waveOn = true;
+    }
+    if (!waveOn) kLast = 0;
+    return writes;
+  }
+
   /** Per frame (mouse devices only). */
-  function stepHeadings() {
+  function stepHeadings(now) {
     // Reduced motion keeps the heading at its resting font variation; pointer proximity must not animate it.
     if (REDUCED) return { writes: 0, active: false };
+    if (WAVE_ON) waveEnter(now);
     const queueA = [];
     let writes = 0;
     let active = false;
@@ -1182,7 +1351,7 @@
       item.heading.letters.forEach((l) => {
         const r = l.el.getBoundingClientRect();
         l.x = r.left + r.width / 2;
-        l.y = r.top + r.height / 2;
+        l.y = r.top + r.height / 2 - l.kw; // minus the hover wave's offset (0 without a wave): the morph sees the resting position, as before
       });
     });
     queueA.forEach((item) => {
@@ -1191,7 +1360,8 @@
     headings.forEach((h) => {
       if (h.busy) active = true;
     });
-    return { writes, active: active || writes > 0 };
+    if (WAVE_ON) writes += waveStep(now);
+    return { writes, active: active || waveOn || writes > 0 };
   }
 
   /* ── hero sequence (home): name outline draws → ink wipes up → tagline types in → "Skip intro" fades ── */
