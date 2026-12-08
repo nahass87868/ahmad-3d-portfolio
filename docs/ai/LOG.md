@@ -15,7 +15,16 @@ Template
 - by: <model>
 ```
 
-### 2026-12-07 | P8B-K1-HOVER-WAVE | base d01620a | DELIVERED
+### 2026-12-08 | P8B-K1-PERF | base 950599e | DELIVERED
+- Files: `js/script.js` (heading engine: engine A's write path, `waveEnter`, `waveStep`, `springStep`, `onEnter`, `MOTION.Q_STEP_PX`), `tests/lenis-checks.mjs` (22 and 23 changed, 32 to 35 added, `--k1`), README (harness, wave timing, morph steps), CONTEXT (5, 6, 7, 8), LOG, `graphify-out/`.
+- Reconcile: K1 is PUSHED `950599e`, Actions run 71 green (read from the Actions page); its files match its entry. OWNER-REPORTED: K1 look approved, stutter and uneven motion on the live site; owner trace read (hover frames about 31 to 35 per second; morph layouts 5 ms average, up to 19 ms; the wave step 1.5 ms in the whole trace).
+- Change: (1) engine A writes the font variation in steps from a per-heading string table (a new value costs a new font instance in layout), step 0 clears the inline value; (2) the wave starts at the pointerenter timestamp and each letter's spring starts at its exact kick time. A task-order change was tried and dropped (no frame gain).
+- Verified (sandbox, software GL, relative, NOT device): `#wt` layout 709 and 538 ms to 212 and 204 ms, frames over 20 ms 93 and 64 to 48 and 42; pull-quote layout 1,986 and 1,421 ms to 338 and 344 ms; ripple error 1.98 px to 0.12 px at 60 Hz; entry letter moves in frame 0; harness checks 22 to 35 38 of 38 (resumable scratch run); smoke 73 of 73 twice; replay clone dist byte-identical. Eager +928 B gzip, lazy +0.
+- Not verified: any device or GPU; the full harness end to end; the end of a hover on a large heading may look stepped (owner on screen); smoke on the replay clone failed one turntable cell twice, then the same bytes passed twice, cause unresolved.
+- Next: owner looks at a hover on each heading and sends a new 10 s trace of hovering; lower `MOTION.Q_STEP_PX` if stepped; K2 only on the owner's word.
+- by: Claude Sonnet 5.5
+
+### 2026-12-07 | P8B-K1-HOVER-WAVE | base d01620a | PUSHED 950599e (seen in git log; Actions run 71 green, read from the Actions page)
 - Files: `js/script.js` (+174 -4, heading engine), `tests/lenis-checks.mjs` (checks 22 to 31, 3 profiles), README (switch, tunables, harness), CONTEXT (5, 6, 7, 8), LOG, `graphify-out/`.
 - Reconcile: P8B-TOUCH-PLANES-GUARD is PUSHED `d01620a`, Actions run 70 green (read from the Actions page); its files match its entry; `js/script.js` untouched since L5-FIXES. G1 recorded PASSED, OWNER-REPORTED.
 - Change: hover wave on `#wt #at .pull #kt #ct #pt` (not `#heroName`): `pointerenter` starts a ripple from the nearest letter, a damped spring per letter (exact step, dt-based) on the individual `translate`, removed at rest; engine A's rect read subtracts the written offset. `?kinetic=off` (pf_kinetic), `KINETIC` block beside `MOTION`.
@@ -144,12 +153,4 @@ Template
 - Verified: build OK; a deliberately bad accent fails the build and names both problems; `dist/` differs from a control build of `9fe1b59` in exactly 3 files (works.js, style.css, main.js); smoke 66/66 on the first run (35 desktop + 31 phone, new check included); the same probe on the control build shows no accent, so the check can fail; screenshots in headless Chromium (dark and light, hover underline, a no-accent project unchanged); eager gzip +686 B, lazy +0; a second fresh clone with the files builds a byte-identical `dist/`.
 - Not verified: any real device, Safari or Firefox; the colours are proposals from the thumbnails (7 of 13 are near Copper), not art-directed; contrast against images; the control build under smoke (not run, nothing failed).
 - Next: the owner pushes; then 8b, kinetic type on headings.
-- by: Claude Sonnet 5.5
-
-### 2026-11-29 | SLOWNET-GATE | base 5c8494e | PUSHED 536db3a (seen in git log 2026-11-30; Actions run 56 green)
-- Files: `src/main.js`; `README.md` (2 lines); `docs/ai/CONTEXT.md`; `docs/ai/LOG.md`; `graphify-out/` regenerated.
-- Change: the slow-network gate is removed from `skipReason` (effectiveType 2g or downlink under 0.5). Only Data Saver and no WebGL 2 skip the 3D now. Why: on the owner's slow Wi-Fi Chrome's downlink estimate crossed 0.5 between reloads, so the wordmark, planes and GLBs vanished together (owner report: Chrome 2/10, Zen 7/10, phones never).
-- Verified: reproduced in headless Chromium (0.4 Mbps / 400 ms: skipped 4 of 4 on `5c8494e`); with the fix the same throttle loads hero and planes (about 46 s, the designed hero shows meanwhile); downlink 0.3, 2g and slow-2g now run; Data Saver and no WebGL 2 still skip. Build OK. `dist/` differs from a control build only in `main.js` (154 B smaller, gzip 3,814 to 3,727 B); every other file is byte-identical; a second fresh clone with the patch builds an identical `dist/`. Smoke on the fix: 63/64, 62/64, 64/64 (the failing checks differ each run: flick, auto-rotate, swaps and tick-after-close); the control build of `e5bed98` also failed one (auto-rotate).
-- Not verified: the live site or any device; the Zen/Firefox and phone failures (cause unknown, see CONTEXT section 7); GPU cost of a slow link now downloading about 1 MB of 3D (three chunk and hero model) it used to skip. The stale phrase "the network is too slow" in the header comment of `src/hero/hero-fallback.js` was left (comment only, outside the task).
-- Next: the owner sends `window.__hero3d` from a failing Zen and phone load; then decide retries in `hero-3d.js`. Phase 8 stays parked.
 - by: Claude Sonnet 5.5

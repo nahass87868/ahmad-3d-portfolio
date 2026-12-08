@@ -5,6 +5,7 @@
 // Checks 11 to 15 (L4, the project panel) run on BOTH builds in the same way: 11 and 12 desktop with a deep link, 14 phone with ?lenis=touch, 15 desktop with ?lenis=off (candidate only).
 // Check 16 (L5, the shared scroll speed and the consumer API on window.lenis) runs on the candidate only (a control from before L5 has none) and judges the idle cells against the control's DEFAULT cells; 17 (End, Home, an anchor link, PageDown, a key pressed mid-glide) runs on both builds.
 // Checks 18 to 21 (L5 follow-ups): 18 a throwing consumer is dropped; 19 a wheel after GSAP's ticker slept moves the page (both builds; the control shows the old bug); 20 the speed under ?lenis=touch; 21 the phone menu sheet is not the panel (all candidate only except 19).
+// Checks 32 to 35 (K1-PERF, the wave's timing and the morph's font-variation steps) also need --k1 <dist dir of the K1 commit> (check 22 then judges the morph against the control within the step size, not by hash; engine B keeps the exact hash).
 // Checks 22 to 31 (K1, the heading hover wave) run on BOTH builds with the page's frame clock replaced by a manual one (every frame is stepped by the test, so a control and a candidate see the identical frames); 24, 28 and 29 judge the candidate only where the control has no wave.
 import http from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -367,7 +368,7 @@ async function measureTouchSpeed(dist) {
   srv.close(); return r;
 }
 
-const ctl = dirArg('--control'), cand = dirArg('--candidate');
+const ctl = dirArg('--control'), cand = dirArg('--candidate'), k1dir = process.argv.includes('--k1') ? dirArg('--k1') : null;
 const control = await measure(ctl); const candidate = await measure(cand); const q = await measureQuery(cand);
 const pC = await measurePanel(ctl); const pK = await measurePanel(cand); const tC = await measureTouch(ctl); const tK = await measureTouch(cand); const o = await measureOff(cand);
 const v = await measureSpeed(cand); const kC = await measureKeys(ctl); const kK = await measureKeys(cand);
@@ -387,11 +388,13 @@ const kinRun = (page, o) => page.evaluate((o) => {
   const el = document.querySelector(o.sel), L = [...el.querySelectorAll('.l')], all = [...document.querySelectorAll('.px .l')];
   const R = L.map((l) => { const r = l.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }), fs = parseFloat(getComputedStyle(el).fontSize);
   const move = (x, y) => window.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, pointerType: 'mouse' }));
-  const enter = (i) => { move(R[i].x, R[i].y); el.dispatchEvent(new PointerEvent('pointerenter', { clientX: R[i].x, clientY: R[i].y, pointerType: 'mouse' })); };
+  const enter = (i) => { move(R[i].x, R[i].y); const ev = new PointerEvent('pointerenter', { clientX: R[i].x, clientY: R[i].y, pointerType: 'mouse' }); Object.defineProperty(ev, 'timeStamp', { value: window.__t + 500 / o.hz }); el.dispatchEvent(ev); }; // like a real input event: it arrives half a frame before the next frame (the manual clock and the event clock are the same here)
   const ty = () => L.map((l) => { const t = l.style.translate; return t ? parseFloat(t.split(' ')[1]) : 0; });
   const hash = () => { let h = 2166136261; for (const l of all) { const t = l.style.fontVariationSettings + '|' + l.style.transform; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= 124; } return h >>> 0; };
   const pan = document.getElementById('panel'), nx = el.nextElementSibling;
   const lay = () => { const a = el.getBoundingClientRect(), b = nx ? nx.getBoundingClientRect() : a; return [a.left, a.top, a.width, a.height, b.left, b.top, b.width, b.height, pan ? pan.scrollWidth : 0, pan ? pan.clientWidth : 0, pan ? pan.scrollHeight : 0, document.documentElement.scrollWidth, scrollX, pan ? pan.scrollLeft : 0]; };
+  const fv = (l, rest) => { const m = /"wght"\s*([\d.]+)\s*,\s*"wdth"\s*([\d.]+)/.exec(l.style.fontVariationSettings || rest); return m ? [+m[1], +m[2]] : [+(el.dataset.w0 || 860), 68]; }; // no inline value and nothing parseable from CSS: the heading's rest (data-w0, width 68)
+  const restFv = L.map((l) => getComputedStyle(l).fontVariationSettings), vals = [], distinct = new Set(), mo = new MutationObserver(() => {}); mo.observe(el, { attributes: true, attributeFilter: ['style'], subtree: true }); let muts = 0;
   const lay0 = lay(), dt = 1000 / o.hz, N = Math.round(o.hz * o.secs), first = L.map(() => -1), digests = [];
   let maxOff = 0, maxJump = 0, prev = L.map(() => 0), lastLive = -1, maxLay = 0;
   for (let f = 0; f < N; f++) {
@@ -400,9 +403,10 @@ const kinRun = (page, o) => page.evaluate((o) => {
     const t = ty(); let live = 0;
     t.forEach((v, i) => { const a = Math.abs(v); if (a > maxOff) maxOff = a; if (a > 0.05 && first[i] < 0) first[i] = f; const j = Math.abs(v - prev[i]); if (j > maxJump) maxJump = j; if (a > 0) live++; });
     if (live) lastLive = f; prev = t; digests.push(hash());
+    muts += mo.takeRecords().length; vals.push(L.map((l, i) => fv(l, restFv[i]))); L.forEach((l) => distinct.add(l.style.fontVariationSettings));
     if (o.layout) lay().forEach((v, i) => { const d = Math.abs(v - lay0[i]); if (d > maxLay) maxLay = d; });
   }
-  return { fs, hz: o.hz, N, digest: digests.reduce((a, b) => (Math.imul(a, 31) + b) >>> 0, 7), first, maxOff, maxJump, lastLive, maxLay, n: L.length, R: R.map((r) => Math.round(r.x)),
+  return { vals, distinct: distinct.size, muts, fs, hz: o.hz, N, digest: digests.reduce((a, b) => (Math.imul(a, 31) + b) >>> 0, 7), first, maxOff, maxJump, lastLive, maxLay, n: L.length, R: R.map((r) => Math.round(r.x)),
     live: all.filter((l) => l.style.translate).length, // letters still carrying a wave style
     sr: [...document.querySelectorAll('.px')].map((h) => { const sr = h.querySelector('.sr'); return (sr ? sr.textContent : '?') + '/' + h.querySelectorAll('[aria-hidden]').length; }).join(';'),
     html: [...document.querySelectorAll('.px')].map((h) => h.outerHTML.replace(/ style="[^"]*"/g, '')).join('\n') };
@@ -411,7 +415,7 @@ const kinRun = (page, o) => page.evaluate((o) => {
 async function kinRest(page, sel) {
   const live = await page.evaluate((sel) => {
     window.dispatchEvent(new PointerEvent('pointermove', { clientX: 4, clientY: 4, pointerType: 'mouse' })); for (let i = 0; i < 400; i++) window.__step(1000 / 60);
-    window.requestAnimationFrame = window.__nraf; return [...document.querySelectorAll('.px .l')].filter((l) => l.style.translate).length;
+    window.requestAnimationFrame = window.__nraf; const all = [...document.querySelectorAll('.px .l')]; return { live: all.filter((l) => l.style.translate).length, fv: all.filter((l) => l.style.fontVariationSettings).length };
   }, sel);
   await wait(300);
   const c = await page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: Math.max(0, r.left - 20), y: Math.max(0, r.top - 30), width: Math.min(innerWidth - Math.max(0, r.left - 20), r.width + 40), height: Math.min(innerHeight - Math.max(0, r.top - 30), r.height + 60) }; }, sel);
@@ -436,14 +440,14 @@ const kinSynth = (page, type) => page.evaluate((type) => new Promise((done) => {
 }), type);
 const longestSlug = (page) => page.evaluate(() => [...window.__WORKS__].sort((a, b) => b.title.length - a.title.length)[0]);
 // One heading scene: open, bring the heading on screen, install the clock, run the wave, put the heading back to rest and photograph it.
-async function kinScene(base, { profile = 'desktop', sel, url = '', panel, hz = 60, secs = 4, layout, pe } = {}) {
+async function kinScene(base, { profile = 'desktop', sel, url = '', panel, hz = 60, secs = 4, layout, pe, still } = {}) { // still: no hover at all, only the photo of the heading as loaded
   const { ctx, page } = await open(base + url, profile, { pe }); let slug = null;
   if (panel) { slug = await longestSlug(page); await openPanel(page, slug.slug); await wait(2500); } else { await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), sel); await wait(5000); }
   await kinClock(page);
   const n = await page.evaluate((s) => document.querySelectorAll(s + ' .l').length, sel), pull = sel.includes('pull');
-  const r = await kinRun(page, { sel, hz, secs, layout, reAt: Math.round(hz * 0.5), e0: pull ? Math.floor(n / 2) : 0, e1: pull ? Math.floor(n / 2) + 3 : n - 1 });
+  const r = still ? await page.evaluate(({ hz, secs }) => { for (let f = 0; f < Math.round(hz * secs); f++) window.__step(1000 / hz); return { first: [], vals: [], maxOff: 0, fs: 0 }; }, { hz, secs }) : await kinRun(page, { sel, hz, secs, layout, reAt: Math.round(hz * 0.5), e0: pull ? Math.floor(n / 2) : 0, e1: pull ? Math.floor(n / 2) + 3 : n - 1 });
   await wait(200); r.cls = await page.evaluate(() => window.__cls); if (slug) r.title = slug.title;
-  const rest = await kinRest(page, sel); r.restLive = rest.live; r.png = rest.png; await ctx.close(); return r;
+  const rest = await kinRest(page, sel); r.restLive = rest.live.live; r.restFv = rest.live.fv; r.png = rest.png; await ctx.close(); return r;
 }
 // Real mouse, real clock: how many letters carry a wave style while the mouse enters a heading and stays there for 1.8 s (max over 100 ms samples), and after 3 more seconds.
 async function kinHover(page, sel) {
@@ -460,6 +464,7 @@ async function measureKinetic(dist, second) { // second: also photograph each he
   r.pull = await kinScene(base, { sel: '.px.st.pull', hz: 30 });                // 22, 23, 24: the About pull-quote
   r.pt = await kinScene(base, { sel: '#pt', panel: true });                     // 22, 23: the panel title (longest project title)
   if (second) r.noise = { wt: (await kinScene(base, { sel: '#wt' })).png, pull: (await kinScene(base, { sel: '.px.st.pull', hz: 30 })).png, pt: (await kinScene(base, { sel: '#pt', panel: true })).png };
+  if (!second) r.still = { wt: (await kinScene(base, { sel: '#wt', still: true })).png, pull: (await kinScene(base, { sel: '.px.st.pull', hz: 30, still: true })).png, pt: (await kinScene(base, { sel: '#pt', panel: true, still: true })).png }; // 23: the heading as loaded, never hovered
   r.engB = await kinScene(base, { sel: '#wt', url: '?engine=b', secs: 3 });     // 22: engine B (?engine=b) untouched
   r.lay = {}; for (const prof of ['desktop', 'desktop1024', 'desktop800']) r.lay[prof] = await kinScene(base, { profile: prof, sel: '#pt', panel: true, layout: true }); // 26: longest title, three desktop widths
   let s = await open(base + '#work/realistic-ice', 'desktop'); // 25: idle after a wave, on the panel (control: the same hover)
@@ -495,6 +500,33 @@ async function measureKinetic(dist, second) { // second: also photograph each he
   srv.close(); return r;
 }
 
+// K1-PERF (checks 32 to 35): the K1 commit's build, only the scenes those checks need; and each letter's offset against an ideal clock.
+async function measureK1(dist) {
+  const srv = serve(dist); const base = `http://localhost:${srv.address().port}/`; const r = {};
+  r.wt = await kinScene(base, { sel: '#wt' }); r.wt30 = await kinScene(base, { sel: '#wt', hz: 30 }); r.pull = await kinScene(base, { sel: '.px.st.pull', hz: 30 }); r.pt = await kinScene(base, { sel: '#pt', panel: true });
+  srv.close(); return r;
+}
+// Every letter's translate at each frame of a `hz` clock (seconds from the pointerenter), the pointer entering the middle letter half a frame before frame 0.
+async function kinSeries(dist, sel, hz) {
+  const srv = serve(dist); const { ctx, page } = await open(`http://localhost:${srv.address().port}/`, 'desktop');
+  await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), sel); await wait(4000); await kinClock(page);
+  const r = await page.evaluate(({ sel, hz }) => {
+    const el = document.querySelector(sel), L = [...el.querySelectorAll('.l')], dt = 1000 / hz, e0 = Math.floor(L.length / 2);
+    const R = L.map((l) => { const b = l.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+    window.__step(dt); window.dispatchEvent(new PointerEvent('pointermove', { clientX: R[e0].x, clientY: R[e0].y, pointerType: 'mouse' }));
+    const t = window.__t + dt * 0.5, ev = new PointerEvent('pointerenter', { clientX: R[e0].x, clientY: R[e0].y, pointerType: 'mouse' }); Object.defineProperty(ev, 'timeStamp', { value: t }); el.dispatchEvent(ev);
+    const out = []; for (let f = 0, N = Math.round(hz * 1.4); f < N; f++) { window.__step(dt); out.push([window.__t - t, L.map((l) => { const v = l.style.translate; return v ? parseFloat(v.split(' ')[1]) : 0; })]); }
+    return out;
+  }, { sel, hz });
+  await ctx.close(); srv.close(); return r;
+}
+const interp = (ref, t) => { let lo = 0, hi = ref.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (ref[m][0] <= t) lo = m; else hi = m; } const [t0, a] = ref[lo], [t1, b] = ref[hi], k = t1 === t0 ? 0 : Math.min(1, Math.max(0, (t - t0) / (t1 - t0))); return a.map((v, i) => v + (b[i] - v) * k); };
+async function kinRipple(sel) { // largest error (px) of a 60 Hz and a 144 Hz run against the K1 build stepped at 1000 Hz
+  const ref = await kinSeries(k1dir, sel, 1000); let peak = 0; ref.forEach(([, a]) => a.forEach((v) => { peak = Math.max(peak, Math.abs(v)); }));
+  const err = async (dist, hz) => { let mx = 0; for (const [t, a] of await kinSeries(dist, sel, hz)) { const r = interp(ref, t); a.forEach((v, i) => { mx = Math.max(mx, Math.abs(v - r[i])); }); } return mx; };
+  return { peak, k60: await err(k1dir, 60), c60: await err(cand, 60), k144: await err(k1dir, 144), c144: await err(cand, 144) };
+}
+const kin1 = k1dir ? await measureK1(k1dir) : null; const rip = k1dir ? { wt: await kinRipple('#wt'), pull: await kinRipple('.px.st.pull') } : null;
 const kinC = await measureKinetic(ctl, true); const kinK = await measureKinetic(cand); // (after the K1 helpers above: they are consts)
 const rows = []; // [check, control, candidate, ok, info]: an info row is printed but never fails
 const row = (name, c, k, ok, info = false) => rows.push([name, f1(c), f1(k), ok, info]);
@@ -621,13 +653,18 @@ row('21 phone menu sheet swipe: the sheet scrolled (> 50) and panel speed stayed
 
 // K1 (P8B-K1-HOVER-WAVE). 22 the morph is unchanged, 23 rest state is pixel-identical, 24 the wave itself (candidate only), 25 idle, 26 layout, 27 reduced motion, 28 the switch, 29 touch, 30 teardown, 31 screen-reader text.
 const W = kinK.wt, W3 = kinK.wt30, PU = kinK.pull, PT = kinK.pt, EB = kinK.engB;
-for (const [label, k] of [['#wt, 60 Hz, entry + re-entry', 'wt'], ['About pull-quote, 30 Hz', 'pull'], ['panel title #pt (longest project title), 60 Hz', 'pt'], ['#wt with ?engine=b, 60 Hz', 'engB']]) {
-  row(`22 ${label}: hash of every letter's font-variation-settings + transform over all frames (must equal the control; the wave moved letters > 2 % of the font size)`, kinC[k].digest, kinK[k].digest, kinK[k].digest === kinC[k].digest && kinK[k].maxOff > 0.02 * kinK[k].fs && kinC[k].maxOff === 0);
+const devA = (a, b) => { let w = 0, d = 0, mv = 0; a.vals.forEach((fr, f) => fr.forEach((v, i) => { w = Math.max(w, Math.abs(v[0] - b.vals[f][i][0])); d = Math.max(d, Math.abs(v[1] - b.vals[f][i][1])); mv = Math.max(mv, Math.abs(v[0] - a.vals[0][i][0])); })); return { w, d, mv }; };
+for (const [label, k, rw, dd] of [['#wt, 60 Hz, entry + re-entry', 'wt', 700, 57], ['About pull-quote, 30 Hz', 'pull', 540, 32], ['panel title #pt (longest project title), 60 Hz', 'pt', 700, 57]]) {
+  // K1-PERF: the morph writes in steps now (the control writes the exact values). Allowed: one step plus 1 % of the axis range (a 0.5 px change of a letter's position also changes its pull a little, and that feeds back)
+  const dv = devA(kinK[k], kinC[k]), qn = Math.max(8, Math.ceil((kinK[k].fs * dd * 0.0077) / 0.5)), bw = rw / qn + 0.01 * rw, bd = dd / qn + 0.01 * dd;
+  row(`22 ${label}: largest difference of any letter's wght / wdth from the control over all frames (limit ${f1(bw)} / ${f1(bd)} = one step + 1 % of the axis; the morph must have moved wght by > 50; the wave moved letters > 2 % of the font size)`, '-', `${f1(dv.w)}/${f1(dv.d)}`, dv.w <= bw && dv.d <= bd && dv.mv > 50 && kinK[k].maxOff > 0.02 * kinK[k].fs && kinC[k].maxOff === 0);
 }
+row(`22 #wt with ?engine=b, 60 Hz: hash of every letter's font-variation-settings + transform over all frames (engine B is untouched: must equal the control)`, kinC.engB.digest, kinK.engB.digest, kinK.engB.digest === kinC.engB.digest && kinK.engB.maxOff > 0.02 * kinK.engB.fs && kinC.engB.maxOff === 0);
 for (const [label, k] of [['#wt', 'wt'], ['About pull-quote', 'pull'], ['panel title #pt', 'pt']]) {
-  const d1 = await pngDiff(kinK[k].png, kinC[k].png), d2 = await pngDiff(kinK[k].png, kinC.noise[k]), noise = await pngDiff(kinC.noise[k], kinC[k].png); // candidate vs each of the control's two photos, and the control's two photos against each other
-  const lvl = Math.max(noise.m, 1) + 1, good = (x) => x.n >= 0 && x.m <= lvl, d = good(d1) || !good(d2) ? d1 : d2; // one run of one build can differ in a faint animated layer (and once in 307 px of the panel): the candidate must match either control photo
-  row(`23 ${label} back at rest after the wave: letters with a wave style (must be 0) and pixels that differ from the control's photo (px/max channel level of 255, from whichever of the control's two photos is closer; the largest level may be 2: six photos of one heading showed up to 139 px / level 1 between two runs of the SAME build, a faint animated layer; the control against its own second run here: ${noise.n} px / ${noise.m})`, kinC[k].restLive, `${kinK[k].restLive}/${d.n}px/${d.m}`, kinK[k].restLive === 0 && (good(d1) || good(d2)));
+  // K1-PERF: the morph no longer leaves a residual (the control stops within 0.3 wght / 0.15 wdth of rest, the candidate clears the inline value), so rest is judged against the candidate's OWN never-hovered photo; the control's photo is shown for information
+  const self = await pngDiff(kinK[k].png, kinK.still[k]), noise = await pngDiff(kinC.noise[k], kinC[k].png), ctlDiff = await pngDiff(kinK[k].png, kinC[k].png), lvl = Math.max(noise.m, 1) + 1;
+  const pix = k !== 'pt'; // the title of a never-hovered panel is photographed mid-reveal (the reveal only advances while the heading loop runs), so for it the DOM test stands in for the photo
+  row(`23 ${label} back at rest after the wave: letters with a wave style / with an inline font-variation value (both must be 0: rest is the heading as loaded; the control keeps a residual of up to 0.3 wght)${pix ? ` / pixels that differ from the same heading never hovered (px/max channel level of 255, at most ${lvl}: the control's own two runs differ by ${noise.n} px / ${noise.m}, a faint animated layer)` : ''}; for information, against the control's photo after the same wave: ${ctlDiff.n} px / ${ctlDiff.m}`, `${kinC[k].restLive}/${kinC[k].restFv}`, `${kinK[k].restLive}/${kinK[k].restFv}${pix ? `/${self.n}px/${self.m}` : ''}`, kinK[k].restLive === 0 && kinK[k].restFv === 0 && (!pix || (self.n >= 0 && self.m <= lvl)));
 }
 const mono = W.first.every((f, i, a) => i === 0 || f > a[i - 1]); // letters further from the entry letter (index order, entry at 0) start later
 row('24 #wt ripple: first frame each letter moves (entry letter first, then strictly later outward; 60 Hz)', '-', W.first.join(','), mono && W.first[0] <= 1);
@@ -654,6 +691,22 @@ row(`29 desktop with a touch screen (matchMedia fine = ${kinK.hybridFine}): a ta
 row('30 pointerenter listeners on headings: at load / panel open / after 20 open-hover-close cycles (control: none; candidate: 5, 6, 5)', `${kinC.peBase}/${kinC.peOpen}/${kinC.peAfter}`, `${kinK.peBase}/${kinK.peOpen}/${kinK.peAfter}`, kinK.peOpen === kinK.peBase + 1 && kinK.peAfter === kinK.peBase && kinK.peBase > 0 && kinC.peAfter === 0);
 row('30 letters with a wave style after those 20 cycles (must be 0)', kinC.peStyled, kinK.peStyled, kinK.peStyled === 0);
 row('31 screen-reader text: .sr text and aria-hidden counts of every heading, and the heading markup without style attributes, equal the control after the waves', '-', `${kinK.wt.sr === kinC.wt.sr}/${kinK.wt.html === kinC.wt.html}`, kinK.wt.sr === kinC.wt.sr && kinK.wt.html === kinC.wt.html && !kinK.wt.sr.includes('?'));
+
+// K1-PERF (P8B-K1-PERF). 32 the wave starts in the entry frame, 33 the ripple follows the ideal timing, 34 the morph writes a few cached font-variation values, 35 no more style writes than K1.
+const NEED = (name) => row(name, '-', 'needs --k1 <dist of the K1 commit>', false);
+if (!kin1) { for (const n of ['32 wave start', '33 ripple accuracy', '34 font-variation steps', '35 style writes']) NEED(n); } else {
+  const entry = { wt: 0, wt30: 0, pull: Math.floor(PU.n / 2), pt: 0 }, cs = { wt: W, wt30: W3, pull: PU, pt: PT }, ks = kin1;
+  row('32 the entry letter first moves in the entry frame (frame index; #wt 60 Hz / #wt 30 Hz / pull-quote / panel title; K1 control: 1 on each)', ['wt', 'wt30', 'pull', 'pt'].map((k) => ks[k].first[entry[k]]).join('/'), ['wt', 'wt30', 'pull', 'pt'].map((k) => cs[k].first[entry[k]]).join('/'), ['wt', 'wt30', 'pull', 'pt'].every((k) => cs[k].first[entry[k]] === 0));
+  for (const [label, key, sel] of [['#wt', 'wt', '#wt'], ['About pull-quote', 'pull', '.px.st.pull']]) {
+    const r = rip[key], lim = 0.05 * r.peak;
+    row(`33 ${label} ripple: largest error of any letter's offset against the ideal (K1 stepped at 1000 Hz), px, at 60 / 144 Hz (peak rise ${f1(r.peak)} px): must be <= 5 % of the peak and under a third of K1's error`, `${f1(r.k60 * 100) / 100}/${f1(r.k144 * 100) / 100}`, `${f1(r.c60 * 100) / 100}/${f1(r.c144 * 100) / 100}`, r.c60 <= lim && r.c144 <= lim && r.c60 < r.k60 / 3 && r.c144 < r.k144 / 3);
+  }
+  for (const [label, k, dd] of [['#wt', 'wt', 57], ['About pull-quote', 'pull', 32], ['panel title #pt', 'pt', 57]]) {
+    const qn = Math.max(8, Math.ceil((cs[k].fs * dd * 0.0077) / 0.5)); // MOTION.Q_STEP_PX 0.5
+    row(`34 ${label}: different font-variation-settings strings written during the run (incl. the empty one; must be <= steps + 2 = ${qn + 2})`, ks[k].distinct, cs[k].distinct, cs[k].distinct <= qn + 2);
+  }
+  for (const [label, k] of [['#wt', 'wt'], ['About pull-quote', 'pull'], ['panel title #pt', 'pt']]) row(`35 ${label}: style attribute writes in the heading during the run (must not exceed K1)`, ks[k].muts, cs[k].muts, cs[k].muts <= ks[k].muts);
+}
 
 await browser.close(); // after the K1 checks, which use the browser too
 const w = Math.max(...rows.map((x) => x[0].length));

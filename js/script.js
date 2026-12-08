@@ -233,6 +233,7 @@
     RADIUS: 1.15,
     EASE: 0.16,
     CALM_W_MIN: 480,
+    Q_STEP_PX: 0.5, // engine A writes the font variation in steps that move a letter's width by at most about this many px (a few cached font instances per heading, not a new one every frame; smaller = finer, costlier)
     // stroke → fill reveal
     STROKE_STAGGER: 40,
     FILL_STAGGER: 70,
@@ -925,8 +926,7 @@
           ch,
           cw: w0,
           cd: d0,
-          lw: w0,
-          ld: d0,
+          lq: 0, // engine A: index of the font-variation step last written (0 = rest)
           x: 0,
           y: 0,
           ck: 0,
@@ -968,6 +968,10 @@
       ex: 0,
       ey: 0,
       wave: false, // letters of this heading are moving or have a kick pending
+      et: 0, // timeStamp of the pointerenter that is waiting (the wave starts at that moment, not at the next frame)
+      qf: 0, // engine A step table: the font size it was made for, the number of steps and the strings (made on first use)
+      qn: 1,
+      lut: [],
     };
     headings.push(heading);
     return heading;
@@ -1034,6 +1038,7 @@
         h.onEnter = (e) => {
           if (e.pointerType === 'touch') return;
           h.enter = true;
+          h.et = e.timeStamp;
           h.ex = e.clientX;
           h.ey = e.clientY;
           wake();
@@ -1093,6 +1098,14 @@
   function stepEngineA(item) {
     const h = item.heading;
     const weightFloor = REDUCED ? MOTION.CALM_W_MIN : MOTION.W_MIN;
+    // Steps: wght and wdth move together (same ease), so one number 0..qn describes a letter and every letter of a heading
+    // shares the same few strings. A new font-variation value costs a new font instance in layout; a cached one is 2 to 4
+    // times cheaper. qn follows the font size (a full morph widens a letter by about 0.0077 px per font px per width unit).
+    if (h.qf !== h.fontSize) {
+      h.qf = h.fontSize;
+      h.qn = Math.max(8, Math.ceil((h.fontSize * (h.dmax - h.d0) * 0.0077) / MOTION.Q_STEP_PX));
+      h.lut = [];
+    }
     let moving = false;
     let writes = 0;
     for (const letter of h.letters) {
@@ -1104,10 +1117,10 @@
       letter.cw += (targetW - letter.cw) * MOTION.EASE;
       letter.cd += (targetD - letter.cd) * MOTION.EASE;
       if (Math.abs(letter.cw - targetW) > 0.4 || Math.abs(letter.cd - targetD) > 0.2) moving = true;
-      if (Math.abs(letter.cw - letter.lw) > 0.3 || Math.abs(letter.cd - letter.ld) > 0.15) {
-        letter.lw = letter.cw;
-        letter.ld = letter.cd;
-        letter.el.style.fontVariationSettings = '"wght" ' + letter.cw.toFixed(1) + ',"wdth" ' + letter.cd.toFixed(1);
+      const q = Math.round(((h.w0 - letter.cw) / (h.w0 - weightFloor)) * h.qn);
+      if (q !== letter.lq) {
+        letter.lq = q;
+        letter.el.style.fontVariationSettings = q === 0 ? '' : h.lut[q] || (h.lut[q] = variation(h, q / h.qn)); // step 0 is the rest: no inline value at all, exactly the heading before any hover
         writes++;
       }
     }
@@ -1228,7 +1241,12 @@
       const h = headings[i];
       if (!h.enter) continue;
       h.enter = false;
-      if (!anyWave()) kLast = 0;
+      // the wave starts when the pointer entered (event timestamp; at most 100 ms and never later than this frame), so the
+      // entry letter already moves in this frame instead of one frame later
+      const age = now - h.et;
+      const t0 = h.et > 0 && age >= 0 && age <= 100 ? h.et : now;
+      h.et = 0;
+      if (!anyWave()) kLast = t0;
       const ls = h.letters;
       let best = 0;
       let bd = Infinity;
@@ -1251,22 +1269,32 @@
         const l = ls[j];
         const d = Math.hypot(l.ox - bx, l.oy - by);
         const a = smooth(clamp(1 - d / reach, 0, 1));
-        l.kt = a > 0.02 ? now + (d / fs / KINETIC.SPEED) * 1000 : 0;
+        l.kt = a > 0.02 ? t0 + (d / fs / KINETIC.SPEED) * 1000 : 0;
         l.ka = a * KINETIC.RISE * fs * SPRING.kick;
       }
       h.wave = true;
     }
   }
-  // One step of every letter's spring (exact solution of the damped oscillator over dt, so it is frame-rate independent).
+  // One damped-spring step of a letter over dt seconds (exact solution, so it is frame-rate independent): e = exp(-g dt), c = cos(wd dt), s = sin(wd dt) / wd.
+  function springStep(l, e, c, s) {
+    const { w0, g } = SPRING;
+    const y = l.ky;
+    const v = l.kv;
+    l.ky = e * (y * c + (v + g * y) * s);
+    l.kv = e * (v * c - (g * v + w0 * w0 * y) * s);
+  }
+  // One step of every letter's spring. A letter's kick is applied at its own kick time inside the step (the spring runs up to
+  // it, gets the kick, then runs the rest), so the ripple does not snap to frame boundaries.
   function waveStep(now) {
     if (!anyWave()) {
       kLast = 0;
       waveOn = false;
       return 0;
     }
-    const dt = kLast ? Math.min((now - kLast) / 1000, KINETIC.DT_MAX_S) : 0;
+    const prev = kLast || now;
+    const dt = Math.min((now - prev) / 1000, KINETIC.DT_MAX_S);
     kLast = now;
-    const { w0, g, wd } = SPRING;
+    const { g, wd } = SPRING;
     const e = Math.exp(-g * dt);
     const c = Math.cos(wd * dt);
     const s = Math.sin(wd * dt) / wd;
@@ -1279,18 +1307,20 @@
       let busy = false;
       for (let j = 0; j < ls.length; j++) {
         const l = ls[j];
+        let rest = dt; // seconds of this step still to integrate
         if (l.kt) {
           if (now >= l.kt) {
+            const k = Math.min(Math.max(l.kt - prev, 0) / 1000, dt); // seconds from the step start to the kick
+            if (k > 0 && (l.ky !== 0 || l.kv !== 0)) springStep(l, Math.exp(-g * k), Math.cos(wd * k), Math.sin(wd * k) / wd);
             l.kv = Math.max(l.kv - l.ka, -l.ka); // up is negative; a rapid re-entry cannot stack past one kick
             l.kt = 0;
+            rest = dt - k;
           } else busy = true;
         }
         if (l.ky === 0 && l.kv === 0) continue;
-        if (dt > 0) {
-          const y = l.ky;
-          const v = l.kv;
-          l.ky = e * (y * c + (v + g * y) * s);
-          l.kv = e * (v * c - (g * v + w0 * w0 * y) * s);
+        if (rest > 0) {
+          if (rest === dt) springStep(l, e, c, s);
+          else springStep(l, Math.exp(-g * rest), Math.cos(wd * rest), Math.sin(wd * rest) / wd);
         }
         if (Math.abs(l.ky) < KINETIC.REST_PX && Math.abs(l.kv) < KINETIC.REST_V) {
           l.ky = 0;
