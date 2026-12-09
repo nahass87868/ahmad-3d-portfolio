@@ -6,24 +6,24 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 
 | file | size | lines |
 |---|---|---|
-| `README.md` | 28 KB | 217 |
+| `README.md` | 31 KB | 219 |
 | `index.html` | 5 KB | 66 |
 | `package.json` | 1 KB | 24 |
 | `vite.config.js` | 1 KB | 23 |
 | `.github/workflows/deploy.yml` | 1 KB | 43 |
 | `content/works.js` | 12 KB | 258 |
 | `css/premium.css` | 8 KB | 114 |
-| `css/style.css` | 51 KB | 2258 |
+| `css/style.css` | 51 KB | 2260 |
 | `docs/ai/BACKLOG.md` | 6 KB | 74 |
-| `docs/ai/CONTEXT.md` | 96 KB | 278 |
-| `docs/ai/LOG.md` | 33 KB | 156 |
+| `docs/ai/CONTEXT.md` | 105 KB | 281 |
+| `docs/ai/LOG.md` | 30 KB | 146 |
 | `js/about-photo.js` | 6 KB | 132 |
 | `js/breakdown.js` | 15 KB | 276 |
 | `js/extras.js` | 19 KB | 390 |
 | `js/fixes.js` | 4 KB | 87 |
 | `js/polish.js` | 26 KB | 422 |
 | `js/premium.js` | 22 KB | 364 |
-| `js/script.js` | 94 KB | 2350 |
+| `js/script.js` | 104 KB | 2545 |
 | `src/main.js` | 7 KB | 116 |
 | `src/hero/hero-3d.js` | 50 KB | 756 |
 | `src/hero/hero-fallback.js` | 9 KB | 227 |
@@ -31,7 +31,7 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 | `src/turntable/turntable.js` | 18 KB | 252 |
 | `src/works/planes.js` | 26 KB | 370 |
 | `src/world/world.js` | 6 KB | 99 |
-| `tests/lenis-checks.mjs` | 84 KB | 717 |
+| `tests/lenis-checks.mjs` | 103 KB | 827 |
 | `tests/smoke.mjs` | 44 KB | 398 |
 | `tools/build-hero-model.py` | 6 KB | 108 |
 | `tools/build-site.mjs` | 11 KB | 108 |
@@ -65,41 +65,42 @@ Never published: `tools/`, `source/`, `.github/`, `node_modules/`, `graphify-out
 |---|---|---|
 | `window.__BUILD__` | src/main.js:7 | - |
 | `window.__HERO3D_GLB__` | - | src/hero/hero-3d.js:346, src/hero/hero-3d.js:741 |
-| `window.__WORKS__` | content/works.js:6 | js/script.js:124, src/main.js:104, tests/lenis-checks.mjs:441, tests/smoke.mjs:148, tests/smoke.mjs:182, tools/build-site.mjs:38 |
-| `window.__breakdown` | js/breakdown.js:42 | js/script.js:2113 |
-| `window.__cls` | tests/lenis-checks.mjs:381 | tests/lenis-checks.mjs:384, tests/lenis-checks.mjs:449 |
-| `window.__cm` | tests/lenis-checks.mjs:188 | tests/lenis-checks.mjs:197 |
-| `window.__d` | tests/lenis-checks.mjs:303 | tests/lenis-checks.mjs:305, tests/lenis-checks.mjs:306, tests/lenis-checks.mjs:307 |
-| `window.__d0` | tests/lenis-checks.mjs:306 | tests/lenis-checks.mjs:307 |
-| `window.__g` | tests/lenis-checks.mjs:191 | tests/lenis-checks.mjs:194 |
-| `window.__glide` | tests/lenis-checks.mjs:104 | tests/lenis-checks.mjs:112 |
+| `window.__WORKS__` | content/works.js:6 | js/script.js:124, src/main.js:104, tests/lenis-checks.mjs:461, tests/smoke.mjs:148, tests/smoke.mjs:182, tools/build-site.mjs:38 |
+| `window.__breakdown` | js/breakdown.js:42 | js/script.js:2308 |
+| `window.__cls` | tests/lenis-checks.mjs:387 | tests/lenis-checks.mjs:390, tests/lenis-checks.mjs:470 |
+| `window.__cm` | tests/lenis-checks.mjs:190 | tests/lenis-checks.mjs:199 |
+| `window.__d` | tests/lenis-checks.mjs:305 | tests/lenis-checks.mjs:307, tests/lenis-checks.mjs:308, tests/lenis-checks.mjs:309 |
+| `window.__d0` | tests/lenis-checks.mjs:308 | tests/lenis-checks.mjs:309 |
+| `window.__fk` | tests/lenis-checks.mjs:556, tests/lenis-checks.mjs:565 | tests/lenis-checks.mjs:558 |
+| `window.__g` | tests/lenis-checks.mjs:193 | tests/lenis-checks.mjs:196 |
+| `window.__glide` | tests/lenis-checks.mjs:106 | tests/lenis-checks.mjs:114 |
 | `window.__hero3d` | src/hero/hero-3d.js:110, src/main.js:32, src/main.js:37, src/main.js:45, src/main.js:51 | tests/smoke.mjs:197, tests/smoke.mjs:60, tests/smoke.mjs:61, tests/smoke.mjs:67, tests/smoke.mjs:73, tests/smoke.mjs:79, tests/smoke.mjs:81 |
 | `window.__hero3dReady` | src/main.js:11 | js/premium.js:107, js/premium.js:110, src/hero/hero-3d.js:23 |
 | `window.__hero3dResolve` | src/main.js:12 | src/hero/hero-3d.js:25 |
-| `window.__n` | tests/lenis-checks.mjs:267 | tests/lenis-checks.mjs:268 |
-| `window.__nat` | tests/lenis-checks.mjs:172, tests/lenis-checks.mjs:256 | tests/lenis-checks.mjs:174, tests/lenis-checks.mjs:257 |
-| `window.__nraf` | tests/lenis-checks.mjs:381 | tests/lenis-checks.mjs:418 |
-| `window.__ok` | tests/lenis-checks.mjs:345 | tests/lenis-checks.mjs:347 |
-| `window.__pe` | tests/lenis-checks.mjs:52 | tests/lenis-checks.mjs:493, tests/lenis-checks.mjs:495, tests/lenis-checks.mjs:499, tests/lenis-checks.mjs:53, tests/lenis-checks.mjs:54 |
+| `window.__n` | tests/lenis-checks.mjs:269 | tests/lenis-checks.mjs:270 |
+| `window.__nat` | tests/lenis-checks.mjs:174, tests/lenis-checks.mjs:258 | tests/lenis-checks.mjs:176, tests/lenis-checks.mjs:259 |
+| `window.__nraf` | tests/lenis-checks.mjs:387 | tests/lenis-checks.mjs:438 |
+| `window.__ok` | tests/lenis-checks.mjs:347 | tests/lenis-checks.mjs:349 |
+| `window.__pe` | tests/lenis-checks.mjs:53 | tests/lenis-checks.mjs:514, tests/lenis-checks.mjs:516, tests/lenis-checks.mjs:520, tests/lenis-checks.mjs:54, tests/lenis-checks.mjs:55, tests/lenis-checks.mjs:553, tests/lenis-checks.mjs:555, tests/lenis-checks.mjs:560 |
 | `window.__planes` | src/works/planes.js:100 | src/works/planes.js:16, tests/smoke.mjs:110, tests/smoke.mjs:116, tests/smoke.mjs:127, tests/smoke.mjs:80, tests/smoke.mjs:83 |
 | `window.__pre` | tests/smoke.mjs:36 | tests/smoke.mjs:47 |
-| `window.__pw` | tests/lenis-checks.mjs:47 | tests/lenis-checks.mjs:187, tests/lenis-checks.mjs:203, tests/lenis-checks.mjs:48, tests/lenis-checks.mjs:49 |
-| `window.__q` | tests/lenis-checks.mjs:381, tests/lenis-checks.mjs:383 | tests/lenis-checks.mjs:382 |
-| `window.__raf` | tests/lenis-checks.mjs:41 | tests/lenis-checks.mjs:44, tests/lenis-checks.mjs:88 |
-| `window.__rmD` | tests/lenis-checks.mjs:303 | tests/lenis-checks.mjs:306 |
-| `window.__rmS` | tests/lenis-checks.mjs:310 | tests/lenis-checks.mjs:315 |
-| `window.__sm` | tests/lenis-checks.mjs:474 | tests/lenis-checks.mjs:475 |
-| `window.__sp` | tests/lenis-checks.mjs:267 | tests/lenis-checks.mjs:272 |
-| `window.__st` | tests/lenis-checks.mjs:310 | tests/lenis-checks.mjs:314 |
-| `window.__step` | tests/lenis-checks.mjs:383 | tests/lenis-checks.mjs:402, tests/lenis-checks.mjs:417, tests/lenis-checks.mjs:448, tests/lenis-checks.mjs:516, tests/lenis-checks.mjs:518 |
-| `window.__stuck` | tests/lenis-checks.mjs:310, tests/lenis-checks.mjs:313 | - |
-| `window.__t` | tests/lenis-checks.mjs:381 | tests/lenis-checks.mjs:383, tests/lenis-checks.mjs:391, tests/lenis-checks.mjs:517, tests/lenis-checks.mjs:518 |
-| `window.__t0` | tests/lenis-checks.mjs:267, tests/lenis-checks.mjs:268 | tests/lenis-checks.mjs:274 |
-| `window.__th` | tests/lenis-checks.mjs:345 | tests/lenis-checks.mjs:347 |
-| `window.__tm` | tests/lenis-checks.mjs:212, tests/lenis-checks.mjs:213, tests/lenis-checks.mjs:365 | tests/lenis-checks.mjs:367 |
+| `window.__pw` | tests/lenis-checks.mjs:48 | tests/lenis-checks.mjs:189, tests/lenis-checks.mjs:205, tests/lenis-checks.mjs:49, tests/lenis-checks.mjs:50 |
+| `window.__q` | tests/lenis-checks.mjs:387, tests/lenis-checks.mjs:389 | tests/lenis-checks.mjs:388, tests/lenis-checks.mjs:427 |
+| `window.__raf` | tests/lenis-checks.mjs:42 | tests/lenis-checks.mjs:45, tests/lenis-checks.mjs:90 |
+| `window.__rmD` | tests/lenis-checks.mjs:305 | tests/lenis-checks.mjs:308 |
+| `window.__rmS` | tests/lenis-checks.mjs:312 | tests/lenis-checks.mjs:317 |
+| `window.__sm` | tests/lenis-checks.mjs:495, tests/lenis-checks.mjs:567 | tests/lenis-checks.mjs:496, tests/lenis-checks.mjs:568 |
+| `window.__sp` | tests/lenis-checks.mjs:269 | tests/lenis-checks.mjs:274 |
+| `window.__st` | tests/lenis-checks.mjs:312 | tests/lenis-checks.mjs:316 |
+| `window.__step` | tests/lenis-checks.mjs:389 | tests/lenis-checks.mjs:413, tests/lenis-checks.mjs:437, tests/lenis-checks.mjs:468, tests/lenis-checks.mjs:537, tests/lenis-checks.mjs:539 |
+| `window.__stuck` | tests/lenis-checks.mjs:312, tests/lenis-checks.mjs:315 | - |
+| `window.__t` | tests/lenis-checks.mjs:387 | tests/lenis-checks.mjs:389, tests/lenis-checks.mjs:397, tests/lenis-checks.mjs:538, tests/lenis-checks.mjs:539 |
+| `window.__t0` | tests/lenis-checks.mjs:269, tests/lenis-checks.mjs:270 | tests/lenis-checks.mjs:276 |
+| `window.__th` | tests/lenis-checks.mjs:347 | tests/lenis-checks.mjs:349 |
+| `window.__tm` | tests/lenis-checks.mjs:214, tests/lenis-checks.mjs:215, tests/lenis-checks.mjs:367 | tests/lenis-checks.mjs:369 |
 | `window.__ttDraws` | tests/smoke.mjs:199 | tests/smoke.mjs:203, tests/smoke.mjs:230, tests/smoke.mjs:234, tests/smoke.mjs:292, tests/smoke.mjs:303, tests/smoke.mjs:340 |
 | `window.__ttGl` | tests/smoke.mjs:199 | tests/smoke.mjs:201, tests/smoke.mjs:338 |
-| `window.__turntable` | src/main.js:88 | js/script.js:2114, src/turntable/turntable.js:2, src/turntable/turntable.js:8, src/turntable/turntable.js:98, tests/smoke.mjs:218, tests/smoke.mjs:234, tests/smoke.mjs:273, tests/smoke.mjs:278, tests/smoke.mjs:292, tests/smoke.mjs:301, tests/smoke.mjs:332, tests/smoke.mjs:335, tests/smoke.mjs:338, tests/smoke.mjs:340, tests/smoke.mjs:347, tests/smoke.mjs:373, tests/smoke.mjs:374, tests/smoke.mjs:378 |
+| `window.__turntable` | src/main.js:88 | js/script.js:2309, src/turntable/turntable.js:2, src/turntable/turntable.js:8, src/turntable/turntable.js:98, tests/smoke.mjs:218, tests/smoke.mjs:234, tests/smoke.mjs:273, tests/smoke.mjs:278, tests/smoke.mjs:292, tests/smoke.mjs:301, tests/smoke.mjs:332, tests/smoke.mjs:335, tests/smoke.mjs:338, tests/smoke.mjs:340, tests/smoke.mjs:347, tests/smoke.mjs:373, tests/smoke.mjs:374, tests/smoke.mjs:378 |
 | `window.__vtN` | tests/smoke.mjs:99 | tests/smoke.mjs:105 |
 
 ## Projects (source of truth: `content/works.js`, read by script.js and by the build)

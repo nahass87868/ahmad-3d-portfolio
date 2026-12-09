@@ -5,6 +5,7 @@
 // Checks 11 to 15 (L4, the project panel) run on BOTH builds in the same way: 11 and 12 desktop with a deep link, 14 phone with ?lenis=touch, 15 desktop with ?lenis=off (candidate only).
 // Check 16 (L5, the shared scroll speed and the consumer API on window.lenis) runs on the candidate only (a control from before L5 has none) and judges the idle cells against the control's DEFAULT cells; 17 (End, Home, an anchor link, PageDown, a key pressed mid-glide) runs on both builds.
 // Checks 18 to 21 (L5 follow-ups): 18 a throwing consumer is dropped; 19 a wheel after GSAP's ticker slept moves the page (both builds; the control shows the old bug); 20 the speed under ?lenis=touch; 21 the phone menu sheet is not the panel (all candidate only except 19).
+// Checks 36 and up (P8B-K2-SCROLL-STRETCH, the heading scroll stretch) run on BOTH builds; `--k2` runs only those (checks 1 to 35 need more than 300 s of wall time in the sandbox). The scroll speed is scripted: the test sets window.lenis.speed (the L5 object the page reads) every frame of the manual clock and dispatches a scroll event, as a real glide would.
 // Checks 32 to 35 (K1-PERF, the wave's timing and the morph's font-variation steps) also need --k1 <dist dir of the K1 commit> (check 22 then judges the morph against the control within the step size, not by hash; engine B keeps the exact hash).
 // Checks 22 to 31 (K1, the heading hover wave) run on BOTH builds with the page's frame clock replaced by a manual one (every frame is stepped by the test, so a control and a candidate see the identical frames); 24, 28 and 29 judge the candidate only where the control has no wave.
 import http from 'node:http';
@@ -26,11 +27,11 @@ const browser = await chromium.launch({
   channel: process.env.PW_CHROMIUM ? undefined : 'chrome',
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], // software WebGL so CI has no GPU
 });
-const PROFILES = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, phoneShort: { viewport: { width: 390, height: 300 }, isMobile: true, hasTouch: true }, desktop1024: { viewport: { width: 1024, height: 768 } }, desktop800: { viewport: { width: 800, height: 700 } }, hybrid: { viewport: { width: 1440, height: 900 }, hasTouch: true } }; // desktop1024/800 and hybrid (a desktop with a touch screen): K1 // phoneShort (L5 follow-up): short enough that the phone menu sheet (.x-sheet) overflows and scrolls
+const PROFILES = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, phoneShort: { viewport: { width: 390, height: 300 }, isMobile: true, hasTouch: true }, desktop1024: { viewport: { width: 1024, height: 768 } }, desktop800: { viewport: { width: 800, height: 700 } }, hybrid: { viewport: { width: 1440, height: 900 }, hasTouch: true }, desktop1920: { viewport: { width: 1920, height: 1080 } } }; // desktop1024/800 and hybrid (a desktop with a touch screen): K1 // phoneShort (L5 follow-up): short enough that the phone menu sheet (.x-sheet) overflows and scrolls
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // One fresh context + page: goto, wait for body.go, fixed 7 s settle (fixed waits like smoke.mjs, no polling).
-async function open(base, profile, { reduced, reqs, count, fps, pe } = {}) {
+async function open(base, profile, { reduced, reqs, count, fps, pe, fake } = {}) {
   const ctx = await browser.newContext({ ...PROFILES[profile], colorScheme: 'dark', reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const page = await ctx.newPage();
   if (reqs) page.on('request', (q) => reqs.push(q.url()));
@@ -53,6 +54,7 @@ async function open(base, profile, { reduced, reqs, count, fps, pe } = {}) {
     EventTarget.prototype.addEventListener = function (t, f, o) { if (t === 'pointerenter' && this.classList && this.classList.contains('px')) window.__pe++; return add.call(this, t, f, o); };
     EventTarget.prototype.removeEventListener = function (t, f, o) { if (t === 'pointerenter' && this.classList && this.classList.contains('px')) window.__pe--; return rem.call(this, t, f, o); };
   });
+  if (fake) await page.addInitScript(() => { window.lenis = { speed: { page: 0, panel: 0 } }; }); // test-only (K2): where Lenis does not run (reduced motion) a stand-in speed object, so that the heading's own gate is what is tested
   await page.goto(base);
   await page.waitForFunction(() => document.body.classList.contains('go'), null, { timeout: 30000 });
   await wait(7000);
@@ -369,10 +371,14 @@ async function measureTouchSpeed(dist) {
 }
 
 const ctl = dirArg('--control'), cand = dirArg('--candidate'), k1dir = process.argv.includes('--k1') ? dirArg('--k1') : null;
-const control = await measure(ctl); const candidate = await measure(cand); const q = await measureQuery(cand);
-const pC = await measurePanel(ctl); const pK = await measurePanel(cand); const tC = await measureTouch(ctl); const tK = await measureTouch(cand); const o = await measureOff(cand);
-const v = await measureSpeed(cand); const kC = await measureKeys(ctl); const kK = await measureKeys(cand);
-const fC = await measureFix(ctl); const fK = await measureFix(cand); const ts = await measureTouchSpeed(cand);
+const K2ONLY = process.argv.includes('--k2');
+let control, candidate, q, pC, pK, tC, tK, o, v, kC, kK, fC, fK, ts;
+if (!K2ONLY) {
+  control = await measure(ctl); candidate = await measure(cand); q = await measureQuery(cand);
+  pC = await measurePanel(ctl); pK = await measurePanel(cand); tC = await measureTouch(ctl); tK = await measureTouch(cand); o = await measureOff(cand);
+  v = await measureSpeed(cand); kC = await measureKeys(ctl); kK = await measureKeys(cand);
+  fC = await measureFix(ctl); fK = await measureFix(cand); ts = await measureTouchSpeed(cand);
+}
 
 const f1 = (n) => (typeof n === 'number' ? String(Math.round(n * 10) / 10) : String(n));
 // K1 (P8B-K1-HOVER-WAVE), checks 22 to 31. The page's requestAnimationFrame is replaced by a manual clock: the test steps every frame (kinStep) and dispatches the pointer events itself, so a control and a candidate run the
@@ -395,18 +401,32 @@ const kinRun = (page, o) => page.evaluate((o) => {
   const lay = () => { const a = el.getBoundingClientRect(), b = nx ? nx.getBoundingClientRect() : a; return [a.left, a.top, a.width, a.height, b.left, b.top, b.width, b.height, pan ? pan.scrollWidth : 0, pan ? pan.clientWidth : 0, pan ? pan.scrollHeight : 0, document.documentElement.scrollWidth, scrollX, pan ? pan.scrollLeft : 0]; };
   const fv = (l, rest) => { const m = /"wght"\s*([\d.]+)\s*,\s*"wdth"\s*([\d.]+)/.exec(l.style.fontVariationSettings || rest); return m ? [+m[1], +m[2]] : [+(el.dataset.w0 || 860), 68]; }; // no inline value and nothing parseable from CSS: the heading's rest (data-w0, width 68)
   const restFv = L.map((l) => getComputedStyle(l).fontVariationSettings), vals = [], distinct = new Set(), mo = new MutationObserver(() => {}); mo.observe(el, { attributes: true, attributeFilter: ['style'], subtree: true }); let muts = 0;
-  const lay0 = lay(), dt = 1000 / o.hz, N = Math.round(o.hz * o.secs), first = L.map(() => -1), digests = [];
+  const lay0 = lay(), layD = lay0.map(() => 0), dt = 1000 / o.hz, N = Math.round(o.hz * o.secs), first = L.map(() => -1), digests = [];
   let maxOff = 0, maxJump = 0, prev = L.map(() => 0), lastLive = -1, maxLay = 0;
+  // K2: the scroll speed is scripted (px/s, down positive): a wheel flick of D px starting at t0 (the closed form of Lenis's glide, 7.2 x D x exp(-7.2 t), set to exactly 0 once it is under 20 px/s, as the clock does) or a constant speed from t0 to t1.
+  const spd = o.spd ? (t) => { const S = o.spd; if (S.k === 'max') return t >= S.t0 && t < S.t1 ? S.v : 0; if (t < S.t0) return 0; const v = 7.2 * S.D * Math.exp(-7.2 * (t - S.t0)); return v < 20 ? 0 : v; } : null;
+  const sp = window.lenis && window.lenis.speed, W0 = L.map((l) => l.getBoundingClientRect().width), RX = /scaleY\(([\d.]+)\) skewX\(([-\d.]+)deg\)/, T0 = L.map(() => ''), Z = { maxScale: 1, maxDeg: 0, first: L.map(() => -1), peak: L.map(() => 0), pf: L.map(() => -1), last: -1, maxLean: 0, maxRight: 0, wrMax: 0, wrSum: 0, both: 0, bs: 1, bd: 0, haveSp: !!sp };
+  const tyAll = [], zc = [], mo2 = new MutationObserver(() => {}); mo2.observe(el, { attributes: true, attributeFilter: ['style'], subtree: true });
   for (let f = 0; f < N; f++) {
-    if (f === 0) enter(o.e0); else if (f === o.reAt) enter(o.e1); else { const i = f < o.reAt ? o.e0 : o.e1; move(R[i].x + (f % 7), R[i].y); }
+    if (!o.noptr) { if (f === 0) enter(o.e0); else if (f === o.reAt) enter(o.e1); else { const i = f < o.reAt ? o.e0 : o.e1; move(R[i].x + (f % 7), R[i].y); } }
+    if (spd && sp) { const v = spd(f / o.hz); if (o.spd.panel === 'both') { sp.panel = v; sp.page = v; } else if (o.spd.panel) sp.panel = v; else sp.page = v; window.dispatchEvent(new Event('scroll')); }
     window.__step(dt);
+    if (o.spd || o.keepTy) {
+      let n = 0, anyZ = false, anyT = false;
+      L.forEach((l, i) => { const t = l.style.transform; if (t !== T0[i]) n++; T0[i] = t; if (l.style.translate) anyT = true; if (t) { anyZ = true; const m = RX.exec(t); if (m) { const sc = +m[1], dg = Math.abs(+m[2]); if (sc > Z.maxScale) Z.maxScale = sc; if (dg > Z.maxDeg) Z.maxDeg = dg; if (sc - 1 > Z.peak[i]) { Z.peak[i] = sc - 1; Z.pf[i] = f; } if (Z.first[i] < 0 && sc > 1.002) Z.first[i] = f; } if (o.lean) { const r = l.getBoundingClientRect(); Z.maxLean = Math.max(Z.maxLean, r.width - W0[i]); Z.maxRight = Math.max(Z.maxRight, r.right); } } });
+      const bt = el.style.transform; if (bt) { anyZ = true; const m = RX.exec(bt); if (m) { Z.bs = Math.max(Z.bs, +m[1]); Z.bd = Math.max(Z.bd, Math.abs(+m[2])); } }
+      if (anyZ) Z.last = f; if (anyZ && anyT) Z.both++; Z.wrSum += n; if (n > Z.wrMax) Z.wrMax = n; zc.push(n);
+      if (o.keepTy) tyAll.push(ty().join(','));
+    }
     const t = ty(); let live = 0;
     t.forEach((v, i) => { const a = Math.abs(v); if (a > maxOff) maxOff = a; if (a > 0.05 && first[i] < 0) first[i] = f; const j = Math.abs(v - prev[i]); if (j > maxJump) maxJump = j; if (a > 0) live++; });
     if (live) lastLive = f; prev = t; digests.push(hash());
     muts += mo.takeRecords().length; vals.push(L.map((l, i) => fv(l, restFv[i]))); L.forEach((l) => distinct.add(l.style.fontVariationSettings));
-    if (o.layout) lay().forEach((v, i) => { const d = Math.abs(v - lay0[i]); if (d > maxLay) maxLay = d; });
+    if (o.layout) lay().forEach((v, i) => { const d = Math.abs(v - lay0[i]); if (d > maxLay) maxLay = d; if (d > layD[i]) layD[i] = d; });
   }
-  return { vals, distinct: distinct.size, muts, fs, hz: o.hz, N, digest: digests.reduce((a, b) => (Math.imul(a, 31) + b) >>> 0, 7), first, maxOff, maxJump, lastLive, maxLay, n: L.length, R: R.map((r) => Math.round(r.x)),
+  Z.restZ = all.filter((l) => l.style.transform).length + [...document.querySelectorAll('.px')].filter((h) => h.style.transform).length; Z.tyRaw = o.keepTy ? tyAll : null; Z.zc = zc; Z.moMuts = mo2.takeRecords().length; Z.layD = layD; Z.q = window.__q.length; Z.fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (sp) { sp.page = 0; sp.panel = 0; }
+  return { z: Z, vals, distinct: distinct.size, muts, fs, hz: o.hz, N, digest: digests.reduce((a, b) => (Math.imul(a, 31) + b) >>> 0, 7), first, maxOff, maxJump, lastLive, maxLay, n: L.length, R: R.map((r) => Math.round(r.x)),
     live: all.filter((l) => l.style.translate).length, // letters still carrying a wave style
     sr: [...document.querySelectorAll('.px')].map((h) => { const sr = h.querySelector('.sr'); return (sr ? sr.textContent : '?') + '/' + h.querySelectorAll('[aria-hidden]').length; }).join(';'),
     html: [...document.querySelectorAll('.px')].map((h) => h.outerHTML.replace(/ style="[^"]*"/g, '')).join('\n') };
@@ -415,7 +435,7 @@ const kinRun = (page, o) => page.evaluate((o) => {
 async function kinRest(page, sel) {
   const live = await page.evaluate((sel) => {
     window.dispatchEvent(new PointerEvent('pointermove', { clientX: 4, clientY: 4, pointerType: 'mouse' })); for (let i = 0; i < 400; i++) window.__step(1000 / 60);
-    window.requestAnimationFrame = window.__nraf; const all = [...document.querySelectorAll('.px .l')]; return { live: all.filter((l) => l.style.translate).length, fv: all.filter((l) => l.style.fontVariationSettings).length };
+    window.requestAnimationFrame = window.__nraf; const all = [...document.querySelectorAll('.px .l')]; return { live: all.filter((l) => l.style.translate).length, fv: all.filter((l) => l.style.fontVariationSettings).length, tr: all.filter((l) => l.style.transform).length + [...document.querySelectorAll('.px')].filter((h) => h.style.transform).length };
   }, sel);
   await wait(300);
   const c = await page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: Math.max(0, r.left - 20), y: Math.max(0, r.top - 30), width: Math.min(innerWidth - Math.max(0, r.left - 20), r.width + 40), height: Math.min(innerHeight - Math.max(0, r.top - 30), r.height + 60) }; }, sel);
@@ -440,14 +460,15 @@ const kinSynth = (page, type) => page.evaluate((type) => new Promise((done) => {
 }), type);
 const longestSlug = (page) => page.evaluate(() => [...window.__WORKS__].sort((a, b) => b.title.length - a.title.length)[0]);
 // One heading scene: open, bring the heading on screen, install the clock, run the wave, put the heading back to rest and photograph it.
-async function kinScene(base, { profile = 'desktop', sel, url = '', panel, hz = 60, secs = 4, layout, pe, still } = {}) { // still: no hover at all, only the photo of the heading as loaded
-  const { ctx, page } = await open(base + url, profile, { pe }); let slug = null;
+async function kinScene(base, { profile = 'desktop', sel, url = '', panel, hz = 60, secs = 4, layout, pe, still, spd, noptr, lean, keepTy, perf, reduced } = {}) { // still: no hover at all, only the photo of the heading as loaded
+  const { ctx, page, cdp } = await open(base + url, profile, { pe, reduced, fake: reduced }); let slug = null;
   if (panel) { slug = await longestSlug(page); await openPanel(page, slug.slug); await wait(2500); } else { await page.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'center' }), sel); await wait(5000); }
   await kinClock(page);
-  const n = await page.evaluate((s) => document.querySelectorAll(s + ' .l').length, sel), pull = sel.includes('pull');
-  const r = still ? await page.evaluate(({ hz, secs }) => { for (let f = 0; f < Math.round(hz * secs); f++) window.__step(1000 / hz); return { first: [], vals: [], maxOff: 0, fs: 0 }; }, { hz, secs }) : await kinRun(page, { sel, hz, secs, layout, reAt: Math.round(hz * 0.5), e0: pull ? Math.floor(n / 2) : 0, e1: pull ? Math.floor(n / 2) + 3 : n - 1 });
+  const n = await page.evaluate((s) => document.querySelectorAll(s + ' .l').length, sel), pull = sel.includes('pull'); let m0 = null; if (perf) { await cdp.send('Performance.enable'); m0 = await cdp.send('Performance.getMetrics'); }
+  const r = still ? await page.evaluate(({ hz, secs }) => { for (let f = 0; f < Math.round(hz * secs); f++) window.__step(1000 / hz); return { first: [], vals: [], maxOff: 0, fs: 0 }; }, { hz, secs }) : await kinRun(page, { sel, hz, secs, layout, spd, noptr, lean, keepTy, reAt: Math.round(hz * 0.5), e0: pull ? Math.floor(n / 2) : 0, e1: pull ? Math.floor(n / 2) + 3 : n - 1 });
+  if (perf) { const m1 = await cdp.send('Performance.getMetrics'), g = (m, k) => m.metrics.find((x) => x.name === k).value; r.perf = { layout: g(m1, 'LayoutCount') - g(m0, 'LayoutCount'), style: g(m1, 'RecalcStyleCount') - g(m0, 'RecalcStyleCount'), frames: Math.round(hz * secs) }; }
   await wait(200); r.cls = await page.evaluate(() => window.__cls); if (slug) r.title = slug.title;
-  const rest = await kinRest(page, sel); r.restLive = rest.live.live; r.restFv = rest.live.fv; r.png = rest.png; await ctx.close(); return r;
+  const rest = await kinRest(page, sel); r.restLive = rest.live.live; r.restFv = rest.live.fv; r.restTr = rest.live.tr; r.png = rest.png; await ctx.close(); return r;
 }
 // Real mouse, real clock: how many letters carry a wave style while the mouse enters a heading and stays there for 1.8 s (max over 100 ms samples), and after 3 more seconds.
 async function kinHover(page, sel) {
@@ -526,10 +547,104 @@ async function kinRipple(sel) { // largest error (px) of a 60 Hz and a 144 Hz ru
   const err = async (dist, hz) => { let mx = 0; for (const [t, a] of await kinSeries(dist, sel, hz)) { const r = interp(ref, t); a.forEach((v, i) => { mx = Math.max(mx, Math.abs(v - r[i])); }); } return mx; };
   return { peak, k60: await err(k1dir, 60), c60: await err(cand, 60), k144: await err(k1dir, 144), c144: await err(cand, 144) };
 }
-const kin1 = k1dir ? await measureK1(k1dir) : null; const rip = k1dir ? { wt: await kinRipple('#wt'), pull: await kinRipple('.px.st.pull') } : null;
-const kinC = await measureKinetic(ctl, true); const kinK = await measureKinetic(cand); // (after the K1 helpers above: they are consts)
+// K2 (P8B-K2-SCROLL-STRETCH), checks 36 and up. Every scene runs on the manual frame clock; the scroll speed is scripted (kinRun `spd`: a 400 px wheel flick or a constant 6,000 px/s, written to window.lenis.speed each frame with a scroll event).
+// Both builds get the same scenes: the control (the K1 commit) ignores the speed, so the morph and the wave can be compared frame by frame.
+async function k2Cycles(base) { // 20 panel open/close cycles, each closed in the middle of a scripted scroll (real clock)
+  const s = await open(base, 'desktop', { pe: true }); const r = { base: await s.page.evaluate(() => window.__pe) }; const slugs = ['realistic-ice', 'date-cookies-animation'];
+  for (let i = 0; i < 20; i++) {
+    await openPanel(s.page, slugs[i % 2]); await wait(350); if (i === 0) r.open = await s.page.evaluate(() => window.__pe);
+    await s.page.evaluate(() => { const sp = window.lenis && window.lenis.speed; if (sp) { window.__fk = setInterval(() => { sp.panel = 2500; window.dispatchEvent(new Event('scroll')); }, 16); } });
+    await wait(300); await closePanel(s.page);
+    await s.page.evaluate(() => { clearInterval(window.__fk); const sp = window.lenis && window.lenis.speed; if (sp) { sp.panel = 0; sp.page = 0; } }); await wait(150);
+  }
+  await wait(1500); r.after = await s.page.evaluate(() => window.__pe); r.styled = await s.page.evaluate(() => [...document.querySelectorAll('.px .l')].filter((l) => l.style.transform).length + [...document.querySelectorAll('.px')].filter((h) => h.style.transform).length);
+  r.heads = await s.page.evaluate(() => document.querySelectorAll('.px').length); await s.ctx.close(); return r;
+}
+async function k2Idle(base) { // after a scripted scroll on a panel: idle rAF/s, ticker frames and style writes once everything is at rest (real clock)
+  const s = await open(base + '#work/realistic-ice', 'desktop');
+  await s.page.evaluate(() => { const sp = window.lenis && window.lenis.speed; if (sp) { window.__fk = setInterval(() => { sp.panel = 3000; window.dispatchEvent(new Event('scroll')); }, 16); setTimeout(() => { clearInterval(window.__fk); sp.panel = 0; }, 900); } });
+  await wait(4000);
+  await s.page.evaluate(() => { window.__sm = 0; new MutationObserver((l) => { window.__sm += l.length; }).observe(document.getElementById('panel'), { attributes: true, attributeFilter: ['style'], subtree: true }); });
+  const r = { mut: await s.page.evaluate(() => new Promise((d) => setTimeout(() => d(window.__sm), 2500))) }; r.idle = await idle(s.page); await s.ctx.close(); return r;
+}
+async function measureK2(dist) {
+  const srv = serve(dist); const base = `http://localhost:${srv.address().port}/`; const r = {};
+  const F = { k: 'flick', D: 400, t0: 0.3 }, FP = { ...F, panel: true }, MAX = { k: 'max', v: 6000, t0: 0.3, t1: 1.8 };
+  r.wt = await kinScene(base, { sel: '#wt', spd: F, keepTy: true });                                  // 36 morph, 37 rest, 42 wave + stretch together: hover (entry + re-entry) while a flick scrolls
+  r.wtNo = await kinScene(base, { sel: '#wt', keepTy: true });                                         // 42: the same hover, no scrolling
+  r.pull = await kinScene(base, { sel: '.px.st.pull', hz: 30, spd: F });                               // 36, 37: the About pull-quote
+  r.pt = await kinScene(base, { sel: '#pt', panel: true, spd: FP });                                   // 36, 37, 41: the panel title answers the PANEL's speed
+  r.s60 = await kinScene(base, { sel: '#wt', noptr: true, lean: true, spd: F });                       // 38: the stretch alone, 60 Hz
+  r.s30 = await kinScene(base, { sel: '#wt', noptr: true, spd: F, hz: 30 });                           // 38: 30 Hz
+  r.wtPanel = await kinScene(base, { sel: '#wt', noptr: true, spd: FP });                              // 41: a heading of the page does not answer the panel's speed
+  r.lay = {}; for (const prof of ['desktop', 'desktop1024', 'desktop800', 'desktop1920']) r.lay[prof] = await kinScene(base, { profile: prof, sel: '#pt', panel: true, layout: true, noptr: true, lean: true, spd: MAX, secs: 3 }); // 39: longest title at the maximum speed (page speed: a panel title answers the page too)
+  r.layPull = {}; for (const prof of ['desktop', 'desktop800']) r.layPull[prof] = await kinScene(base, { profile: prof, sel: '.px.st.pull', layout: true, noptr: true, spd: MAX, secs: 3, hz: 30 });
+  r.perf = await kinScene(base, { sel: '#wt', spd: F, perf: true, hz: 60, secs: 3 });                    // 48 layouts and style recalcs while the morph, the wave and the stretch run
+  r.red = await kinScene(base, { sel: '#wt', noptr: true, spd: F, reduced: true, secs: 3 });           // 45 reduced motion: a stand-in speed object, nothing may move
+  r.full = await kinScene(base, { sel: '#wt', noptr: true, spd: F, reduced: true, url: '?motion=full', secs: 3 }); // 45 ?motion=full overrides it
+  r.off = await kinScene(base, { sel: '#wt', noptr: true, spd: F, url: '?kinetic=off', secs: 3 });     // 46 the switch
+  r.phoneT = await kinScene(base, { profile: 'phone', sel: '#wt', noptr: true, spd: F, url: '?lenis=touch', secs: 3 }); // 44 phone with Lenis (the speed exists there): unchanged
+  r.phone = await kinScene(base, { profile: 'phone', sel: '#wt', noptr: true, spd: F, secs: 3 });
+  r.eb = await kinScene(base, { sel: '#wt', url: '?engine=b', noptr: true, spd: F, secs: 3 });         // 49 engine B is untouched
+  r.cyc = await k2Cycles(base);                                                                         // 43
+  r.idle = await k2Idle(base);                                                                          // 47
+  srv.close(); return r;
+}
+async function rowsK2(C, K) {
+  const dv = (a, b) => { let w = 0, d = 0, mv = 0, nf = 0; a.vals.forEach((fr, f) => { let bad = false; fr.forEach((v, i) => { const x = Math.abs(v[0] - b.vals[f][i][0]), y = Math.abs(v[1] - b.vals[f][i][1]); w = Math.max(w, x); d = Math.max(d, y); mv = Math.max(mv, Math.abs(v[0] - a.vals[0][i][0])); if (x > 1e-9 || y > 1e-9) bad = true; }); if (bad) nf++; }); return { w, d, mv, nf }; };
+  const f2 = (n) => String(Math.round(n * 100) / 100);
+  for (const [label, k] of [['#wt, 60 Hz, entry + re-entry while a flick scrolls', 'wt'], ['About pull-quote, 30 Hz', 'pull'], ['panel title #pt (longest project title), 60 Hz, panel speed', 'pt']]) {
+    const d = dv(K[k], C[k]);
+    row(`36 ${label}: every letter's wght / wdth in every frame against the control (largest difference; frames that differ at all; the stretch moved letters: transform written in ${K[k].z.last >= 0 ? 'yes' : 'NO'}; the morph moved wght by > 50)`, `${C[k].z.last >= 0 ? 'stretch!' : 'no stretch'}`, `${f2(d.w)}/${f2(d.d)}, ${d.nf} frames`, d.nf === 0 && d.mv > 50 && K[k].z.last >= 0 && C[k].z.last === -1);
+  }
+  for (const [label, k] of [['#wt', 'wt'], ['About pull-quote', 'pull'], ['panel title #pt', 'pt']]) {
+    const dif = await pngDiff(K[k].png, C[k].png);
+    row(`37 ${label} back at rest after hover + scroll: letters or headings with an inline transform (must be 0), letters with a wave style / an inline font-variation value (0), and pixels that differ from the control after the same hover and scroll (px / largest channel level: must be <= 2 levels)`, `${C[k].restTr}/${C[k].restLive}/${C[k].restFv}`, `${K[k].restTr}/${K[k].restLive}/${K[k].restFv} ${dif.n}px/${dif.m}`, K[k].restTr === 0 && K[k].restLive === 0 && K[k].restFv === 0 && dif.m <= 2 && dif.n >= 0);
+  }
+  const S = K.s60.z, S3 = K.s30.z, hl = K.s60.fs * 0.86, bound = (Math.atan(8 / hl) * 180) / Math.PI, ord = S.pf.every((f, i, a) => i === 0 || f >= a[i - 1] - 1);
+  row(`38 #wt flick, stretch alone: peak vertical scale (limit 1.06 = 6 %, and above 1.03) / peak skew in degrees (limit ${f2(bound)}: SKEW_MAX_PX 8 on a ${f2(hl)} px letter, and above 2) / widest sideways growth of any letter box in px (limit 8)`, '-', `${f2(S.maxScale)}/${f2(S.maxDeg)}/${f2(S.maxLean)}`, S.maxScale <= 1.0601 && S.maxScale > 1.045 && S.maxDeg <= bound + 0.01 && S.maxDeg > 2 && S.maxLean <= 8.2);
+  row('38 #wt flick: the letters peak in order (each letter at the same frame or later than the one before, 1 frame of slack) and the last letter peaks later than the first (frames, 60 Hz)', '-', `${S.pf[0]}..${S.pf[S.pf.length - 1]}`, ord && S.pf[S.pf.length - 1] > S.pf[0]);
+  const t0 = 0.3 + Math.log((7.2 * 400) / 20) / 7.2; // when the scripted speed reaches exactly 0
+  row(`38 #wt: seconds from the speed reaching 0 (${f2(t0)} s) until the last letter is back at rest (must be < 1.5 s), letters or headings still carrying a transform at the end (0), rAF callbacks still queued at the end = the heading loop sleeps (0), style writes in the last 60 frames (0)`, '-', `${f2((S.last + 1) / 60 - t0)} s/${S.restZ}/${S.q}/${S.zc.slice(-60).reduce((a, b) => a + b, 0)}`, (S.last + 1) / 60 - t0 < 1.5 && S.last > 0 && S.restZ === 0 && S.q === 0 && S.zc.slice(-60).reduce((a, b) => a + b, 0) === 0);
+  row('38 frame rate: peak scale at 30 Hz against 60 Hz (peak rise, within 10 %), same settle time within 0.15 s', '-', `${f2(S3.maxScale - 1)}/${f2(S.maxScale - 1)} ${f2((S3.last + 1) / 30 - (S.last + 1) / 60)} s`, Math.abs(S3.maxScale - S.maxScale) <= 0.1 * (S.maxScale - 1) && Math.abs((S3.last + 1) / 30 - (S.last + 1) / 60) <= 0.15);
+  row('38 About pull-quote under a flick: it moves as one block (the heading carries the transform, no letter does: letters written = 0) up to scale 1.06 and the angle bound (peak scale / peak skew deg)', '-', `${f2(K.pull.z.bs)}/${f2(K.pull.z.bd)}/${K.pull.z.wrSum}`, K.pull.z.bs > 1.03 && K.pull.z.bs <= 1.0601 && K.pull.z.wrSum === 0 && K.pull.z.bd > 0);
+  row('41 panel title: stretches under the PANEL speed alone (peak scale > 1.03), and a heading of the page behind does not (peak scale 1)', '-', `${f2(K.pt.z.maxScale)}/${f2(K.wtPanel.z.maxScale)}`, K.pt.z.maxScale > 1.03 && K.wtPanel.z.maxScale === 1 && K.wtPanel.z.last === -1);
+  for (const prof of ['desktop', 'desktop1024', 'desktop800', 'desktop1920']) {
+    const a = K.lay[prof], b = C.lay[prof], vw = { desktop: 1440, desktop1024: 1024, desktop800: 800, desktop1920: 1920 }[prof];
+    row(`39 longest title ("${a.title}") at ${prof}, constant 6,000 px/s (the maximum) for 1.5 s: largest change of the heading box, the next element, panel and document scroll sizes and scroll position (px; must be 0) / widest letter box growth (px, <= 8) / rightmost letter edge against the viewport width ${vw} (px)`, b.maxLay, `${f1(a.maxLay)}/${f2(a.z.maxLean)}/${f2(a.z.maxRight)}`, a.maxLay === 0 && b.maxLay === 0 && a.z.maxScale > 1.05 && a.z.maxLean <= 8.2 && a.z.maxRight <= vw);
+  }
+  for (const prof of ['desktop', 'desktop800']) { const a = K.layPull[prof]; row(`39 About pull-quote at ${prof}, constant 6,000 px/s: change of the document scroll width and of scrollX (px; must be 0) and the panel scroll sizes (0)`, '-', `${f1(a.z.layD[11])}/${f1(a.z.layD[12])}/${f1(Math.max(a.z.layD[8], a.z.layD[9], a.z.layD[10]))}`, a.z.layD[11] === 0 && a.z.layD[12] === 0 && Math.max(a.z.layD[8], a.z.layD[9], a.z.layD[10]) === 0 && a.z.bs > 1.05); }
+  const tyEq = K.wt.z.tyRaw.length === K.wtNo.z.tyRaw.length && K.wt.z.tyRaw.every((v, i) => v === K.wtNo.z.tyRaw[i]);
+  row('42 hover wave + stretch together (#wt): every letter\'s `translate` in every frame equals the same hover without scrolling (the stretch never touches it); frames with a letter carrying both (> 0); both gone at rest (0)', '-', `${tyEq}/${K.wt.z.both}/${K.wt.restTr + K.wt.restLive}`, tyEq && K.wt.z.both > 0 && K.wt.restTr === 0 && K.wt.restLive === 0);
+  row(`43 20 panel open/close cycles, each closed mid-scroll: pointerenter listeners at load / panel open / after (K1: 5, 6, 5), headings in the page (same at the end), letters or headings with an inline transform (0)`, `${C.cyc.base}/${C.cyc.open}/${C.cyc.after}`, `${K.cyc.base}/${K.cyc.open}/${K.cyc.after} ${K.cyc.heads}h ${K.cyc.styled}`, K.cyc.open === K.cyc.base + 1 && K.cyc.after === K.cyc.base && K.cyc.styled === 0 && K.cyc.heads === C.cyc.heads);
+  row('44 phone (390 x 844) with ?lenis=touch (the speed object exists, no fine pointer): letters or headings that ever got a transform under a scripted flick (must be 0; fine pointer = false)', `${C.phoneT.z.last}`, `${K.phoneT.z.last}/${K.phoneT.z.fine}/${K.phoneT.z.haveSp}`, K.phoneT.z.last === -1 && K.phoneT.z.fine === false && K.phoneT.z.haveSp === true);
+  row('44 phone, default (no Lenis, so no speed object): none (0); phone with ?lenis=touch: none (0)', `${C.phone.z.last}`, `${K.phone.z.last}/${K.phone.z.haveSp}`, K.phone.z.last === -1 && K.phone.z.haveSp === false);
+  row('45 reduced motion (OS setting emulated, a stand-in speed object): no transform ever written (must be 0 frames) / with ?motion=full: the stretch runs (> 0) and is gone at rest', '-', `${K.red.z.last}/${K.full.z.last}/${K.full.restTr}`, K.red.z.last === -1 && K.red.z.haveSp && K.full.z.last > 0 && K.full.restTr === 0);
+  row('46 ?kinetic=off: no transform ever written (must be 0 frames)', '-', K.off.z.last, K.off.z.last === -1 && K.off.z.haveSp);
+  row('49 ?engine=b: the stretch writes no scale or skew under a scripted flick (engine B keeps its own translate3d transforms), and the hash of every letter\'s font-variation-settings + transform over all frames equals the control (engine B is untouched)', C.eb.digest, K.eb.digest, K.eb.z.maxScale === 1 && K.eb.z.maxDeg === 0 && K.eb.z.haveSp && K.eb.digest === C.eb.digest);
+  const idleOk2 = (c, k) => k.raf <= c.raf * 1.05 + 2;
+  row('47 idle rAF/s, panel, after a scripted scroll (everything at rest)', C.idle.idle.raf, K.idle.idle.raf, idleOk2(C.idle.idle, K.idle.idle));
+  row('47 GSAP ticker frames/s, panel, after the scroll', C.idle.idle.ticker, K.idle.idle.ticker, K.idle.idle.ticker <= C.idle.idle.ticker + 2);
+  row('47 style attribute writes inside #panel in the 2.5 s once everything is at rest (must not exceed the control)', C.idle.mut, K.idle.mut, K.idle.mut <= C.idle.mut);
+  const pf = (x) => x.perf.layout / x.perf.frames, ps = (x) => x.perf.style / x.perf.frames;
+  row('48 frame cost during hover (morph + wave) with the flick on #wt, 60 Hz, 3 s: layouts per frame (the stretch must add none: <= the control + 0.05; the absolute number is shown, not limited: the control already has it) / style recalcs per frame (<= control + 0.05)', `${f2(pf(C.perf))}/${f2(ps(C.perf))}`, `${f2(pf(K.perf))}/${f2(ps(K.perf))}`, pf(K.perf) <= pf(C.perf) + 0.05 && ps(K.perf) <= ps(C.perf) + 0.05);
+  row('48 style writes by the stretch: most letters written in one frame / mean letters written per frame (info: #wt has 5 letters; limit: no more than the letters of the heading)', '-', `${K.wt.z.wrMax}/${f2(K.wt.z.wrSum / K.wt.N)}`, K.wt.z.wrMax <= 5, false);
+}
+
+const kin1 = k1dir && !K2ONLY ? await measureK1(k1dir) : null; const rip = k1dir && !K2ONLY ? { wt: await kinRipple('#wt'), pull: await kinRipple('.px.st.pull') } : null;
+const kinC = K2ONLY ? null : await measureKinetic(ctl, true); const kinK = K2ONLY ? null : await measureKinetic(cand); // (after the K1 helpers above: they are consts)
 const rows = []; // [check, control, candidate, ok, info]: an info row is printed but never fails
 const row = (name, c, k, ok, info = false) => rows.push([name, f1(c), f1(k), ok, info]);
+async function report() {
+  await browser.close();
+  const w = Math.max(...rows.map((x) => x[0].length));
+  console.log(`${'check'.padEnd(w)}  ${'control'.padStart(8)}  ${'candidate'.padStart(9)}  verdict`);
+  for (const [name, c, k, ok, info] of rows) console.log(`${name.padEnd(w)}  ${c.padStart(8)}  ${k.padStart(9)}  ${info ? (ok ? 'info' : 'info (over limit)') : ok ? 'PASS' : 'FAIL'}`);
+  const failed = rows.filter((x) => !x[3] && !x[4]).length;
+  console.log(failed ? `FAIL: ${failed} of ${rows.length} checks` : `PASS: ${rows.length} checks`);
+  process.exit(failed ? 1 : 0);
+}
+if (K2ONLY) { const a = await measureK2(ctl); const b = await measureK2(cand); await rowsK2(a, b); await report(); }
 for (const [cell, key] of [['desktop home', 'DH'], ['desktop panel', 'DP'], ['phone home', 'PH'], ['phone panel', 'PP']]) {
   const info = key === 'DH'; // shortcut: desktop home is render-bound (about 11 frames/s in software GL) and swings 38 to 50 rAF/s between identical builds, so it is shown, not judged
   row(`1 idle rAF/s, ${cell}`, control['idle' + key].raf, candidate['idle' + key].raf, candidate['idle' + key].raf <= control['idle' + key].raf * 1.05 + 2, info);
@@ -708,10 +823,5 @@ if (!kin1) { for (const n of ['32 wave start', '33 ripple accuracy', '34 font-va
   for (const [label, k] of [['#wt', 'wt'], ['About pull-quote', 'pull'], ['panel title #pt', 'pt']]) row(`35 ${label}: style attribute writes in the heading during the run (must not exceed K1)`, ks[k].muts, cs[k].muts, cs[k].muts <= ks[k].muts);
 }
 
-await browser.close(); // after the K1 checks, which use the browser too
-const w = Math.max(...rows.map((x) => x[0].length));
-console.log(`${'check'.padEnd(w)}  ${'control'.padStart(8)}  ${'candidate'.padStart(9)}  verdict`);
-for (const [name, c, k, ok, info] of rows) console.log(`${name.padEnd(w)}  ${c.padStart(8)}  ${k.padStart(9)}  ${info ? (ok ? 'info' : 'info (over limit)') : ok ? 'PASS' : 'FAIL'}`);
-const failed = rows.filter((x) => !x[3] && !x[4]).length;
-console.log(failed ? `FAIL: ${failed} of ${rows.length} checks` : `PASS: ${rows.length} checks`);
-process.exit(failed ? 1 : 0);
+{ const a = await measureK2(ctl); const b = await measureK2(cand); await rowsK2(a, b); } // K2 (checks 36 and up), after the K1 rows
+await report(); // after the K1 checks, which use the browser too

@@ -211,6 +211,7 @@ button {
 }
 .px .l {
   display: inline-block;
+  transform-origin: 50% 88%; /* the baseline of the 0.86 line box: the scroll stretch (K2) grows letters upward from it */
   font-variation-settings:
     'wght' var(--w0, 860),
     'wdth' var(--d0, 68);
@@ -656,6 +657,7 @@ section.s {
 }
 .pull {
   grid-column: 1 / -1;
+  transform-origin: 50% 100%; /* the scroll stretch (K2) moves the whole quote as one block, anchored at its bottom line */
   text-transform: none;
   font-size: clamp(30px, 5.2vw, 68px);
   line-height: 1.04;

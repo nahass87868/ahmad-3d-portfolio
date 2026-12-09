@@ -284,6 +284,44 @@
     const tp = Math.atan2(wd, g) / wd;
     return { w0, g, wd, kick: wd / (Math.exp(-g * tp) * Math.sin(wd * tp)) };
   })();
+
+  /*
+   * Heading scroll stretch (P8B-K2-SCROLL-STRETCH). Desktop with Lenis only (it reads window.lenis.speed, L5): while the page (or the project panel)
+   * scrolls, a heading stretches upward from its baseline and leans, letter by letter with a small lag, and settles back when the scrolling stops.
+   * Letters carry it in the inline `transform` (scaleY then skewX, origin at the baseline, `.px .l` in style.css); the About pull-quote carries it as one
+   * block. Starting values, judged by the owner on screen. ?kinetic=off switches it off together with the hover wave.
+   *   SPEED_REF        scroll speed (px/s) at which the effect is full; a 400 px wheel flick peaks near 2,900 (stretch about 90 % of full), one notch near 720 (about 20 %)
+   *   DEAD             below this speed (px/s) a heading is at rest
+   *   SY               vertical stretch at full speed (0.06 = 6 %)
+   *   SKEW_DEG         lean at full speed, degrees; the sign is the direction when scrolling down (flip it to lean the other way)
+   *   SKEW_MAX_PX      the top edge of a letter never moves sideways more than this many px: the angle shrinks on big type (bounds the push toward the page edge)
+   *   PULL_SKEW_MAX_PX the same for the whole pull-quote block (its top line moves this far at most)
+   *   LAG              the last letter of a heading answers this much slower than the first (0 = all letters together); the pull-quote has none
+   *   PERIOD_S, DAMP   the spring (same kind as the hover wave): swing time in seconds and damping ratio; with these the stretch is gone about a third of a second after the speed reaches 0 (sandbox, scripted flick; judge the feel on screen)
+   *   STEPS            levels per side the value is rounded to before it is written (a cached string per level, no string built per frame)
+   *   REST_V           below this speed (levels/s) a letter that reached its rest is put back and its style removed
+   *   DT_MAX_S         longest time step (s)
+   */
+  const STRETCH = {
+    SPEED_REF: 2000,
+    DEAD: 60,
+    SY: 0.06,
+    SKEW_DEG: -4,
+    SKEW_MAX_PX: 8,
+    PULL_SKEW_MAX_PX: 10,
+    LAG: 0.8,
+    PERIOD_S: 0.3,
+    DAMP: 0.6,
+    STEPS: 48,
+    REST_V: 0.05,
+    DT_MAX_S: 0.1,
+  };
+  const ZN = STRETCH.STEPS; // level index of rest (levels run 0 to 2 x ZN)
+  const SPRING2 = (function () {
+    const w0 = (2 * Math.PI) / STRETCH.PERIOD_S;
+    const z = Math.min(0.95, Math.max(0.05, STRETCH.DAMP));
+    return { w0, g: z * w0, wd: w0 * Math.sqrt(1 - z * z) };
+  })();
   const INTRO = { COUNT_MS: 2600, COUNT_MS_REDUCED: 300, SETTLE_MS: 380, FAILSAFE_MS: 9000, CLEANUP_MS: 1900 };
 
   /* ════════════════════════════════════════════════════════════════════════════
@@ -346,6 +384,8 @@
   })();
   /** The hover wave needs a mouse, no reduced motion, the switch on and the individual `translate` property (engine B keeps `transform`). */
   const WAVE_ON = KINETIC_ON && FINE && !REDUCED && typeof CSS !== 'undefined' && !!CSS.supports && CSS.supports('translate', '0 0');
+  /** The scroll stretch (K2): a mouse, no reduced motion, the switch on. It also needs window.lenis.speed at run time (where Lenis does not run there is no signal and nothing moves). */
+  const STRETCH_ON = KINETIC_ON && FINE && !REDUCED;
 
   /* ── pre-paint boot: theme + flags, so there is no flash of the wrong colours ── */
   (function boot() {
@@ -942,12 +982,23 @@
           kw: 0,
           ox: 0,
           oy: 0,
+          zy: 0, // scroll stretch: drive-following value (-1 to 1), its speed, level index last written (ZN = rest), the letter-centre shift that level causes (px; the morph subtracts it), time scale (lag)
+          zv: 0,
+          zi: ZN,
+          sx: 0,
+          sy: 0,
+          zr: 1,
         });
       }
       el.appendChild(wordEl);
       if (wi < words.length - 1) el.appendChild(document.createTextNode(' '));
     });
 
+    letters.forEach((l, i) => {
+      l.zr = 1 / (1 + (STRETCH.LAG * i) / Math.max(1, letters.length - 1)); // later letters answer slower: the phase lag that bends a word
+    });
+
+    const pull = el.classList.contains('pull');
     const heading = {
       el,
       letters,
@@ -972,6 +1023,17 @@
       qf: 0, // engine A step table: the font size it was made for, the number of steps and the strings (made on first use)
       qn: 1,
       lut: [],
+      k2: STRETCH_ON && el.id !== 'heroName' && !(ENGINE_B && FINE && !REDUCED && el.tagName === 'H2'), // scroll stretch applies (engine B headings and the hero name are left alone)
+      blk: pull, // the pull-quote moves as one block (state in `b`), every other heading letter by letter
+      b: { zy: 0, zv: 0, zi: ZN },
+      ub: { left: 0, right: 0, top: 0, bottom: 0 }, // the block's untransformed box while it is stretched (preallocated)
+      inPanel: !!el.closest('#panel'), // answers the panel's own scrolling as well as the page's
+      kc: 0, // px from the letter's transform origin up (negative) or down to its centre: the shift of the letter centre is kc x (scale - 1) in y and kc x tan(skew) in x
+      zk: '', // what the tables below were made for
+      zlut: [], // transform string per level
+      zT: [], // tan(skew) per level
+      zS: [], // vertical scale per level
+      zbusy: false, // some letter (or the block) is not at rest
     };
     headings.push(heading);
     return heading;
@@ -1015,11 +1077,36 @@
     { threshold: 0.25 },
   );
 
+  // Scroll stretch tables (K2), made when the heading's letter (or block) size changes: one transform string, tan(skew) and scale per level, and kc.
+  // The skew angle is bounded so that the top edge of a letter (or of the pull-quote block) moves sideways at most SKEW_MAX_PX (PULL_SKEW_MAX_PX).
+  function measureStretch(h) {
+    const cs = getComputedStyle(h.blk ? h.el : h.letters[0].el); // computed height and origin are the untransformed box, whatever is written now
+    const hl = parseFloat(cs.height);
+    const oy = parseFloat(cs.transformOrigin.split(' ')[1]);
+    if (!(hl > 0) || !isFinite(oy)) return;
+    const key = hl + '|' + oy;
+    if (key === h.zk) return;
+    h.zk = key;
+    h.kc = h.blk ? 0 : hl / 2 - oy;
+    const sgn = STRETCH.SKEW_DEG < 0 ? -1 : 1;
+    const amax = Math.atan(Math.min(Math.tan((Math.abs(STRETCH.SKEW_DEG) * Math.PI) / 180), (h.blk ? STRETCH.PULL_SKEW_MAX_PX : STRETCH.SKEW_MAX_PX) / hl));
+    h.zlut.length = h.zT.length = h.zS.length = 0;
+    for (let k = 0; k <= 2 * ZN; k++) {
+      const x = (k - ZN) / ZN;
+      const a = sgn * amax * x;
+      const sy = 1 + STRETCH.SY * Math.abs(x);
+      h.zS.push(sy);
+      h.zT.push(Math.tan(a));
+      h.zlut.push(k === ZN ? '' : 'scaleY(' + sy.toFixed(4) + ') skewX(' + ((a * 180) / Math.PI).toFixed(3) + 'deg)');
+    }
+  }
+
   function measureHeadings() {
     if (!FINE) return;
     headings.forEach((h) => {
       h.fontSize = parseFloat(getComputedStyle(h.el).fontSize);
       h.pageRect = pageRectOf(h.el);
+      if (h.k2) measureStretch(h);
       if (h.engineB && h.table) {
         h.lines.forEach((line) => {
           line.rect = pageRectOf(line.word);
@@ -1248,13 +1335,14 @@
       h.et = 0;
       if (!anyWave()) kLast = t0;
       const ls = h.letters;
+      const ub = h.blk && h.b.zi !== ZN ? unBlock(h, h.el.getBoundingClientRect()) : null;
       let best = 0;
       let bd = Infinity;
       for (let j = 0; j < ls.length; j++) {
         const l = ls[j];
-        const r = l.el.getBoundingClientRect();
-        l.ox = r.left + r.width / 2;
-        l.oy = r.top + r.height / 2 - l.kw; // the rect includes the offset written last frame
+        restCenter(h, l, l.el.getBoundingClientRect(), ub); // the rect includes the offset written last frame and the scroll stretch
+        l.ox = cX;
+        l.oy = cY;
         const d = Math.hypot(l.ox - h.ex, l.oy - h.ey);
         if (d < bd) {
           bd = d;
@@ -1340,6 +1428,109 @@
     return writes;
   }
 
+  /*
+   * Scroll stretch (K2), run by the heading loop (no loop of its own). The drive is the L5 scroll speed (window.lenis.speed, px/s: the page, and for a heading inside
+   * the project panel also the panel's own), turned into -1..1. Every letter (or, for the pull-quote, the one block) follows it with the same exact damped spring as the
+   * hover wave (zSpring: exact step over dt, frame-rate independent, nothing allocated); letter j answers with a time scale zr, so later letters lag. The value is rounded
+   * to a level and written to the inline `transform` only when the level changes; at rest the style is removed. Reads nothing from layout.
+   */
+  let zLast = 0;
+  let zOn = false;
+  // The pull-quote's box before its block transform (origin: bottom edge; scale s and skew t from its level): the transformed box keeps its bottom, has height s x H and is
+  // |t| x H wider, with its centre moved t x H / 2 sideways. Preallocated, so the morph's `near` test sees the same box as without the stretch.
+  function unBlock(h, r) {
+    const t = h.zT[h.b.zi];
+    const H = r.height / h.zS[h.b.zi];
+    const W = r.width - Math.abs(t) * H;
+    const cx = r.left + r.width / 2 + (t * H) / 2;
+    const u = h.ub;
+    u.left = cx - W / 2;
+    u.right = cx + W / 2;
+    u.bottom = r.bottom;
+    u.top = r.bottom - H;
+    return u;
+  }
+  // The centre of a letter as it is at rest, from its live rect: minus the hover wave's offset (kw) and the scroll stretch's shift of the letter centre (sx, sy; 0 at rest).
+  // In a stretched pull-quote (ub = its box before the transform) scale and skew are undone about the block's origin (ub.bottom) first; the wave offset sits inside the block's transform.
+  let cX = 0;
+  let cY = 0;
+  function restCenter(h, l, r, ub) {
+    if (ub) {
+      const dy = (r.top + r.height / 2 - ub.bottom) / h.zS[h.b.zi];
+      cX = r.left + r.width / 2 - h.zT[h.b.zi] * dy;
+      cY = ub.bottom + dy - l.kw;
+    } else {
+      cX = r.left + r.width / 2 - l.sx;
+      cY = r.top + r.height / 2 - l.kw - l.sy;
+    }
+  }
+  function zSpring(o, u, d) {
+    const { w0, g, wd } = SPRING2;
+    const e = Math.exp(-g * d);
+    const c = Math.cos(wd * d);
+    const s = Math.sin(wd * d) / wd;
+    const err = o.zy - u;
+    const v = o.zv;
+    o.zy = u + e * (err * c + (v + g * err) * s);
+    o.zv = e * (v * c - (g * v + w0 * w0 * err) * s);
+    if (u === 0 && Math.abs(o.zy) * ZN < 0.5 && Math.abs(o.zv) < STRETCH.REST_V) {
+      o.zy = 0;
+      o.zv = 0;
+      return false;
+    }
+    return true;
+  }
+  const zLevel = (o) => ZN + Math.max(-ZN, Math.min(ZN, Math.round(o.zy * ZN)));
+  function stretchStep(now) {
+    const L = window.lenis;
+    const sp = L && L.speed;
+    const dt = Math.min((now - (zLast || now)) / 1000, STRETCH.DT_MAX_S); // 0 on the first frame after a rest
+    zLast = now;
+    let writes = 0;
+    zOn = false;
+    for (let i = 0; i < headings.length; i++) {
+      const h = headings[i];
+      if (!h.k2 || !h.zlut.length) continue;
+      let u = 0;
+      if (sp && h.visible) {
+        const v = h.inPanel ? sp.page + sp.panel : sp.page;
+        const a = Math.abs(v);
+        if (a > STRETCH.DEAD) u = Math.min(1, (a - STRETCH.DEAD) / (STRETCH.SPEED_REF - STRETCH.DEAD)) * (v < 0 ? -1 : 1);
+      }
+      if (u === 0 && !h.zbusy) continue;
+      let busy = false;
+      if (h.blk) {
+        const o = h.b;
+        if (zSpring(o, u, dt)) busy = true;
+        const k = zLevel(o);
+        if (k !== o.zi) {
+          o.zi = k;
+          h.el.style.transform = h.zlut[k];
+          writes++;
+        }
+      } else {
+        const ls = h.letters;
+        for (let j = 0; j < ls.length; j++) {
+          const l = ls[j];
+          if (u === 0 && l.zy === 0 && l.zv === 0) continue;
+          if (zSpring(l, u, dt * l.zr)) busy = true;
+          const k = zLevel(l);
+          if (k !== l.zi) {
+            l.zi = k;
+            l.el.style.transform = h.zlut[k];
+            l.sx = h.zT[k] * h.kc; // where the letter's centre went (the morph subtracts it)
+            l.sy = (h.zS[k] - 1) * h.kc;
+            writes++;
+          }
+        }
+      }
+      h.zbusy = busy;
+      if (busy) zOn = true;
+    }
+    if (!zOn) zLast = 0;
+    return writes;
+  }
+
   /** Per frame (mouse devices only). */
   function stepHeadings(now) {
     // Reduced motion keeps the heading at its resting font variation; pointer proximity must not animate it.
@@ -1365,7 +1556,8 @@
         if (!near && !h.busy) continue;
         writes += stepEngineB(h, ox, oy, radius, near);
       } else {
-        const box = h.el.getBoundingClientRect(); // live rect: correct inside the scrolling project panel too
+        let box = h.el.getBoundingClientRect(); // live rect: correct inside the scrolling project panel too
+        if (h.blk && h.b.zi !== ZN) box = unBlock(h, box); // a stretched pull-quote: the box it has at rest, so `near` is as before
         const near =
           pointer.on &&
           pointer.x > box.left - radius &&
@@ -1373,15 +1565,17 @@
           pointer.y > box.top - radius &&
           pointer.y < box.bottom + radius;
         if (!near && !h.busy) continue;
-        queueA.push({ heading: h, px: pointer.x, py: pointer.y, radius, near });
+        queueA.push({ heading: h, px: pointer.x, py: pointer.y, radius, near, ub: h.blk && h.b.zi !== ZN ? box : null });
       }
     }
     // engine A: read every letter centre first (one layout), then write
     queueA.forEach((item) => {
-      item.heading.letters.forEach((l) => {
-        const r = l.el.getBoundingClientRect();
-        l.x = r.left + r.width / 2;
-        l.y = r.top + r.height / 2 - l.kw; // minus the hover wave's offset (0 without a wave): the morph sees the resting position, as before
+      const hh = item.heading;
+      const ub = item.ub;
+      hh.letters.forEach((l) => {
+        restCenter(hh, l, l.el.getBoundingClientRect(), ub); // the morph sees the resting position, as before
+        l.x = cX;
+        l.y = cY;
       });
     });
     queueA.forEach((item) => {
@@ -1391,7 +1585,8 @@
       if (h.busy) active = true;
     });
     if (WAVE_ON) writes += waveStep(now);
-    return { writes, active: active || waveOn || writes > 0 };
+    if (STRETCH_ON) writes += stretchStep(now);
+    return { writes, active: active || waveOn || zOn || writes > 0 };
   }
 
   /* ── hero sequence (home): name outline draws → ink wipes up → tagline types in → "Skip intro" fades ── */
