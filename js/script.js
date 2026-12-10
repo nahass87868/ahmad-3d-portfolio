@@ -286,11 +286,11 @@
   })();
 
   /*
-   * Heading scroll stretch (P8B-K2-SCROLL-STRETCH). Desktop with Lenis only (it reads window.lenis.speed, L5): while the page (or the project panel)
+   * Heading scroll stretch (P8B-K2-SCROLL-STRETCH; touch too since P8B-M1-TOUCH-STRETCH). Needs Lenis (it reads window.lenis.speed, L5), which now runs on touch as well: while the page (or the project panel)
    * scrolls, a heading stretches upward from its baseline and leans, letter by letter with a small lag, and settles back when the scrolling stops.
    * Letters carry it in the inline `transform` (scaleY then skewX, origin at the baseline, `.px .l` in style.css); the About pull-quote carries it as one
    * block. Starting values, judged by the owner on screen. ?kinetic=off switches it off together with the hover wave.
-   *   SPEED_REF        scroll speed (px/s) at which the effect is full; a 400 px wheel flick peaks near 2,900 (stretch about 90 % of full), one notch near 720 (about 20 %)
+   *   SPEED_REF        scroll speed (px/s) at which the effect is full; a 400 px wheel flick peaks near 2,900 (stretch about 90 % of full), one notch near 720 (about 20 %); a touch fling is faster, so on a phone it is full sooner (unjudged on a device, P8B-M1-TOUCH-STRETCH)
    *   DEAD             below this speed (px/s) a heading is at rest
    *   SY               vertical stretch at full speed (0.06 = 6 %)
    *   SKEW_DEG         lean at full speed, degrees; the sign is the direction when scrolling down (flip it to lean the other way)
@@ -384,8 +384,8 @@
   })();
   /** The hover wave needs a mouse, no reduced motion, the switch on and the individual `translate` property (engine B keeps `transform`). */
   const WAVE_ON = KINETIC_ON && FINE && !REDUCED && typeof CSS !== 'undefined' && !!CSS.supports && CSS.supports('translate', '0 0');
-  /** The scroll stretch (K2): a mouse, no reduced motion, the switch on. It also needs window.lenis.speed at run time (where Lenis does not run there is no signal and nothing moves). */
-  const STRETCH_ON = KINETIC_ON && FINE && !REDUCED;
+  /** The scroll stretch (K2, touch since P8B-M1-TOUCH-STRETCH): no reduced motion, the switch on, mouse or touch. It also needs window.lenis.speed at run time (where Lenis does not run, e.g. ?lenis=off, there is no signal and nothing moves). */
+  const STRETCH_ON = KINETIC_ON && !REDUCED;
 
   /* ── pre-paint boot: theme + flags, so there is no flash of the wrong colours ── */
   (function boot() {
@@ -1044,8 +1044,8 @@
     return { left: r.left + scrollX, top: r.top + scrollY, width: r.width, height: r.height };
   };
 
-  // which headings are on (or near) screen — desktop only
-  const visibilityObserver = FINE
+  // which headings are on (or near) screen — desktop, and touch for the scroll stretch
+  const visibilityObserver = FINE || STRETCH_ON
     ? new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
@@ -1102,10 +1102,12 @@
   }
 
   function measureHeadings() {
-    if (!FINE) return;
+    if (!FINE && !STRETCH_ON) return;
     headings.forEach((h) => {
-      h.fontSize = parseFloat(getComputedStyle(h.el).fontSize);
-      h.pageRect = pageRectOf(h.el);
+      if (FINE) {
+        h.fontSize = parseFloat(getComputedStyle(h.el).fontSize); // the hover morph's inputs: not needed on touch
+        h.pageRect = pageRectOf(h.el);
+      }
       if (h.k2) measureStretch(h);
       if (h.engineB && h.table) {
         h.lines.forEach((line) => {
@@ -1140,7 +1142,7 @@
       }
     });
     measureHeadings();
-    if (FINE) {
+    if (FINE || STRETCH_ON) {
       (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
         // widths are only right once fonts are in
         headings.forEach((h) => {
@@ -1164,7 +1166,7 @@
   }
 
   function bindHeadingMeasure() {
-    if (!FINE) return;
+    if (!FINE && !STRETCH_ON) return;
     addEventListener('resize', measureHeadings);
     addEventListener('load', measureHeadings);
     if (window.ResizeObserver) {
@@ -1529,6 +1531,11 @@
     }
     if (!zOn) zLast = 0;
     return writes;
+  }
+
+  function stepStretchOnly(now) {
+    const writes = stretchStep(now);
+    return { writes, active: zOn || writes > 0 };
   }
 
   /** Per frame (mouse devices only). */
@@ -2504,6 +2511,11 @@
       bindMagnetRefresh();
       bindHeadingMeasure();
       tasks.push(updateCursor, stepMagnets, stepCards, stepHeadings);
+    } else if (STRETCH_ON) {
+      // touch (P8B-M1-TOUCH-STRETCH): only the scroll stretch runs here, no pointer engine. A scroll event is what wakes the loop (the pointer code that does it on desktop is FINE only).
+      bindHeadingMeasure();
+      addEventListener('scroll', wake, { passive: true });
+      tasks.push(stepStretchOnly);
     }
     initGlobalUi();
     initHudTriggers();

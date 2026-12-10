@@ -15,23 +15,23 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 | `css/premium.css` | 8 KB | 114 |
 | `css/style.css` | 51 KB | 2260 |
 | `docs/ai/BACKLOG.md` | 6 KB | 74 |
-| `docs/ai/CONTEXT.md` | 105 KB | 281 |
-| `docs/ai/LOG.md` | 30 KB | 146 |
+| `docs/ai/CONTEXT.md` | 108 KB | 282 |
+| `docs/ai/LOG.md` | 32 KB | 155 |
 | `js/about-photo.js` | 6 KB | 132 |
 | `js/breakdown.js` | 15 KB | 276 |
 | `js/extras.js` | 19 KB | 390 |
 | `js/fixes.js` | 4 KB | 87 |
 | `js/polish.js` | 26 KB | 422 |
 | `js/premium.js` | 22 KB | 364 |
-| `js/script.js` | 104 KB | 2545 |
-| `src/main.js` | 7 KB | 116 |
+| `js/script.js` | 105 KB | 2557 |
+| `src/main.js` | 6 KB | 115 |
 | `src/hero/hero-3d.js` | 50 KB | 756 |
 | `src/hero/hero-fallback.js` | 9 KB | 227 |
 | `src/scroll/lenis.js` | 9 KB | 107 |
 | `src/turntable/turntable.js` | 18 KB | 252 |
 | `src/works/planes.js` | 26 KB | 370 |
 | `src/world/world.js` | 6 KB | 99 |
-| `tests/lenis-checks.mjs` | 103 KB | 827 |
+| `tests/lenis-checks.mjs` | 105 KB | 845 |
 | `tests/smoke.mjs` | 44 KB | 398 |
 | `tools/build-hero-model.py` | 6 KB | 108 |
 | `tools/build-site.mjs` | 11 KB | 108 |
@@ -65,8 +65,8 @@ Never published: `tools/`, `source/`, `.github/`, `node_modules/`, `graphify-out
 |---|---|---|
 | `window.__BUILD__` | src/main.js:7 | - |
 | `window.__HERO3D_GLB__` | - | src/hero/hero-3d.js:346, src/hero/hero-3d.js:741 |
-| `window.__WORKS__` | content/works.js:6 | js/script.js:124, src/main.js:104, tests/lenis-checks.mjs:461, tests/smoke.mjs:148, tests/smoke.mjs:182, tools/build-site.mjs:38 |
-| `window.__breakdown` | js/breakdown.js:42 | js/script.js:2308 |
+| `window.__WORKS__` | content/works.js:6 | js/script.js:124, src/main.js:103, tests/lenis-checks.mjs:461, tests/smoke.mjs:148, tests/smoke.mjs:182, tools/build-site.mjs:38 |
+| `window.__breakdown` | js/breakdown.js:42 | js/script.js:2315 |
 | `window.__cls` | tests/lenis-checks.mjs:387 | tests/lenis-checks.mjs:390, tests/lenis-checks.mjs:470 |
 | `window.__cm` | tests/lenis-checks.mjs:190 | tests/lenis-checks.mjs:199 |
 | `window.__d` | tests/lenis-checks.mjs:305 | tests/lenis-checks.mjs:307, tests/lenis-checks.mjs:308, tests/lenis-checks.mjs:309 |
@@ -100,7 +100,7 @@ Never published: `tools/`, `source/`, `.github/`, `node_modules/`, `graphify-out
 | `window.__tm` | tests/lenis-checks.mjs:214, tests/lenis-checks.mjs:215, tests/lenis-checks.mjs:367 | tests/lenis-checks.mjs:369 |
 | `window.__ttDraws` | tests/smoke.mjs:199 | tests/smoke.mjs:203, tests/smoke.mjs:230, tests/smoke.mjs:234, tests/smoke.mjs:292, tests/smoke.mjs:303, tests/smoke.mjs:340 |
 | `window.__ttGl` | tests/smoke.mjs:199 | tests/smoke.mjs:201, tests/smoke.mjs:338 |
-| `window.__turntable` | src/main.js:88 | js/script.js:2309, src/turntable/turntable.js:2, src/turntable/turntable.js:8, src/turntable/turntable.js:98, tests/smoke.mjs:218, tests/smoke.mjs:234, tests/smoke.mjs:273, tests/smoke.mjs:278, tests/smoke.mjs:292, tests/smoke.mjs:301, tests/smoke.mjs:332, tests/smoke.mjs:335, tests/smoke.mjs:338, tests/smoke.mjs:340, tests/smoke.mjs:347, tests/smoke.mjs:373, tests/smoke.mjs:374, tests/smoke.mjs:378 |
+| `window.__turntable` | src/main.js:87 | js/script.js:2316, src/turntable/turntable.js:2, src/turntable/turntable.js:8, src/turntable/turntable.js:98, tests/smoke.mjs:218, tests/smoke.mjs:234, tests/smoke.mjs:273, tests/smoke.mjs:278, tests/smoke.mjs:292, tests/smoke.mjs:301, tests/smoke.mjs:332, tests/smoke.mjs:335, tests/smoke.mjs:338, tests/smoke.mjs:340, tests/smoke.mjs:347, tests/smoke.mjs:373, tests/smoke.mjs:374, tests/smoke.mjs:378 |
 | `window.__vtN` | tests/smoke.mjs:99 | tests/smoke.mjs:105 |
 
 ## Projects (source of truth: `content/works.js`, read by script.js and by the build)

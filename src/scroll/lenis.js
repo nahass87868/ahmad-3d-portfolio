@@ -32,7 +32,7 @@ if (gsap) {
   const lenis = new Lenis({
     lerp: FEEL.lerp,
     wheelMultiplier: FEEL.wheelMultiplier,
-    syncTouch: new URLSearchParams(location.search).get('lenis') === 'touch', // touch moves the page through Lenis only when asked, per load; Lenis defaults, untuned (M1)
+    syncTouch: true, // touch moves the page through Lenis (default since P8B-M1-TOUCH-STRETCH; ?lenis=off never loads this file); Lenis defaults, untuned
     respectReducedMotion: false, // main.js already applied the site's rule, ?motion=full included
     allowNestedScroll: 'smooth', // L4: a scroller under the pointer (the project panel) gets its own child Lenis, driven by this one's raf; it keeps its real scrollTop
     prevent: (node) => live !== null && live.type.includes('touch') && (live.defaultPrevented || node.matches('.x-turn canvas')),

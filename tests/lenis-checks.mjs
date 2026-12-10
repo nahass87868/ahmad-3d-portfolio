@@ -567,6 +567,21 @@ async function k2Idle(base) { // after a scripted scroll on a panel: idle rAF/s,
   await s.page.evaluate(() => { window.__sm = 0; new MutationObserver((l) => { window.__sm += l.length; }).observe(document.getElementById('panel'), { attributes: true, attributeFilter: ['style'], subtree: true }); });
   const r = { mut: await s.page.evaluate(() => new Promise((d) => setTimeout(() => d(window.__sm), 2500))) }; r.idle = await idle(s.page); await s.ctx.close(); return r;
 }
+// Check 50 (candidate only): a real touch flick through CDP on a phone with no URL parameter. Counts letters carrying an inline transform while the finger moves and the glide runs, then 3 s after.
+async function touchStretchReal(base) {
+  const s = await open(base, 'phone'); const { page, cdp } = s;
+  await page.evaluate(() => document.querySelector('#wt').scrollIntoView({ block: 'center' })); await wait(2500);
+  const send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const n = () => page.evaluate(() => [...document.querySelectorAll('.px .l')].filter((l) => l.style.transform).length);
+  const y0 = await page.evaluate(() => scrollY); let peak = 0;
+  await send('touchStart', 200, 700);
+  for (let i = 1; i <= 12; i++) { await send('touchMove', 200, 700 - i * 40); await wait(16); peak = Math.max(peak, await n()); }
+  await send('touchEnd');
+  for (let i = 0; i < 30; i++) { await wait(50); peak = Math.max(peak, await n()); }
+  await wait(3000);
+  const r = { peak, rest: await n(), moved: (await page.evaluate(() => scrollY)) - y0 };
+  await s.ctx.close(); return r;
+}
 async function measureK2(dist) {
   const srv = serve(dist); const base = `http://localhost:${srv.address().port}/`; const r = {};
   const F = { k: 'flick', D: 400, t0: 0.3 }, FP = { ...F, panel: true }, MAX = { k: 'max', v: 6000, t0: 0.3, t1: 1.8 };
@@ -585,6 +600,7 @@ async function measureK2(dist) {
   r.off = await kinScene(base, { sel: '#wt', noptr: true, spd: F, url: '?kinetic=off', secs: 3 });     // 46 the switch
   r.phoneT = await kinScene(base, { profile: 'phone', sel: '#wt', noptr: true, spd: F, url: '?lenis=touch', secs: 3 }); // 44 phone with Lenis (the speed exists there): unchanged
   r.phone = await kinScene(base, { profile: 'phone', sel: '#wt', noptr: true, spd: F, secs: 3 });
+  r.real = await touchStretchReal(base);                                                                 // 50 (M1-TOUCH-STRETCH) a real touch flick on a phone, default URL
   r.eb = await kinScene(base, { sel: '#wt', url: '?engine=b', noptr: true, spd: F, secs: 3 });         // 49 engine B is untouched
   r.cyc = await k2Cycles(base);                                                                         // 43
   r.idle = await k2Idle(base);                                                                          // 47
@@ -595,7 +611,7 @@ async function rowsK2(C, K) {
   const f2 = (n) => String(Math.round(n * 100) / 100);
   for (const [label, k] of [['#wt, 60 Hz, entry + re-entry while a flick scrolls', 'wt'], ['About pull-quote, 30 Hz', 'pull'], ['panel title #pt (longest project title), 60 Hz, panel speed', 'pt']]) {
     const d = dv(K[k], C[k]);
-    row(`36 ${label}: every letter's wght / wdth in every frame against the control (largest difference; frames that differ at all; the stretch moved letters: transform written in ${K[k].z.last >= 0 ? 'yes' : 'NO'}; the morph moved wght by > 50)`, `${C[k].z.last >= 0 ? 'stretch!' : 'no stretch'}`, `${f2(d.w)}/${f2(d.d)}, ${d.nf} frames`, d.nf === 0 && d.mv > 50 && K[k].z.last >= 0 && C[k].z.last === -1);
+    row(`36 ${label}: every letter's wght / wdth in every frame against the control (largest difference; frames that differ at all; the stretch moved letters: transform written in ${K[k].z.last >= 0 ? 'yes' : 'NO'}; the morph moved wght by > 50)`, `${C[k].z.last >= 0 ? 'control has the stretch' : 'control has no stretch'}`, `${f2(d.w)}/${f2(d.d)}, ${d.nf} frames`, d.nf === 0 && d.mv > 50 && K[k].z.last >= 0); // M1-TOUCH-STRETCH: no longer requires a control WITHOUT the stretch (that only held for the K2 task, whose control was K1); the morph must still equal the control's
   }
   for (const [label, k] of [['#wt', 'wt'], ['About pull-quote', 'pull'], ['panel title #pt', 'pt']]) {
     const dif = await pngDiff(K[k].png, C[k].png);
@@ -617,8 +633,9 @@ async function rowsK2(C, K) {
   const tyEq = K.wt.z.tyRaw.length === K.wtNo.z.tyRaw.length && K.wt.z.tyRaw.every((v, i) => v === K.wtNo.z.tyRaw[i]);
   row('42 hover wave + stretch together (#wt): every letter\'s `translate` in every frame equals the same hover without scrolling (the stretch never touches it); frames with a letter carrying both (> 0); both gone at rest (0)', '-', `${tyEq}/${K.wt.z.both}/${K.wt.restTr + K.wt.restLive}`, tyEq && K.wt.z.both > 0 && K.wt.restTr === 0 && K.wt.restLive === 0);
   row(`43 20 panel open/close cycles, each closed mid-scroll: pointerenter listeners at load / panel open / after (K1: 5, 6, 5), headings in the page (same at the end), letters or headings with an inline transform (0)`, `${C.cyc.base}/${C.cyc.open}/${C.cyc.after}`, `${K.cyc.base}/${K.cyc.open}/${K.cyc.after} ${K.cyc.heads}h ${K.cyc.styled}`, K.cyc.open === K.cyc.base + 1 && K.cyc.after === K.cyc.base && K.cyc.styled === 0 && K.cyc.heads === C.cyc.heads);
-  row('44 phone (390 x 844) with ?lenis=touch (the speed object exists, no fine pointer): letters or headings that ever got a transform under a scripted flick (must be 0; fine pointer = false)', `${C.phoneT.z.last}`, `${K.phoneT.z.last}/${K.phoneT.z.fine}/${K.phoneT.z.haveSp}`, K.phoneT.z.last === -1 && K.phoneT.z.fine === false && K.phoneT.z.haveSp === true);
-  row('44 phone, default (no Lenis, so no speed object): none (0); phone with ?lenis=touch: none (0)', `${C.phone.z.last}`, `${K.phone.z.last}/${K.phone.z.haveSp}`, K.phone.z.last === -1 && K.phone.z.haveSp === false);
+  row('44 phone (390 x 844) with ?lenis=touch (the speed object exists, no fine pointer): letters get a transform under a scripted flick (last frame with one, must be >= 0; M1-TOUCH-STRETCH: a control from before it never does, -1); fine pointer = false', `${C.phoneT.z.last}`, `${K.phoneT.z.last}/${K.phoneT.z.fine}/${K.phoneT.z.haveSp}`, K.phoneT.z.last >= 0 && K.phoneT.z.fine === false && K.phoneT.z.haveSp === true);
+  row('44 phone, default (Lenis runs on touch now, so the speed object exists): the stretch runs under a scripted flick (>= 0)', `${C.phone.z.last}`, `${K.phone.z.last}/${K.phone.z.haveSp}`, K.phone.z.last >= 0 && K.phone.z.haveSp === true);
+  row('50 phone, default, REAL touch flick (no scripted speed): letters carrying a transform at the peak (> 0), and at rest afterwards (must be 0); page moved (> 100 px)', '-', `${K.real.peak}/${K.real.rest}/${K.real.moved}`, K.real.peak > 0 && K.real.rest === 0 && K.real.moved > 100);
   row('45 reduced motion (OS setting emulated, a stand-in speed object): no transform ever written (must be 0 frames) / with ?motion=full: the stretch runs (> 0) and is gone at rest', '-', `${K.red.z.last}/${K.full.z.last}/${K.full.restTr}`, K.red.z.last === -1 && K.red.z.haveSp && K.full.z.last > 0 && K.full.restTr === 0);
   row('46 ?kinetic=off: no transform ever written (must be 0 frames)', '-', K.off.z.last, K.off.z.last === -1 && K.off.z.haveSp);
   row('49 ?engine=b: the stretch writes no scale or skew under a scripted flick (engine B keeps its own translate3d transforms), and the hash of every letter\'s font-variation-settings + transform over all frames equals the control (engine B is untouched)', C.eb.digest, K.eb.digest, K.eb.z.maxScale === 1 && K.eb.z.maxDeg === 0 && K.eb.z.haveSp && K.eb.digest === C.eb.digest);
@@ -650,9 +667,10 @@ for (const [cell, key] of [['desktop home', 'DH'], ['desktop panel', 'DP'], ['ph
   row(`1 idle rAF/s, ${cell}`, control['idle' + key].raf, candidate['idle' + key].raf, candidate['idle' + key].raf <= control['idle' + key].raf * 1.05 + 2, info);
   row(`2 GSAP ticker frames/s, ${cell}`, control['idle' + key].ticker, candidate['idle' + key].ticker, candidate['idle' + key].ticker <= control['idle' + key].ticker + 2, info);
 }
-for (const [cell, key, want] of [['desktop', 'lenisDesktop', true], ['phone', 'lenisPhone', false], ['reduced motion', 'lenisReduced', false]]) {
+for (const [cell, key, want] of [['desktop', 'lenisDesktop', true], ['reduced motion', 'lenisReduced', false]]) {
   row(`3 window.lenis present, ${cell}`, control[key], candidate[key], candidate[key] === control[key] && control[key] === want); // the control must also show the expected value
 }
+row('3 window.lenis present, phone default (M1-TOUCH-STRETCH: on; a control from before it has none, shown only)', control.lenisPhone, candidate.lenisPhone, candidate.lenisPhone === true);
 row('4 hero hold-drag: scrollY (must be 0)', control.holdY, candidate.holdY, candidate.holdY === 0);
 row('4 plain swipe: scrollY (must be > 100)', control.swipeY, candidate.swipeY, candidate.swipeY > 100);
 row('5 turntable horizontal drag: "drag" class mid-gesture', control.dragMid, candidate.dragMid, candidate.dragMid === true);
@@ -715,7 +733,7 @@ row('15 ?lenis=off desktop panel wheel 400: scrollTop after 1 s (native 400)', '
 // L5: the speed object and the consumer API (candidate only; an L4 control has none, an L5 control has them).
 const rel = (a, b) => (b === 0 ? (a === 0 ? 0 : Infinity) : Math.abs(a - b) / Math.abs(b));
 row('16 window.lenis.speed and .add present, desktop default (control: info, an L4 control has none, an L5 control has them)', control.speedDesktop, candidate.speedDesktop, candidate.speedDesktop === true);
-row('16 speed handle absent on a phone by default', control.speedPhone, candidate.speedPhone, candidate.speedPhone === false);
+row('16 speed handle present on a phone by default (M1-TOUCH-STRETCH; a control from before it has none)', control.speedPhone, candidate.speedPhone, candidate.speedPhone === true);
 row('16 speed handle absent under reduced motion', control.speedReduced, candidate.speedReduced, candidate.speedReduced === false);
 row('16 speed handle absent with ?lenis=off', '-', q.offSpeed, q.offSpeed === false);
 row('16 speed handle present with ?lenis=touch on a phone', '-', q.touchSpeed, q.touchSpeed === true);

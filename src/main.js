@@ -52,17 +52,16 @@ mountHeroFallback()
     done();
   });
 
-// Phase 5a: Lenis smooth scroll, desktop only. The test is the same as FINE and REDUCED in js/script.js (including the ?motion=full override),
-// so touch and reduced motion never download it. It starts once the intro is done (body.go).
-// L3, per load and never remembered: ?lenis=off never imports it (native scroll, a rollback lever); ?lenis=touch also starts it on touch devices
-// (lenis.js turns syncTouch on). Reduced motion still wins over ?lenis=touch.
+// Phase 5a: Lenis smooth scroll. Since P8B-M1-TOUCH-STRETCH it loads on every device, touch included (lenis.js has syncTouch on); only reduced motion
+// (same test as REDUCED in js/script.js, including the ?motion=full override) keeps it away. It starts once the intro is done (body.go).
+// Per load and never remembered: ?lenis=off never imports it (native scroll, a rollback lever); ?lenis=touch is still accepted and does nothing extra.
 const lenisQ = new URLSearchParams(location.search).get('lenis');
 const motionParam = (() => {
   try { const q = new URLSearchParams(location.search).get('motion'); if (q !== null) return q; } catch (e) { /* ignore */ }
   try { return localStorage.getItem('pf_motion'); } catch (e) { return null; }
 })();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches && motionParam !== 'full';
-if (lenisQ !== 'off' && (matchMedia('(hover: hover) and (pointer: fine)').matches || lenisQ === 'touch') && !reducedMotion) {
+if (lenisQ !== 'off' && !reducedMotion) {
   const startLenis = () => import('./scroll/lenis.js').catch((err) => console.warn('[lenis] could not load:', err));
   if (document.body.classList.contains('go')) startLenis();
   else {

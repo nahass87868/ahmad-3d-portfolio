@@ -15,6 +15,15 @@ Template
 - by: <model>
 ```
 
+### 2026-12-10 | P8B-M1-TOUCH-STRETCH | base be2b01d | DELIVERED
+- Files: `src/main.js`, `src/scroll/lenis.js`, `js/script.js`, `tests/lenis-checks.mjs`, README, docs, `graphify-out/`.
+- Change: Lenis (`syncTouch`) loads on touch by default; the heading scroll stretch (K2) runs on touch from the same speed. Hover wave and pointer morph stay desktop mouse only (owner: no hover on touch, no tap version). Rollback per load: `?lenis=off`, or `?kinetic=off` (remembered).
+- Reconcile: K2 is PUSHED `be2b01d`, Actions run 73 green (read from the Actions page). The owner said "K1" but meant K2 (HEAD). OWNER-REPORTED: K2 works on the live site (desktop); the M1 test list passed on a device not named (smooth, better with Lenis, planes smoother, curtain fine).
+- Verified (sandbox, software GL, Chromium touch emulation): see the commit message for numbers; own real-touch flick on a phone profile with no URL parameter: Lenis present, letters carry a transform during the flick, none 3 s after; control build has none of it.
+- Not verified: any real device (A10, iPad, iPhone), iOS Safari with `syncTouch`, raster cost of the stretch on an A10, the feel of the constants on touch (a touch fling is faster than a wheel flick), a hybrid desktop with a touch screen.
+- Next: owner looks on the phones; if the stretch is too strong or too early on touch, tell which value (`SPEED_REF`, `SY`, `SKEW_DEG`). Then 8C (needs the four decisions) or G1.
+- by: Claude Sonnet 5.5
+
 ### 2026-12-09 | P8B-K2-SCROLL-STRETCH | base ad51aeb | DELIVERED
 - Files: `js/script.js` (heading engine: `STRETCH` block, `stretchStep`, `zSpring`, `restCenter`, `unBlock`, `measureStretch`, the morph's and `waveEnter`'s letter read), `css/style.css` (two `transform-origin` lines), `tests/lenis-checks.mjs` (`--k2`, checks 36 to 49; 32 to 35 were taken), README, CONTEXT (5, 6, 7, 8), LOG, `graphify-out/`.
 - Reconcile: K1 PUSHED `950599e` (run 71 green) and K1-PERF PUSHED `ad51aeb` (run 72 green), both read from the Actions page; their files match their entries. OWNER-REPORTED: K1 pushed and approved on the live site (browser, GPU, refresh rate not stated).
