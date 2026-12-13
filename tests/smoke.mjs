@@ -386,8 +386,59 @@ for (const [profile, ctxOpts] of [
     await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(500);
     await page.getByRole('button', { name: 'Menu' }).first().click(); await page.waitForTimeout(800);
     check(profile, 'phone menu opens', (await page.locator('.x-sheet.open').count()) === 1);
+    check(profile, 'phone menu still lists Email and the three social links (taken from #contact)', (await page.locator('.x-sheet .x-links a').count()) === 4, String(await page.locator('.x-sheet .x-links a').allTextContents()));
     await page.keyboard.press('Escape'); await page.waitForTimeout(800);
     check(profile, 'Escape closes the phone menu', (await page.locator('.x-sheet.open').count()) === 0);
+  }
+
+  // P8C-SAYHI-3D: the footer's "Say hi" is the hero's run() a second time on the shared canvas. Fetched only when the footer nears the screen; nothing drawn at rest or off screen.
+  if (await page.evaluate(() => !!window.__hero3d && window.__hero3d.state === 'running')) {
+    const glbSeen = (pg) => pg.evaluate(() => performance.getEntriesByType('resource').some((r) => /say-hi\.glb/.test(r.name)));
+    const drawCount = (pg, ms) => pg.evaluate((ms) => new Promise((res) => { const G = WebGL2RenderingContext.prototype, de = G.drawElements, da = G.drawArrays; let n = 0; G.drawElements = function (...a) { n++; return de.apply(this, a); }; G.drawArrays = function (...a) { n++; return da.apply(this, a); }; setTimeout(() => { G.drawElements = de; G.drawArrays = da; res(n); }, ms); }), ms);
+    await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(500);
+    const fa = await page.evaluate(() => { const b = document.querySelector('.foot-hi'), r = b.getBoundingClientRect(); return { top: Math.round(r.top + scrollY), h: Math.round(r.height), hs: b.querySelectorAll('.foot-say').length, st: window.__hero3d.foot && window.__hero3d.foot.state }; });
+    check(profile, 'footer: the Say hi box has its final size and its DOM word; the model is not fetched while it is far away', fa.h >= 230 && fa.hs === 1 && fa.st === 'waiting' && !(await glbSeen(page)), JSON.stringify(fa));
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const fup = await page.waitForFunction(() => window.__hero3d.foot.state === 'running', null, { timeout: 25000 }).then(() => true, () => false);
+    await page.waitForTimeout(2500);
+    const fb = await page.evaluate(() => { const b = document.querySelector('.foot-hi'), r = b.getBoundingClientRect(), root = document.documentElement; return { top: Math.round(r.top + scrollY), on: b.classList.contains('x-on'), word: getComputedStyle(b.querySelector('.foot-say')).opacity, canv: document.querySelectorAll('canvas').length, over: root.scrollWidth - root.clientWidth, small: [...document.querySelectorAll('.foot-links a, .cta .btn')].filter((a) => a.getBoundingClientRect().height < 44 || a.getBoundingClientRect().width < 44).length, footLinks: document.querySelectorAll('.foot-links a').length, footExternal: document.querySelectorAll('.foot a[target="_blank"], .foot a[href^="mailto:"]').length, side: (() => { const c = document.querySelector('.ct-body').getBoundingClientRect(); return innerWidth >= 1000 ? (r.left >= c.right - 1 && r.top < c.bottom && r.bottom > c.top) : r.top >= c.bottom - 1; })() }; });
+    check(profile, 'footer: 3D Say hi runs on the one shared canvas, nothing moved in the page, the DOM word gives way', fup && fb.on && fb.word === '0' && fb.canv === 1 && fb.top === fa.top && await glbSeen(page), JSON.stringify({ fa, fb }));
+    check(profile, 'contact + footer: the 3D box sits beside the contact column (wide) or below it (narrow); the footer keeps only Privacy and Back to top; no overflow; buttons and footer links at least 44 px', fb.side && fb.over <= 0 && fb.small === 0 && fb.footLinks === 2 && fb.footExternal === 0, JSON.stringify(fb));
+    let rest = -1; for (let i = 0; i < 12 && rest !== 0; i++) rest = await drawCount(page, 1000); // settling takes about 75 frames: the sandbox draws about 13 a second
+    check(profile, 'footer: at rest on screen no GL draw call runs', rest === 0, 'draw calls in 1 s: ' + rest);
+    await page.evaluate(() => window.scrollTo(0, 2400)); await page.waitForTimeout(3000);
+    check(profile, 'footer: off screen no GL draw call runs from the footer (works planes idle)', (await drawCount(page, 1000)) === 0);
+    const focus = await page.evaluate(() => { const a = document.querySelector('.foot-links a'); a.focus(); const cs = getComputedStyle(a); return a.matches(':focus-visible') && cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2; });
+    check(profile, 'footer: contact links take keyboard focus with a visible outline', focus);
+    if (profile === 'phone') { // hold, then drag: the page does not move and the footer shows no ring; a plain swipe still scrolls
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight - 1300)); await page.waitForTimeout(1500); // the box is on screen and the page can still scroll down
+      const cdp = await page.context().newCDPSession(page);
+      const bx = await page.evaluate(() => { const r = document.querySelector('.foot-hi').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      const tp = (x, y) => [{ x, y, id: 1 }], ev = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : tp(x, y) });
+      const y0 = await page.evaluate(() => scrollY);
+      await ev('touchStart', bx.x, bx.y); await page.waitForTimeout(700);
+      const ring = await page.evaluate(() => [...document.querySelectorAll('.x-ring')].some((e) => e.style.opacity === '1'));
+      for (let i = 1; i <= 8; i++) { await ev('touchMove', bx.x + i * 4, bx.y - i * 30); await page.waitForTimeout(30); }
+      const y1 = await page.evaluate(() => scrollY); await ev('touchEnd'); await page.waitForTimeout(800);
+      check(profile, 'footer: hold then drag leaves the page where it is and shows no portal ring', !ring && y1 === y0, JSON.stringify({ ring, y0, y1 }));
+      await ev('touchStart', bx.x, bx.y);
+      for (let i = 1; i <= 8; i++) { await ev('touchMove', bx.x, bx.y - i * 25); await page.waitForTimeout(16); }
+      await ev('touchEnd'); await page.waitForTimeout(1500);
+      const y2 = await page.evaluate(() => scrollY);
+      check(profile, 'footer: a plain swipe from the Say hi box still scrolls the page', Math.abs(y2 - y1) > 60, JSON.stringify({ y1, y2 }));
+    }
+    const po = await ctx.newPage(); await po.goto(base + '?sayhi=off');
+    await po.waitForFunction(() => window.__hero3d && window.__hero3d.state === 'running' && window.__hero3d.foot, null, { timeout: 25000 }).catch(() => {});
+    await po.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await po.waitForTimeout(2500);
+    const off = await po.evaluate(() => ({ st: window.__hero3d.foot && window.__hero3d.foot.state, on: document.querySelector('.foot-hi').classList.contains('x-on'), word: getComputedStyle(document.querySelector('.foot-hi .foot-say')).opacity, mem: localStorage.getItem('pf_sayhi') }));
+    check(profile, '?sayhi=off: the DOM word stays, no model request, remembered', off.st === 'off' && !off.on && off.word === '1' && off.mem === 'off' && !(await glbSeen(po)), JSON.stringify(off));
+    await po.evaluate(() => localStorage.removeItem('pf_sayhi')); await po.close();
+    const pm = await ctx.newPage(); await pm.route('**/models/say-hi.glb', (r) => r.fulfill({ status: 404, body: 'no' }));
+    await pm.goto(base); await pm.waitForFunction(() => window.__hero3d && window.__hero3d.state === 'running', null, { timeout: 25000 }).catch(() => {});
+    await pm.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await pm.waitForTimeout(2500);
+    const miss = await pm.evaluate(() => ({ st: window.__hero3d.foot.state, hero: window.__hero3d.state, word: getComputedStyle(document.querySelector('.foot-hi .foot-say')).opacity, rings: document.querySelectorAll('.x-ring').length }));
+    check(profile, 'footer: a missing model leaves the DOM word, the hero keeps running', miss.st === 'failed' && miss.hero === 'running' && miss.word === '1' && miss.rings === 1, JSON.stringify(miss));
+    await pm.close();
   }
 
   check(profile, 'no 404s, failed requests or script errors', problems.length === 0, '\n        ' + problems.slice(0, 6).join('\n        '));

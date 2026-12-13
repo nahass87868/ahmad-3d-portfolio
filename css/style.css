@@ -838,7 +838,74 @@ section.s {
   max-width: 60ch;
 }
 
-/* ── footer ── */
+/* ── contact + "Say hi": one block. The 3D word (hero-3d.js) sits beside the whole contact block (label, heading and body) on wide screens and
+   below it on narrow ones. Its box has its final size before the 3D exists (same heights as the hero's 3D region on narrow screens), so nothing
+   shifts when the 3D arrives. The DOM word is the fallback. ── */
+.ct-grid {
+  display: grid;
+}
+.foot-hi {
+  position: relative;
+  margin-top: clamp(28px, 5svh, 48px);
+  height: clamp(230px, 34svh, 330px);
+  display: grid;
+  place-items: center;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.foot-say {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-variation-settings:
+    'wght' 860,
+    'wdth' 68;
+  font-size: clamp(64px, 22vw, 200px);
+  line-height: 0.86;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-transform: uppercase;
+  transition: opacity 0.3s var(--ease-out);
+}
+.foot-say span {
+  display: block;
+}
+.foot-hi.x-on .foot-say {
+  opacity: 0; /* the 3D letters are drawn: the DOM word steps aside */
+}
+@media (min-width: 1000px) {
+  .ct-grid {
+    grid-template-columns: minmax(0, 540px) minmax(0, 1fr);
+    column-gap: clamp(32px, 5vw, 96px);
+  }
+  .ct-grid > .lab {
+    grid-area: 1 / 1 / 2 / -1; /* label and heading keep the full width, as before */
+  }
+  .ct-grid > .st {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  .ct-body {
+    grid-area: 3 / 1 / 4 / 2;
+  }
+  .foot-hi {
+    grid-area: 1 / 2 / 4 / 3; /* as tall as the whole block; it starts level with the label, so the word sits in the middle of it with room above */
+    margin-top: 0;
+    height: auto;
+    min-height: 340px;
+  }
+  .foot-say {
+    font-size: clamp(64px, 14vw, 200px);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .foot-hi {
+    pointer-events: none; /* a mouse needs nothing from the box (the 3D listens on the window), so the end of the CONTACT heading under it keeps its hover */
+  }
+}
+
+/* ── footer: the small print ── */
 .foot {
   padding: 60px 18px 110px; /* bottom room for the fixed dock */
   color: var(--mut);

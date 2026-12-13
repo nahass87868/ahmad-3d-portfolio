@@ -24,9 +24,9 @@ ahmad-3d-portfolio/
 │                                   turntable/turntable.js (the project-panel 3D stage)
 ├── tests/      smoke.mjs, lenis-checks.mjs (scroll and touch regression gate)
 ├── docs/ai/    CONTEXT.md, LOG.md, BACKLOG.md   project context for coding AIs (never published)
-├── tools/      build-site.mjs, build-hero-model.py, build-turntable-models.py, graph-map.py
-├── source/     portfolio.glb, the 4 turntable models and say-hi.glb (for the Phase 8 footer, not used yet) (never published)
-├── models/     nike-shoe, yerba-mate, youth-affairs, date-cookies .glb (lean turntable models, generated from source/)
+├── tools/      build-site.mjs, build-hero-model.py, build-turntable-models.py, build-say-hi-model.py, graph-map.py
+├── source/     portfolio.glb, the 4 turntable models and say-hi.glb (the 3D "Say hi", built into models/) (never published)
+├── models/     nike-shoe, yerba-mate, youth-affairs, date-cookies .glb (lean turntable models) and say-hi.glb (the 3D "Say hi", 5 letters), all generated from source/
 ├── images/     webp, jpg masters, 1 png master; thumbs/, projects-breakdown/
 ├── videos/     mp4
 ├── fonts/      archivo.woff2, space-mono.woff2
@@ -54,7 +54,7 @@ node tests/lenis-checks.mjs [--control <dist>] [--candidate <dist>] [--k1 <dist>
 
 A good build ends with: `OK  134 files identical to source (85.7 MB) + index.html ... + 16 share-card pages + the modern layer (6 files, 812 KB)` (main.js plus the hero, three, lenis, planes and turntable chunks). The build stops with a list of problems if `content/works.js` is wrong (see below) or if a published copy differs from its source.
 
-The smoke test prints one PASS/FAIL line per check (73 in total: 37 desktop, 36 phone) and ends with `SMOKE TEST PASSED` or `SMOKE TEST FAILED (n)`. It takes about 100 s (software rendering, no GPU) and uses fixed waits, so re-run once before blaming a change.
+The smoke test prints one PASS/FAIL line per check (92 in total: 45 desktop, 47 phone) and ends with `SMOKE TEST PASSED` or `SMOKE TEST FAILED (n)`. It takes about 100 s (software rendering, no GPU) and uses fixed waits, so re-run once before blaming a change.
 
 `tests/lenis-checks.mjs` compares a control build and a candidate build in headless Chromium (software GL, so the numbers are relative, never real-device results): idle rAF per second and GSAP ticker frames (home and an open project panel, desktop and phone; the desktop home page is shown but not judged, it is render-bound in software GL and too noisy), whether Lenis loads (`window.lenis`), the hero hold-drag, plain swipe, turntable drag, panel swipe-down close and the desktop wheel glide. Checks 8 to 10 load the candidate with `?lenis=touch` (phone) and `?lenis=off` (desktop) and judge those cells against the control's default cells when the control ignores the parameters. Checks 11, 12, 14 and 15 cover the project panel on both builds (smooth glide, no class changes on `#panel`, at most one child instance after 20 open/close cycles, touch with `?lenis=touch`, `?lenis=off`). Check 16 (candidate only) covers the shared scroll speed `window.lenis.speed` and the consumer API `window.lenis.add` (sums, sign, exactly 0 at rest, the same speed at a simulated 30 and 60 fps, the clock sleeping and staying awake); check 17 compares End, Home, an anchor link and PageDown on both builds. Checks 18 to 21 cover the L5 follow-ups: a throwing consumer is dropped (18, candidate only), a wheel after GSAP's own ticker went to sleep still moves the page and the panel (19, both builds; an L5 control shows the old swallowed wheel and is not judged), the speed under `?lenis=touch` (20) and the phone menu sheet not counting as the panel (21, candidate only). Checks 22 to 31 (K1, the heading hover wave) run on both builds with the page's frame clock replaced by a manual one, so both builds see identical frames: engine A's font-variation values stay within one step plus 1 % of the axis range of the control's at every frame while the wave runs (22, for `#wt`, the About pull-quote at 30 Hz and the panel title; since P8B-K1-PERF the morph writes in steps, so it is no longer a hash; `?engine=b` is untouched and still equals the control's hash); back at rest no letter keeps a wave style or an inline font-variation value (the control keeps a residual of up to 0.3 wght) and a photo of `#wt` and of the pull-quote equals one of the same heading never hovered within the control's own run-to-run level (23; the panel title is judged by the DOM test only, because a never-hovered panel title is photographed mid-reveal); the ripple order, peak, settle time, frame-rate independence, re-entry continuity and pull-quote locality (24, candidate only); idle cost after a wave (25); the longest project title at three desktop widths causes no layout or scroll-size change (26); reduced motion, `?motion=full` (27), `?kinetic=off` / `on` and its memory (28), a tap on a phone and on a desktop with a touch screen (29), pointerenter listeners after 20 panel open/hover/close cycles (30) and the screen-reader text and heading markup (31). Checks 32 to 35 (P8B-K1-PERF, need `--k1`): the entry letter first moves in the entry frame (32), each letter's offset follows the ideal timing (the K1 build stepped at 1000 Hz) to within 5 % of the peak and under a third of K1's error at 60 and 144 Hz (33), the number of different font-variation strings written stays within the step count (34), and the heading gets no more style writes than K1 (35). It prints one table and a PASS/FAIL line, exits 1 on a regression, and takes well over 10 minutes for a pair. To make a control dist: clone the previous commit into a second folder, then `npm ci && npm run build` there, and pass its `dist` as `--control`. Not part of `npm run test:smoke` and not run by Actions. Check 50 (candidate only) flicks a phone page with real touch events and counts letters carrying a stretch transform: some while it moves, none 3 s after. Checks 36 to 49 (the heading scroll stretch, `--k2`) script the scroll speed (the test writes `window.lenis.speed` every frame of a manual clock and dispatches a scroll event) and compare both builds: the morph frame by frame, the rest state, the stretch and its bounds, the longest title at 1440, 1024, 800 and 1920, the panel title, the hover wave together with the stretch, 20 open/close cycles, phones, reduced motion, `?kinetic=off`, idle cost, layouts per frame and engine B.
 
@@ -97,6 +97,17 @@ python3 tools/build-hero-model.py
 ```
 
 Needs Python 3 and numpy. Run it only when the model changes; on the unchanged model it reproduces the committed file byte for byte.
+
+## Rebuild the "Say hi" model
+
+`models/say-hi.glb` (the 3D "Say hi" in the contact block, fetched only when it nears the screen) is generated from `source/say-hi.glb`:
+
+```bash
+pip install numpy
+python3 tools/build-say-hi-model.py
+```
+
+It orders the 5 letters left to right (S A Y H I), makes every face wind the same way and point outward (the I and Y were wholly inside out; the H was MIXED, 172 of its 304 faces pointed inward, so flipping the whole letter left holes: faces are oriented piece by piece over their shared edges), centres each, scales them all by one factor (a capital is 0.509 units tall, as in the hero) and drops the UVs. Every triangle stays (2,352); 70,212 B. Byte-identical on a rebuild. It prints the letter centres; the positions of the letters in the word are the `SAYHI_LETTERS` table in `src/hero/hero-3d.js` (the file stores no positions, the hero parser ignores node transforms).
 
 ## Rebuild the turntable models
 
@@ -156,11 +167,14 @@ Lenis (`src/scroll/lenis.js`) loads by default on every device, touch included (
 
 Planes do not start with reduced motion at load, with Data Saver (the hero is skipped), without WebGL 2, or with `?planes=off`.
 
+The 3D "Say hi" (P8C-SAYHI-3D) is a third layer on the same world and the same canvas (no second WebGL context). It sits in the contact section: beside the contact column on screens 1000 px wide and up, below it on narrow ones (`.ct-grid` in `css/style.css`, markup at the end of the contact section in `js/script.js`); the footer under it keeps only the small print (tagline, Privacy, Back to top, ©). `run()` in `src/hero/hero-3d.js` runs a second time with that box (`.foot-hi`), the letters (`SAYHI_LETTERS`) and the model, so the parser, material, light, physics constants and touch hold are the hero's own. It differs in four ways: it has no portal ring (the hero's alone); it has no idle float, so once the letters settle nothing is drawn (the loop stops asking for frames); it fetches `models/say-hi.glb` only when the box is one screen height from the viewport (`T.FOOT_NEAR`); and it reads its box fresh once per drawn frame, because the page above it changes height. The box has its final size from the first paint. On screens 1000 px and wider the box spans the whole contact block (label, heading and body, `grid-area` in `css/style.css`), so the word is centred on the block with room above it for tilt and pull; there it uses `T.FOOT_FILL_H` (0.6) of the box height instead of the hero's `FILL_H`, which keeps it about the size it had. The DOM word "Say hi" (decorative, `aria-hidden`) fades once the first 3D frame is drawn and comes back if the 3D stops; every contact link is real DOM in `#contact`. It stays DOM when the canvas is docked (reduced motion; on touch also `?canvas=docked` or no `100lvh`), with `?sayhi=off`, without WebGL 2, with Data Saver, or if the model does not load. `window.__hero3d.foot` shows `{ state, reason }`. The phone Menu sheet takes its Email and social links from `#contact` (`js/polish.js`), not from the footer.
+
 Touch guard (`src/works/planes.js`, `FEEL.GUARD_*`): on touch the fixed canvas is repainted from scroll positions read at frame time while the page scrolls on the compositor, so a slow device sees the cards lag the page. While the page scrolls, the planes measure the gap between their own consecutive draw passes. Eight gaps in a row, at least 70 % of them above 90 ms (under about 11 fps), stop the planes for that load: every card is its plain DOM image again (the same path as a lost WebGL context; `window.__planes.state` is `lost` and `reason` starts with `touch guard`). A gap over 1 s (idle, a one-off stall) is not counted, and a 30 fps device (33 ms gaps) never trips it. Nothing is stored: the next load starts with planes again. `?planes=on` skips the guard for that load; desktop (`(hover: hover) and (pointer: fine)`) never has it. The hero wordmark is not part of it.
 
 | Query | Remembered as | Effect |
 |---|---|---|
 | `?planes=off` / `?planes=on` | `pf_planes` | grid images stay plain DOM / back to planes (and the touch guard is skipped for this load) |
+| `?sayhi=off` / `?sayhi=on` | `pf_sayhi` | the contact block keeps its big DOM "Say hi" and never fetches the model / back to the 3D word |
 | `?canvas=docked` / `?canvas=fixed` | `pf_canvas` | hero uses the old docked canvas / the fixed viewport canvas |
 | `?motion=full` | `pf_motion` | keeps motion on although the OS asks for reduced motion |
 | `?kinetic=off` / `?kinetic=on` | `pf_kinetic` | the heading hover wave (desktop mouse only) and the heading scroll stretch (mouse and touch, see below) are off / back on. This is also their rollback lever |
@@ -191,6 +205,9 @@ Measured in 6f against the end of Phase 5 (`6e914d5`, built in a second clone), 
 | Console errors, page errors, failed requests, HTTP 4xx/5xx over 27 scenarios | 0 | 0 | none |
 
 Eager growth comes from `js/polish.js` (+1,006 B, the close transition; the file ships unminified), partly offset by `js/script.js` (-373 B).
+
+Phase 8C (3D "Say hi" in the contact block), against its base `3ea0f28` built in a second clone, gzip -9 per built file: eager +679 B (the layout and markup only: `css/style.css` +372, `js/polish.js` +88, `js/script.js` +8; nothing of the 3D or the model is eager). Lazy: the hero chunk +1,114 B (10,650 to 11,764); `models/say-hi.glb` 70,212 B raw, 20,580 B gzip, requested only when the box is within one screen height of the viewport (never at load). Draw cost, software GL, NOT a GPU or device figure: 5 draw calls a frame (the hero 9); script time per drawn frame while scrolling about 0.85 to 1.5 ms (hero 0.8 to 1.0), no layout. At rest on screen and off screen: 0 draw calls.
+
 
 Phase 7 (turntable), measured at its close against the 7a base `a995a25` (built in a worktree, same method; the 7a base is itself +842 B eager over the Phase 5 end, mostly the Phase 6 close transition and the `model` fields in `content/works.js`):
 

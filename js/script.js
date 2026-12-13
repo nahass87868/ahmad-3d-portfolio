@@ -501,15 +501,8 @@
   }
 
   function renderShellBottom() {
-    const c = SITE.contacts;
-    const ext = (href, label) =>
-      `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer" data-cur="Go">${label}${ICON_OUT}</a>`;
     return (
-      `<footer class="foot mono"><p>Independent 3D artist shaping ideas into images, motion and atmosphere.</p><div class="foot-links">` +
-      `<a href="mailto:${esc(c.email)}" data-cur="Go">Email${ICON_OUT}</a>` +
-      ext(c.instagram.url, 'Instagram') +
-      ext(c.telegram.url, 'Telegram') +
-      ext(c.whatsapp.url, 'WhatsApp') +
+      `<footer class="foot mono"><p>Independent 3D artist shaping ideas into images, motion and atmosphere.</p><div class="foot-links">` + // the contact links live in #contact: not repeated here
       `<a href="#privacy" data-panel data-cur="Go">Privacy</a></div><span>© 2026 ${esc(SITE.name)}</span></footer>` +
       `<div class="dock"><button class="md mono" id="md" type="button" data-cur="Mode"><i></i><span id="mdName">Dark</span></button>` +
       `<button class="sw mono" id="sw" type="button" data-cur="Scheme"><i></i><i></i><span id="swName">Copper</span></button></div>` +
@@ -579,13 +572,14 @@
         .map((t) => `<li class="mono">${esc(t)}</li>`)
         .join('')}</ul></div>` +
       `<div class="proc"><span class="mono" data-sa>The process</span><ol>${steps}</ol></div></section>\n` +
-      `<section class="s" id="contact" aria-labelledby="ct"><div class="mono lab" data-sa>04 / Contact</div><h2 class="px st" id="ct">Contact</h2>` +
-      `<p class="lead" data-sa>Have a product, a scene, or a half-formed idea? Let's turn it into something with presence.</p>` +
+      `<section class="s" id="contact" aria-labelledby="ct"><div class="ct-grid"><div class="mono lab" data-sa>04 / Contact</div><h2 class="px st" id="ct">Contact</h2>` +
+      `<div class="ct-body"><p class="lead" data-sa>Have a product, a scene, or a half-formed idea? Let's turn it into something with presence.</p>` +
       `<div class="cta" data-sa><a class="btn" href="mailto:${esc(c.email)}" data-cur="Email" data-mag>Email me${ICON_OUT}</a>` +
       `<button class="btn ghost" id="mail" type="button" data-cur="Copy" data-email="${esc(c.email)}">Copy address</button>` +
       `<span class="mono addr">${esc(c.email)}</span></div><span class="stat mono" id="stat" role="status"></span>` +
       `<ul class="clinks" data-sa>${outbound(c.instagram.url, 'Instagram', c.instagram.handle)}${outbound(c.telegram.url, 'Telegram', c.telegram.handle)}${outbound(c.whatsapp.url, 'WhatsApp', 'Message me')}</ul>` +
-      `<p class="mono note" data-sa>${esc(SITE.response)} For a faster hello, find me on social.</p></section>`
+      `<p class="mono note" data-sa>${esc(SITE.response)} For a faster hello, find me on social.</p></div>` +
+      `<div class="foot-hi" aria-hidden="true"><p class="foot-say">Say <span>hi</span></p></div></div></section>`
     );
   }
 

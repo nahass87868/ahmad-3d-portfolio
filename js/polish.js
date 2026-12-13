@@ -347,9 +347,11 @@ html.x-menu-open { overflow: hidden; }
     const sheet = document.createElement('div');
     sheet.className = 'x-sheet'; sheet.id = 'xSheet'; sheet.setAttribute('aria-hidden', 'true');
     const links = $$('.nav nav a').map((a) => '<a href="' + a.getAttribute('href') + '">' + a.textContent + '</a>').join('');
-    const extra = $$('.foot-links a').filter((a) => !a.hasAttribute('data-panel') && !a.classList.contains('x-top')).map((a) => {
-      const ext = a.target === '_blank' ? ' target="_blank" rel="noopener noreferrer"' : '';
-      return '<a href="' + a.getAttribute('href') + '"' + ext + '>' + a.textContent.trim() + '</a>';
+    // the sheet's contact links come from #contact (the footer keeps only Privacy and Back to top): Email, then one per row of the list
+    const mail = $('#contact .cta a[href^="mailto:"]');
+    const extra = (mail ? '<a href="' + mail.getAttribute('href') + '">Email</a>' : '') + $$('#contact .clinks li').map((li) => {
+      const a = $('a', li), label = $('span', li);
+      return a && label ? '<a href="' + a.getAttribute('href') + '" target="_blank" rel="noopener noreferrer">' + label.textContent.trim() + '</a>' : '';
     }).join('');
     sheet.innerHTML = '<nav aria-label="Menu">' + links + '</nav><div class="x-links">' + extra + '</div>';
     document.body.appendChild(sheet);

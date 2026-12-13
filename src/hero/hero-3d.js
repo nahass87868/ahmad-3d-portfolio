@@ -13,6 +13,10 @@ import { createWorld } from '../world/world.js';
  *
  * Files it uses: hero-3d-model.js (your portfolio.glb, baked by tools/build-hero-model.py, as base64 text,
  * so it also works when you open index.html straight from disk).
+ *
+ * P8C-SAYHI-3D: the footer's "Say hi" is the SAME run() a second time (run(THREE, X): X says which region, letters and model), on the world's shared
+ * canvas (no second WebGL context). It starts when the footer is within T.FOOT_NEAR of the screen and fetches models/say-hi.glb (tools/build-say-hi-model.py).
+ * Same parser, material, lights, physics and touch hold; no portal ring (the hero's alone) and no idle float, so it can rest (nothing drawn at rest). Off: ?sayhi=off.
  */
 (() => {
   'use strict';
@@ -87,6 +91,12 @@ import { createWorld } from '../world/world.js';
     TOUCH_OFFSET_PX: 80, // the ring sits this far above the finger
 
     FOV: 30,
+
+    // ── footer "Say hi" (P8C-SAYHI-3D): everything above applies to it too; these only say where its model is and when to fetch it ──
+    FOOT_MODEL: 'models/say-hi.glb', // document-relative, built from source/say-hi.glb by tools/build-say-hi-model.py
+    FOOT_NEAR: '0px 0px 100% 0px', // IntersectionObserver rootMargin: fetch it when the footer is one screen height below the viewport
+    FOOT_TIMEOUT: 20000, // ms: a model that has not arrived by then is dropped (the DOM word stays)
+    FOOT_FILL_H: 0.6, // two-column layout only (viewport 1000 px and up): the box then spans the whole contact block (label to note), so the word uses this much of its height instead of FILL_H and keeps its size, with plenty of room above for tilt and pull
   };
 
   /* Each letter, from your prototype. p: px in the 1200x900 reference image · s: scale · r: rotation in degrees (x, y, z) ·
@@ -103,6 +113,16 @@ import { createWorld } from '../world/world.js';
     { p: [915, 570], s: 1.12, r: [-5, -15, 8], k: [[0, 0, 0.24]] },
   ];
   const REF_SCALE = 375; // reference px per world unit (the 1200x900 image is 3.2 x 2.4 units)
+  /* The footer's letters, in the order tools/build-say-hi-model.py writes them: S A Y H I (SAY over HI, like PORT over FOLIO). Same fields as LETTERS.
+     p: the build script prints the letter centres in this reference (x 146 353 569 885 1054 in one row); here SAY and HI are each centred on x = 600.
+     k: only used if the silhouette fit throws (fitColliders), so a few plain circles. */
+  const SAYHI_LETTERS = [
+    { p: [392, 335], s: 1.0, r: [-10, 14, 6], k: [[0, 0, 0.24]] },
+    { p: [598, 350], s: 1.05, r: [-14, -22, 8], k: [[0, 0, 0.24]] },
+    { p: [810, 340], s: 1.0, r: [-8, 24, -7], k: [[0, 0, 0.24]] },
+    { p: [512, 562], s: 1.05, r: [-5, -18, -6], k: [[0, 0, 0.24]] },
+    { p: [684, 572], s: 1.12, r: [-5, 38, 5], k: [[0, -0.18, 0.07], [0, 0, 0.07], [0, 0.18, 0.07]] },
+  ];
 
   if (!HERO3D.enabled) { resolveReady(); return; }
   const debug = new URLSearchParams(location.search).get('debug') === '1';
@@ -222,7 +242,7 @@ html .hero .px .w:last-of-type { text-align: center; }
 /* while the ring is on screen the X/Y read-out would sit inside it */
 #cur.x-portal #cx { opacity: 0; }
 `;
-  let styleEl, region, ringEl, unfix, disposeWorld, planes, planesAsked, torn; // planes: Phase 6b works planes (lazy chunk)
+  let styleEl, region, ringEl, unfix, disposeWorld, planes, planesAsked, torn, theWorld, foot; // planes: Phase 6b works planes (lazy chunk); theWorld and foot: the footer joins the hero's world (P8C)
   function mountDom(hero) {
     styleEl = document.createElement('style');
     styleEl.id = 'hero3d-css';
@@ -248,6 +268,7 @@ html .hero .px .w:last-of-type { text-align: center; }
     const cur = q('#cur');
     if (cur) cur.classList.remove('x-portal');
     torn = true; if (planes) planes.stop(); // before the world goes: the tiles are DOM images again
+    if (foot) foot.stop(); // the footer's scene, ring and listeners, before the world goes (its DOM word is the fallback)
     if (disposeWorld) disposeWorld(); // last, so the hero is already restored: stops the loop, removes the world's listeners, releases the GL context
   }
 
@@ -301,17 +322,24 @@ html .hero .px .w:last-of-type { text-align: center; }
   /* ══════════════════════════════════════════════════════════════════════════
      3D
      ══════════════════════════════════════════════════════════════════════════ */
-  function run(THREE) {
-    const canvas = q('canvas', region);
-    if (FIXED) { // the canvas leaves the region before the renderer is made; teardown() puts everything back
+  function run(THREE, X) { // X = { region, ringEl, letters, buf?, foot?, world?, fail? }: the hero, or (foot) the footer's second instance on the hero's world
+    const FOOT = !!X.foot, region = X.region, ringEl = X.ringEl, LETTERS = X.letters; // these three shadow the module's hero ones
+    const wide = matchMedia('(min-width: 1000px)'); // the same query as css/style.css: the footer's box is beside the contact column
+    const PORTAL = !FOOT; // the ring that shows the wireframe belongs to the hero; the footer's "Say hi" has none (X.ringEl is then an unattached stand-in, so the shared code needs no null checks)
+    let dead = false;
+    const offs = []; // what stop() undoes (the hero lives as long as the page and never stops)
+    const on = (t, type, fn, o) => { t.addEventListener(type, fn, o); offs.push(() => t.removeEventListener(type, fn, o)); };
+    const bail = (why) => (FOOT ? X.fail(why) : teardown(why)); // a footer failure never takes the hero down
+    const canvas = FOOT ? X.world.renderer.domElement : q('canvas', region);
+    if (FIXED && !FOOT) { // the canvas leaves the region before the renderer is made; teardown() puts everything back
       canvas.classList.add('x-world'); if (TOUCH_FIXED) canvas.classList.add('x-touch'); document.body.appendChild(canvas);
       unfix = () => { removeEventListener('scroll', onScroll); removeEventListener('load', resize); canvas.remove(); };
     }
     const ghost = q('.x-ghost', region);
     const hint = q('.x-h3d-hint', region);
     const cur = q('#cur');
-    const world = createWorld(canvas, FIXED); // the world owns the renderer, the one rAF loop, the pause rules and the quality presets (src/world/world.js)
-    disposeWorld = world.dispose;
+    const world = X.world || createWorld(canvas, FIXED); // the world owns the renderer, the one rAF loop, the pause rules and the quality presets (src/world/world.js)
+    if (!FOOT) { disposeWorld = world.dispose; theWorld = world; }
     const renderer = world.renderer;
     THREE.ColorManagement.enabled = false; // keeps r128-style colour so the hero looks exactly as before (set before any colour is made)
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -343,7 +371,7 @@ html .hero .px .w:last-of-type { text-align: center; }
         return g;
       });
     }
-    const geos = parseGLB(Uint8Array.from(atob(window.__HERO3D_GLB__), (c) => c.charCodeAt(0)).buffer);
+    const geos = parseGLB(X.buf || Uint8Array.from(atob(window.__HERO3D_GLB__), (c) => c.charCodeAt(0)).buffer);
     if (geos.length !== LETTERS.length) throw new Error('expected ' + LETTERS.length + ' letters, found ' + geos.length);
 
     /* ── materials: one clay for every letter; the mesh overlay is clipped to the ring by a fragment discard ── */
@@ -439,10 +467,9 @@ html .hero .px .w:last-of-type { text-align: center; }
       const geo = geos[i];
       geo.scale(1, T.THICK, 1); geo.rotateX(Math.PI / 2); geo.center(); // chunkier, stand upright (letter up was -Z), pivot at its centre
       const solid = new THREE.Mesh(geo, clay);
-      const wire = new THREE.Mesh(geo, wireMat);
-      wire.renderOrder = 1; wires.push(wire);
       const grp = new THREE.Group();
-      grp.add(solid, wire);
+      grp.add(solid);
+      if (PORTAL) { const wire = new THREE.Mesh(geo, wireMat); wire.renderOrder = 1; wires.push(wire); grp.add(wire); } // the footer has no ring, so no wire pass
       let fit = null;
       try { fit = fitColliders(geo, f); } catch (err) { console.warn('[hero-3d] colliders for letter ' + i + ' fell back to the table:', err.message); }
       const kk = fit ? fit.k : f.k;
@@ -519,8 +546,8 @@ html .hero .px .w:last-of-type { text-align: center; }
     }
     clay.color.copy(clayTarget.set(root.dataset.theme === 'light' ? T.CLAY_LIGHT : T.CLAY_DARK)); // first paint; readTheme tints it
     let themeRaf = 0;
-    new MutationObserver(() => { if (!themeRaf) themeRaf = requestAnimationFrame(() => { themeRaf = 0; readTheme(); }); })
-      .observe(root, { attributes: true, attributeFilter: ['data-theme', 'style'] });
+    const themeMo = new MutationObserver(() => { if (!themeRaf) themeRaf = requestAnimationFrame(() => { themeRaf = 0; if (!dead) readTheme(); }); });
+    themeMo.observe(root, { attributes: true, attributeFilter: ['data-theme', 'style'] });
 
     /* ── state ── */
     const S = { w: 1, h: 1, dpr: Math.min(devicePixelRatio || 1, world.quality.dpr), vW: 3.2, vH: 2.4,
@@ -530,6 +557,7 @@ html .hero .px .w:last-of-type { text-align: center; }
     const ringOpenR = () => clamp(S.h * 0.3, 60, T.RING_OPEN_MAX);
     let rect = FIXED ? { left: 0, top: 0, width: 1, height: 1 } : region.getBoundingClientRect(); // FIXED: the region in viewport px, from the cache below
     const V = { w: 1, h: 1, dpr: 0 }; // FIXED: the canvas is the viewport (CSS px)
+    if (FOOT) { const sz = renderer.getSize(new THREE.Vector2()); V.w = sz.x; V.h = sz.y; V.dpr = S.dpr = renderer.getPixelRatio(); } // joins the canvas as the hero left it (pixel ratio included): measure() reallocates the buffer only on a real change
     let pageLeft = 0, pageTop = 0; // FIXED: the region's place in the page, read once per resize so no frame asks the layout for it
 
     function measure() { // FIXED. Runs from the ResizeObserver, where the layout is clean
@@ -541,16 +569,20 @@ html .hero .px .w:last-of-type { text-align: center; }
         V.w = vw; V.h = vh; V.dpr = S.dpr;
         renderer.setPixelRatio(S.dpr); renderer.setSize(V.w, V.h, false);
       }
-      place(); setView(seen());
+      place(); if (!FOOT) setView(seen()); // the footer's view comes from its IntersectionObserver
     }
-    function place() { rect.left = pageLeft - scrollX; rect.top = pageTop - scrollY; } // the scroll offset is not a layout query
+    function place() { // the scroll offset is not a layout query. The footer sits far down a page whose height changes (grid filters, images), so it reads its box fresh, once per drawn frame
+      if (FOOT) { const r = region.getBoundingClientRect(); rect.left = r.left; rect.top = r.top; return; }
+      rect.left = pageLeft - scrollX; rect.top = pageTop - scrollY;
+    }
     function seen() { return rect.top < V.h && rect.top + S.h > 0; }
     function setView(v) { // FIXED: decided from the cached rectangle, so it is right in the same frame as the scroll (no observer delay)
       if (v === layer.inView) return;
       layer.view(v); // the world records it, tells layer.visible() and hides the fixed canvas when nothing is in view
     }
-    function onScroll() { place(); setView(seen()); S.force = true; wake(); }
+    function onScroll() { if (FOOT) { S.force = true; wake(); return; } place(); setView(seen()); S.force = true; wake(); } // wake() does nothing while the footer is off screen
     function resize() {
+      if (dead) return;
       if (FIXED) measure();
       else {
         rect = region.getBoundingClientRect();
@@ -559,12 +591,13 @@ html .hero .px .w:last-of-type { text-align: center; }
       }
       const aspect = S.w / S.h;
       camera.aspect = aspect;
-      S.vH = Math.max(ch / T.FILL_H, cw / (T.FILL_W * aspect)); // the cluster fills the region, whatever its shape
+      const fillH = FOOT && wide.matches ? T.FOOT_FILL_H : T.FILL_H; // the footer's word beside the contact column (see T.FOOT_FILL_H)
+      S.vH = Math.max(ch / fillH, cw / (T.FILL_W * aspect)); // the cluster fills the region, whatever its shape
       S.vW = S.vH * aspect;
       camera.position.set(ccx, ccy, S.vH / 2 / Math.tan((T.FOV / 2) * d2r));
       camera.updateProjectionMatrix();
       const fs = Math.min(S.h * 0.5, (S.w * 0.9) / 3.1);
-      ghost.style.fontSize = fs + 'px';
+      if (ghost) ghost.style.fontSize = fs + 'px';
       S.force = true;
       wake();
     }
@@ -584,15 +617,15 @@ html .hero .px .w:last-of-type { text-align: center; }
 
     /* ── input ── */
     if (FINE && !reduced) {
-      addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; setPointer(e.clientX, e.clientY); wake(); }, { passive: true });
-      addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') setPointer(e.clientX, e.clientY); }, { passive: true });
-      root.addEventListener('mouseleave', clearPointer);
+      on(window, 'pointermove', (e) => { if (e.pointerType !== 'mouse') return; setPointer(e.clientX, e.clientY); wake(); }, { passive: true });
+      on(window, 'pointerdown', (e) => { if (e.pointerType === 'mouse') setPointer(e.clientX, e.clientY); }, { passive: true });
+      on(root, 'mouseleave', clearPointer);
     }
     const hold = { timer: 0, on: false, id: -1, sx: 0, sy: 0 };
     if (TOUCH && HERO3D.touchHold && !reduced) {
       let used = false;
       try { used = sessionStorage.getItem('hero3d_hint') === '1'; } catch (e) { /* private mode */ }
-      if (used) hint.classList.add('x-hide');
+      if (used && hint) hint.classList.add('x-hide');
       // the ring is held above the finger and kept fully inside the frame (both directions)
       const place = (e) => {
         const r = region.getBoundingClientRect(), rr = Math.min(ringOpenR(), r.width / 2, r.height / 2);
@@ -608,7 +641,7 @@ html .hero .px .w:last-of-type { text-align: center; }
         hold.timer = setTimeout(() => {
           hold.on = true; place(e); // the first position is where the finger rests
           if (navigator.vibrate) navigator.vibrate(10);
-          hint.classList.add('x-hide'); // the hint disappears as soon as the hold starts, and stays gone this session
+          if (hint) hint.classList.add('x-hide'); // the hint disappears as soon as the hold starts, and stays gone this session
           try { sessionStorage.setItem('hero3d_hint', '1'); } catch (err) { /* ignore */ }
           wake();
         }, T.HOLD_MS);
@@ -642,7 +675,7 @@ html .hero .px .w:last-of-type { text-align: center; }
     function frame(now) {
       // calm = only the idle float is moving: skip frames until 1/IDLE_FPS has passed (3 ms slack for rAF jitter)
       if (S.calm && !S.force && now - S.drawn < 1000 / T.IDLE_FPS - 3) { wake(); return; }
-      try { tick(now); } catch (err) { teardown('runtime error: ' + (err && err.message)); }
+      try { tick(now); } catch (err) { bail('runtime error: ' + (err && err.message)); }
     }
     function tick(now) {
       S.force = false; S.drawn = now;
@@ -667,7 +700,7 @@ html .hero .px .w:last-of-type { text-align: center; }
       I.rr += (target - I.rr) * T.RING_EASE;
       const px = I.mx + rect.left, py = I.my + rect.top;
       if (I.mx > -900) { I.cx += (px - I.cx) * T.RING_FOLLOW; I.cy += (py - I.cy) * T.RING_FOLLOW; }
-      const showRing = !reduced && HERO3D.portal && !off && I.mx > -900 && (TOUCH ? hold.on : I.inside);
+      const showRing = PORTAL && !reduced && HERO3D.portal && !off && I.mx > -900 && (TOUCH ? hold.on : I.inside);
       ringEl.style.opacity = showRing ? 1 : 0;
       if (showRing) {
         ringEl.style.width = ringEl.style.height = I.rr * 2 + 'px';
@@ -684,45 +717,121 @@ html .hero .px .w:last-of-type { text-align: center; }
         const dx = I.wx - p.pos.x, dy = I.wy - p.pos.y, inf = p.inf;
         p.z += (inf * T.LIFT - p.z) * T.EASE;
         p.ro.x += (-dy * T.TILT * inf - p.ro.x) * T.EASE; p.ro.y += (dx * T.TILT * inf - p.ro.y) * T.EASE;
-        const fy = reduced ? 0 : Math.sin(t * 0.9 + i * 1.3) * T.FLOAT_Y, fr = reduced ? 0 : Math.sin(t * 0.7 + i) * T.FLOAT_ROLL;
+        const fy = reduced || FOOT ? 0 : Math.sin(t * 0.9 + i * 1.3) * T.FLOAT_Y, fr = reduced || FOOT ? 0 : Math.sin(t * 0.7 + i) * T.FLOAT_ROLL; // the footer has no idle float: it can come to rest
         p.g.position.set(p.pos.x, p.pos.y + fy, p.z);
         p.g.rotation.set(p.r.x + p.ro.x, p.r.y + p.ro.y, p.r.z + fr);
       });
       if (FIXED) world.renderRegion(scene, camera, rect.left, rect.top, S.w, S.h); else renderer.render(scene, camera);
-      if (FIXED && !planesAsked) { planesAsked = true; import('../works/planes.js').then((m) => { if (!torn) planes = m.startPlanes(world, THREE); }).catch(() => {}); } // after the first drawn frame
+      if (FOOT && !shown) { shown = true; region.classList.add('x-on'); } // the DOM word gives way once the first frame is drawn
+      if (FIXED && !FOOT && !planesAsked) { planesAsked = true; import('../works/planes.js').then((m) => { if (!torn) planes = m.startPlanes(world, THREE); }).catch(() => {}); } // after the first drawn frame
 
       // adaptive quality: sustained slow frames step the pixel ratio down toward 1
       if (!wasCalm) { S.ema += (Math.min(60, gap) - S.ema) * 0.05; S.slow = S.ema > 26 ? S.slow + 1 : 0; } // calm frames are slow on purpose
       if (S.slow > 90 && S.dpr > 1) { S.dpr = Math.max(1, S.dpr - 0.25); S.slow = 0; resize(); }
       const moving = P.some((p) => Math.abs(p.vel.x) + Math.abs(p.vel.y) > 0.002 || p.inf > 0.001 || Math.abs(p.z) > 0.001);
       S.calm = !moving && !near && !showRing && !hold.on && !colourBusy && Math.abs(I.rr - target) <= 0.3;
-      if (!reduced || moving || near || Math.abs(I.rr - target) > 0.3) wake();
+      if (FOOT) { // at rest means nothing CHANGES: a pointer that stays put (pull held) draws the same picture again, and letters pressed together by it keep trading tiny pushes, so only a real move or an easing in progress counts
+        let settling = false;
+        for (let i = 0; i < P.length; i++) {
+          const p = P[i], mv = Math.abs(p.pos.x - lp[i * 2]) + Math.abs(p.pos.y - lp[i * 2 + 1]);
+          lp[i * 2] = p.pos.x; lp[i * 2 + 1] = p.pos.y;
+          if (mv > 0.0004 || Math.abs(p.z - p.inf * T.LIFT) > 0.001 || Math.abs(p.ro.x + (I.wy - p.pos.y) * T.TILT * p.inf) > 0.001 || Math.abs(p.ro.y - (I.wx - p.pos.x) * T.TILT * p.inf) > 0.001) settling = true;
+        }
+        S.calm = !settling && !colourBusy;
+      }
+      if (FOOT ? !S.calm : !reduced || moving || near || Math.abs(I.rr - target) > 0.3) wake(); // the footer stops asking for frames when nothing moves
     }
     // FIXED: another layer drew and the canvas was cleared: draw the current scene again, no stepping
     function redraw() {
-      try { place(); world.renderRegion(scene, camera, rect.left, rect.top, S.w, S.h); } catch (err) { teardown('runtime error: ' + (err && err.message)); }
+      try { place(); world.renderRegion(scene, camera, rect.left, rect.top, S.w, S.h); } catch (err) { bail('runtime error: ' + (err && err.message)); }
     }
     /* ── life-cycle ── */
-    const layer = world.add({ frame, visible: (shown) => { if (shown) { S.last = 0; wake(); } else { hideUi(); S.acc = 0; S.last = 0; } }, urgent: () => S.force, redraw, lost: () => teardown('WebGL context was lost') });
+    const layer = world.add({ frame, visible: (shown) => { if (shown) { S.last = 0; wake(); } else { hideUi(); S.acc = 0; S.last = 0; } }, urgent: () => S.force, redraw, lost: () => bail('WebGL context was lost') });
+    let shown = false; // the footer: has a frame been drawn (the DOM word then fades)
+    const lp = new Float32Array(LETTERS.length * 2); // the footer: where each letter stood at the last frame (rest = no letter moved)
     readTheme();
+    let io = null;
     if (!FIXED) new IntersectionObserver((en) => layer.view(en[0].isIntersecting)).observe(region);
+    else if (FOOT) { layer.view(false); io = new IntersectionObserver((en) => layer.view(en[en.length - 1].isIntersecting)); io.observe(region); } // in view only while the box is on screen
     const ro = new ResizeObserver(resize);
     ro.observe(region);
     if (FIXED) { // anything that can move the region, or change the viewport, re-measures it
-      [canvas, q('.hero'), q('#heroName')].forEach((el) => el && ro.observe(el));
-      addEventListener('scroll', onScroll, { passive: true });
-      addEventListener('load', resize);
+      (FOOT ? [canvas] : [canvas, q('.hero'), q('#heroName')]).forEach((el) => el && ro.observe(el));
+      on(window, 'scroll', onScroll, { passive: true });
+      on(window, 'load', resize);
       if (document.fonts) document.fonts.ready.then(resize);
     }
     resize();
 
     // the canvas fades in with the hero sequence (body.go), so the letters arrive with the name, not behind the intro curtain
     const show = () => { region.classList.add('x-on'); if (FIXED) canvas.classList.add('x-on'); wake(); };
-    if (reduced || document.body.classList.contains('go')) show();
+    if (FOOT) wake(); // nothing to fade in: the canvas is the hero's, and the first drawn frame fades the DOM word (tick)
+    else if (reduced || document.body.classList.contains('go')) show();
     else {
       const mo = new MutationObserver(() => { if (document.body.classList.contains('go')) { mo.disconnect(); show(); } });
       mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
       setTimeout(() => { mo.disconnect(); show(); }, 9000); // failsafe
+    }
+    // the footer's way out (hero teardown, a footer failure, context loss): its listeners, observers, ring and GPU objects; the shared renderer and canvas stay the world's
+    return function stop() {
+      if (dead) return;
+      dead = true;
+      offs.forEach((f) => f());
+      ro.disconnect(); themeMo.disconnect(); if (io) io.disconnect();
+      layer.view(false); // the layer stays registered (the world has no remove) but is never in view again, so it is never asked for a frame
+      region.classList.remove('x-on');
+      ringEl.remove();
+      geos.forEach((g) => g.dispose()); clay.dispose(); wireMat.dispose();
+    };
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════════
+     the footer's "Say hi" (P8C-SAYHI-3D). The markup is in js/script.js (renderShellBottom): a real h2 inside .foot-hi, a box with its final size from the
+     first paint (css/style.css), so nothing shifts when the 3D arrives. This only runs run() a second time into that box.
+     Nothing happens (the DOM word stays) when: ?sayhi=off, the canvas is docked (reduced motion; on touch ?canvas=docked or no 100lvh), or the model does not arrive.
+     ══════════════════════════════════════════════════════════════════════════ */
+  function startFoot() {
+    const fs = (status.foot = { state: 'off', reason: '' }); // window.__hero3d.foot
+    const out = (state, reason) => { fs.state = state; fs.reason = reason; };
+    let sw = null;
+    try {
+      sw = new URLSearchParams(location.search).get('sayhi');
+      if (sw === 'off') localStorage.setItem('pf_sayhi', 'off');
+      else if (sw === 'on') localStorage.removeItem('pf_sayhi');
+      else if (sw === null) sw = localStorage.getItem('pf_sayhi');
+    } catch (e) { /* storage blocked */ }
+    if (sw === 'off') return out('off', '?sayhi=off');
+    if (!FIXED) return out('off', 'the canvas is docked (reduced motion; on touch also ?canvas=docked or no 100lvh): the DOM word stays');
+    const box = q('.foot-hi');
+    if (!box || !theWorld) return out('off', 'no footer box');
+    out('waiting', '');
+    const io = new IntersectionObserver((en) => {
+      if (!en.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      load();
+    }, { rootMargin: T.FOOT_NEAR });
+    io.observe(box);
+    let stopRun = null;
+    const stop = () => { // idempotent
+      if (fs.state === 'waiting' || fs.state === 'loading' || fs.state === 'running') out('off', 'stopped');
+      io.disconnect();
+      if (stopRun) { stopRun(); stopRun = null; }
+      box.classList.remove('x-on');
+    };
+    const fail = (why) => { stop(); out('failed', why); console.info('[hero-3d] footer: ' + why); };
+    foot = { stop };
+    function load() {
+      out('loading', '');
+      const ac = new AbortController(), timer = setTimeout(() => ac.abort(), T.FOOT_TIMEOUT);
+      fetch(T.FOOT_MODEL, { signal: ac.signal })
+        .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+        .then((buf) => {
+          clearTimeout(timer);
+          if (torn || fs.state !== 'loading') return;
+          stopRun = run(THREE, { foot: true, world: theWorld, region: box, ringEl: document.createElement('div'), letters: SAYHI_LETTERS, buf, fail }); // no ring in the footer: the div is never attached
+          out('running', '');
+        })
+        .catch((err) => { clearTimeout(timer); fail('model: ' + (err && err.message)); });
     }
   }
 
@@ -740,8 +849,9 @@ html .hero .px .w:last-of-type { text-align: center; }
       .then(() => {
         if (!window.__HERO3D_GLB__) throw new Error('3D files missing');
         try {
-          run(THREE);
+          run(THREE, { region, ringEl, letters: LETTERS });
           note('running', '');
+          startFoot();
         } catch (err) {
           teardown('startup error: ' + (err && err.message));
         }

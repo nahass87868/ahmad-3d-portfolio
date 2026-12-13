@@ -62,7 +62,7 @@ Status: parked.
 
 ## B7. Expand the footer into a second hero section
 
-Status: selected 2026-11-30: merged into Phase 8 stage 3 (footer "Say hi" 3D, `source/say-hi.glb`); see CONTEXT section 8.
+Status: selected 2026-11-30: merged into Phase 8 stage 3 (footer "Say hi" 3D, `source/say-hi.glb`); see CONTEXT section 8. P8C-SAYHI-3D DELIVERED 2026-12-11; becomes done when the owner has checked it on the devices (CONTEXT section 7).
 - Desired: make the footer substantially larger and more prominent, treated like another hero section rather than a small closing strip.
 
 ## B8. Change the site font system
