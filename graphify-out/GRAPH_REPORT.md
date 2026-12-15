@@ -1,11 +1,11 @@
-# Graph Report - ahmad-3d-portfolio  (2026-12-13)
+# Graph Report - ahmad-3d-portfolio  (2026-12-14)
 
 ## Corpus Check
 - 28 files · ~0 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 640 nodes · 974 edges · 34 communities (24 shown, 10 thin omitted)
+- 642 nodes · 976 edges · 34 communities (24 shown, 10 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 47 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -14,17 +14,17 @@
 -  + graph-map.py
 - hero-3d.js + main.js
 - script.js
-- breakdown.js + fixes.js
+- extras.js + fixes.js
 - package.json + lenis.js
-- deploy.yml
 - smoke.mjs + 
+- deploy.yml
 - polish.js
 - build-site.mjs + 
 - planes.js
 - lenis-checks.mjs
 - premium.js
 - turntable.js
-- extras.js
+- breakdown.js
 - script.js
 - hero-3d.js
 - script.js + build-site.mjs
@@ -76,17 +76,21 @@ Nodes (20): accessor(), main(), pad4(), read_glb(), accessor(), main(), orient()
 Cohesion: 0.05
 Nodes (15): fitName(), teardown(), watchName(), lenisQ, motionParam, panelEl, ttQ, createWorld() (+7 more)
 
+### Community 4 - "extras.js + fixes.js"
+Cohesion: 0.07
+Nodes (9): initAvailability(), initBackToTop(), initCopyLabel(), initCursorIdle(), initFilterTransition(), initNavActive(), initScrollProgress(), initToolbarTips() (+1 more)
+
 ### Community 5 - "package.json + lenis.js"
 Cohesion: 0.07
 Nodes (23): dependencies, lenis@1.3.29, three@0.186.1, description, devDependencies, playwright-core@1.65.1, vite@8.3.5, engines (+15 more)
 
-### Community 6 - "deploy.yml"
+### Community 6 - "smoke.mjs + "
+Cohesion: 0.06
+Nodes (8): DIST, server, TYPES, window.__pre, window.__rvMax, window.__ttDraws, window.__ttGl, window.__vtN
+
+### Community 7 - "deploy.yml"
 Cohesion: 0.06
 Nodes (31): runs-on, steps, concurrency, cancel-in-progress, group, environment, needs, runs-on (+23 more)
-
-### Community 7 - "smoke.mjs + "
-Cohesion: 0.06
-Nodes (7): DIST, server, TYPES, window.__pre, window.__ttDraws, window.__ttGl, window.__vtN
 
 ### Community 9 - "build-site.mjs + "
 Cohesion: 0.08
@@ -107,10 +111,6 @@ Nodes (4): initIndex(), initPortrait(), initProject(), whenReady()
 ### Community 13 - "turntable.js"
 Cohesion: 0.09
 Nodes (5): mountTurntable(), tick(), wake(), parseGLB(), T
-
-### Community 14 - "extras.js"
-Cohesion: 0.13
-Nodes (9): initAvailability(), initBackToTop(), initCopyLabel(), initCursorIdle(), initFilterTransition(), initNavActive(), initScrollProgress(), initToolbarTips() (+1 more)
 
 ### Community 15 - "script.js"
 Cohesion: 0.15
@@ -161,19 +161,19 @@ Cohesion: 0.67
 Nodes (3): k2Idle(), measureK2(), touchStretchReal()
 
 ## Knowledge Gaps
-- **32 isolated node(s):** `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cls`, `window.__cm`, `window.__d` (+27 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 370 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **33 isolated node(s):** `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cls`, `window.__cm`, `window.__d` (+28 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 372 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `window.__WORKS__` connect `works.js` to `lenis-checks.mjs`, `hero-3d.js + main.js`, `script.js`, `smoke.mjs + `, `build-site.mjs + `?**
-  _High betweenness centrality (0.289) - this node is a cross-community bridge._
+  _High betweenness centrality (0.288) - this node is a cross-community bridge._
 - **Are the 7 inferred relationships involving `start()` (e.g. with `boot()` and `stepCards()`) actually correct?**
   _`start()` has 7 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cls` to the rest of the system?**
-  _32 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _33 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `lenis-checks.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.029411764705882353 - nodes in this community are weakly interconnected._
 - **Why does `window.__turntable` connect `hero-3d.js + main.js` to `script.js`, `turntable.js`, `smoke.mjs + `?**

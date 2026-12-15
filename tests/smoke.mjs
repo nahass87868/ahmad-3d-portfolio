@@ -116,6 +116,24 @@ for (const [profile, ctxOpts] of [
     const lost = await p3.evaluate(() => ({ pl: document.querySelectorAll('.tile.x-pl').length, st: window.__planes && window.__planes.state }));
     check(profile, 'forced context loss: no plane tiles remain, state lost', again && lost.pl === 0 && lost.st === 'lost', JSON.stringify(lost));
     await p3.evaluate(() => localStorage.removeItem('pf_planes')); await p3.close();
+    // P8D1-REVEAL-STATE: state only. The tiles' fade is slowed to 8 s, so a card's first drawn frame is below 0.2 opacity whatever the sandbox's speed.
+    const p4 = await ctx.newPage();
+    await p4.addInitScript(() => { window.__rvMax = 0; setInterval(() => { const P = window.__planes; if (P && P.revealing > window.__rvMax) window.__rvMax = P.revealing; }, 50); document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '[data-sa]{transition-duration:8s !important}'; document.head.appendChild(s); }); });
+    const plain = profile === 'phone' ? '?planes=on' : '';
+    const rvState = () => p4.evaluate(() => { const P = window.__planes || {}; return { st: P.state, reveal: P.reveal, now: P.revealing, max: window.__rvMax, pl: document.querySelectorAll('.tile.x-pl').length, mem: localStorage.getItem('pf_reveal') }; });
+    await p4.goto(base + plain); await toWorks(p4); await planesOn(p4);
+    await p4.waitForFunction(() => window.__rvMax > 0 && window.__planes.revealing === 0, null, { timeout: 40000, polling: 250 }).catch(() => {});
+    await p4.waitForTimeout(3000);
+    const rvOn = await rvState();
+    const rvDraws = await p4.evaluate(() => new Promise((res) => { const G = WebGL2RenderingContext.prototype, de = G.drawElements, da = G.drawArrays; let n = 0; G.drawElements = function (...a) { n++; return de.apply(this, a); }; G.drawArrays = function (...a) { n++; return da.apply(this, a); }; setTimeout(() => { G.drawElements = de; G.drawArrays = da; res(n); }, 1000); }));
+    check(profile, 'reveal state plays, ends, layer idle', rvOn.reveal === 'on' && rvOn.max > 0 && rvOn.now === 0 && rvOn.pl > 0 && rvDraws === 0, JSON.stringify({ ...rvOn, draws: rvDraws }));
+    const offRuns = [];
+    for (const url of ['?reveal=off' + (plain && '&planes=on'), plain]) { // the second load has no ?reveal: the switch is remembered
+      await p4.goto(base + url); await toWorks(p4); await planesOn(p4); await p4.waitForTimeout(1500);
+      offRuns.push(await rvState());
+    }
+    check(profile, '?reveal=off: no card plays, planes stay on, the switch is remembered', offRuns.every((r) => r.reveal === 'off' && r.max === 0 && r.now === 0 && r.st === 'on' && r.pl > 0 && r.mem === 'off'), JSON.stringify(offRuns));
+    await p4.evaluate(() => localStorage.removeItem('pf_reveal')); await p4.close();
     // P8B-TOUCH-PLANES-GUARD. The frame clock is injected: requestAnimationFrame hands out a time that advances by the next gap per frame, so the cadence does not depend on the sandbox's speed. The page scrolls 25 px per frame.
     const guardRun = async (query, gaps) => {
       const pg = await ctx.newPage();

@@ -10,10 +10,12 @@
  * (reverses from where it is), then smoothstepped; at rest every uniform is 0 and the shader takes the 6c path.
  * Phase 6e: while polish.js runs its reverse View Transition on close (html.x-vt-close, the card carries data-x-hold) that one card stays its DOM image (vtHold); it is a plane again once the class is gone.
  * Switch: ?planes=off | on (remembered in localStorage pf_planes; ?planes=on clears it).
+ * Entry reveal (8D stage 1, state only: nothing is drawn differently yet): each card decides once, at its first drawn frame, whether it plays (rv); ?reveal=off | on (remembered in pf_reveal).
  * Touch guard (P8B-TOUCH-PLANES-GUARD): on touch (not with ?planes=on) the planes watch their own cadence while the page scrolls. GUARD_N scroll-driven draw passes in a row, GUARD_FRAC of the
  * gaps between them slower than GUARD_SLOW_MS, and the planes stop for this load through fail() (every card is its DOM image again). A gap over GUARD_STALE_MS (idle, a one-off stall) is not counted.
  * Nothing is stored: the next load starts fresh. The fixed canvas is repainted from scroll positions read at frame time while the page scrolls on the compositor, so a slow device sees the cards lag the page.
- * window.__planes (the 8th window global) = { state: 'on'|'off'|'lost', reason, guard, tiles, ready, last }
+ * window.__planes (the 8th window global) = { state: 'on'|'off'|'lost', reason, guard, reveal, revealing, tiles, ready, last }
+ *   reveal: 'on' | 'off' (the switch); revealing: cards playing their reveal in the last pass (0 at rest).
  *   guard: the touch guard is armed (touch device, no ?planes=on); tripped = state 'lost' with a reason starting 'touch guard'.
  *   tiles: tiles found; ready: tiles in plane mode now; last[i]: the last drawn rectangle of tile i, { x, y, w, h } in CSS px (reused objects).
  */
@@ -37,6 +39,9 @@ const FEEL = {
   NEAR: '100%', // tiles within this margin (of the viewport height) above and below are planes
   FAR_VH: 2, // touch: textures further than this many viewport heights away are disposed
   SETTLE_FRAMES: 3, // frames without any change before the layer goes idle
+  REVEAL_MS: 1200, // entry reveal: length of a card's own clock
+  REVEAL_EASE: [0.35, 0.1, 0.25, 1], // entry reveal: cubic-bezier of that clock
+  REVEAL_START_O: 0.2, // entry reveal: a card plays only if its opacity is still below this at its first drawn frame (a visible card never plays)
   AFTER_CLICK_MS: 1500, // keep drawing this long after a filter or Grid/Index click (the Grid/Index fade is a GSAP tween: no event marks its end)
   UPLOADS_PER_FRAME: 1,
   GUARD_N: 8, GUARD_SLOW_MS: 90, GUARD_FRAC: 0.7, GUARD_STALE_MS: 1000, // touch guard: verdict every 8 gaps between consecutive scroll-driven draw passes; 70 % of them above 90 ms (under about 11 fps) stops the planes; a gap over 1 s is not counted. A 30 fps device has 33 ms gaps
@@ -97,10 +102,19 @@ const smooth = (v) => v * v * (3 - 2 * v);
 const ramp = (v, to, d) => (to > v ? Math.min(to, v + d) : Math.max(to, v - d)); // v moves towards `to` by at most d
 
 export function startPlanes(world, THREE) {
-  const P = (window.__planes = { state: 'off', reason: 'starting', guard: false, tiles: 0, ready: 0, last: [] });
+  const P = (window.__planes = { state: 'off', reason: 'starting', guard: false, reveal: 'on', revealing: 0, tiles: 0, ready: 0, last: [] });
   const root = document.documentElement, renderer = world.renderer, grid = document.getElementById('grid');
   const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const stop = (reason) => { P.state = 'off'; P.reason = reason; return null; };
+
+  let rsw = null; // read before ?planes so that it is remembered even when the planes are off
+  try {
+    rsw = new URLSearchParams(location.search).get('reveal');
+    if (rsw === 'off') localStorage.setItem('pf_reveal', 'off');
+    else if (rsw === 'on') localStorage.removeItem('pf_reveal');
+    else if (rsw === null) rsw = localStorage.getItem('pf_reveal');
+  } catch (e) { /* storage blocked */ }
+  if (rsw === 'off') P.reveal = 'off';
 
   let sw = null;
   try {
@@ -118,6 +132,7 @@ export function startPlanes(world, THREE) {
     near: false, pl: false, draw: false, bad: false, rect: null, o: 1, sz: 1, tex: null, mat: null, mesh: null, src: '', aspect: 1,
     bw: 1, rad: 0, x: 0, y: 0, w: 0, h: 0, op: -1, zoom: 1, hv: 1, hFrom: 1, hTo: 1, hT0: 0, hDur: 0,
     bl: 0, bUp: false, ln: 0, pr: 0, isHov: false, lu: 0.5, lv: 0.5, // 6d: blur pulse, lens and press progress (0..1), pulse rising, hovered last frame, lens centre in card uv
+    rv: P.reveal === 'off' ? 2 : 0, rt0: 0, rp: 1, // reveal: 0 undecided, 1 playing, 2 over or never; start time; eased progress (not drawn yet)
   })).filter((r) => r.th && r.img);
   if (!recs.length) return stop('no tiles');
   const byTile = new Map(recs.map((r) => [r.tile, r]));
@@ -184,12 +199,12 @@ export function startPlanes(world, THREE) {
   const allowed = () => !root.classList.contains('vp-off') && !!document.getElementById('polish-css');
   function sync() { // false while a viewport mode switches motion off: every tile is its DOM image
     if (allowed()) { if (P.state === 'off') { P.state = 'on'; P.reason = ''; root.classList.add('x-planes'); } return true; }
-    if (P.state === 'on') { P.state = 'off'; P.reason = 'vp-off'; for (const r of recs) { dropPl(r); clearFx(r); r.draw = false; if (r.mesh) r.mesh.visible = false; } P.ready = 0; hadDrawn = false; layer.view(false); }
+    if (P.state === 'on') { P.state = 'off'; P.reason = 'vp-off'; P.revealing = 0; for (const r of recs) { dropPl(r); clearFx(r); r.draw = false; if (r.mesh) r.mesh.visible = false; } P.ready = 0; hadDrawn = false; layer.view(false); }
     return false;
   }
   function fail(reason) { // terminal: everything back to DOM images, everything disposed
     if (P.state === 'lost') return;
-    P.state = 'lost'; P.reason = reason; P.ready = 0;
+    P.state = 'lost'; P.reason = reason; P.ready = P.revealing = 0;
     ac.abort(); io.disconnect(); far.disconnect(); ro.disconnect(); mo.disconnect();
     for (const r of recs) { dropTex(r); if (r.mat) r.mat.dispose(); }
     geo.dispose(); style.remove(); root.classList.remove('x-planes');
@@ -214,7 +229,7 @@ export function startPlanes(world, THREE) {
       r.sz = parseFloat(r.tile.style.getPropertyValue('--x-z')) || 1; // initImageZoom's own value (desktop only)
     }
     // 2. UPDATE (uniforms, textures): no DOM access
-    let moved = false, busy = false, uploads = 0;
+    let moved = false, busy = false, uploads = 0, playing = 0;
     const dt = now - wT, fdt = dt <= 0 ? 0 : dt < FEEL.GAP_MS ? dt : FEEL.FIRST_MS; // frame time of the 6d ramps
     const scrolled = sy !== wY; // before the wave block below moves wY
     if (pressRec && wv !== 0) { pressRec = null; pressFast = true; } // never a press zoom during a scroll wave
@@ -259,6 +274,12 @@ export function startPlanes(world, THREE) {
       if (!(w > 0 && h > 0 && o > 0.001)) { if (o > 0.001 || r.op > 0.001) moved = true; r.op = o; continue; }
       if (Math.abs(x0 - r.x) > 0.01 || Math.abs(y0 - r.y) > 0.01 || Math.abs(w - r.w) > 0.01 || Math.abs(h - r.h) > 0.01 || Math.abs(o - r.op) > 0.002 || Math.abs(z - r.zoom) > 0.0005) moved = true;
       if (o < 0.999) busy = true; // fading (CSS or GSAP): keep following it
+      if (r.rv === 0) { r.rv = o < FEEL.REVEAL_START_O && !REDUCED.matches ? 1 : 2; r.rt0 = now; } // decided once, at the first drawn frame
+      if (r.rv === 1) {
+        const k = Math.min(1, (now - r.rt0) / FEEL.REVEAL_MS);
+        if (REDUCED.matches || (k === 1 && o >= 0.999)) { r.rv = 2; r.rp = 1; }
+        else { r.rp = bezier(FEEL.REVEAL_EASE, k); busy = moved = true; playing++; }
+      }
       r.x = x0; r.y = y0; r.w = w; r.h = h; r.op = o; r.zoom = z;
       const u = r.mat.uniforms, ra = w / h;
       u.uSize.value.set(w, h); u.uRadius.value = Math.min(r.rad, w / 2, h / 2); u.uOpacity.value = o; u.uPx.value = 1 / dpr;
@@ -299,6 +320,7 @@ export function startPlanes(world, THREE) {
       if (r.pl) ready++;
     }
     P.ready = ready;
+    P.revealing = playing;
     if (!nearCount) layer.view(false);
     // 5. next frame? only while something changed in the last SETTLE_FRAMES frames, is animating or uploading
     calm = moved ? 0 : calm + 1;
@@ -325,7 +347,7 @@ export function startPlanes(world, THREE) {
   const ro = new ResizeObserver(() => { refresh(); poke(); });
   ro.observe(grid);
   const mo = new MutationObserver(() => {
-    if (root.classList.contains('panel-open')) { sawOpen = true; pressRec = null; for (const r of recs) clearFx(r); } // a panel opening ends every 6d effect
+    if (root.classList.contains('panel-open')) { sawOpen = true; pressRec = null; P.revealing = 0; for (const r of recs) clearFx(r); } // a panel opening ends every 6d effect (and no pass runs, so nothing is revealing)
     if (!root.classList.contains('x-vt-close')) vtHold = null; // 6e: the reverse transition is over
     else if (!vtHold) { const t = grid.querySelector('.tile[data-x-hold]'), r = t && byTile.get(t); if (r) { vtHold = r; dropPl(r); clearFx(r); r.draw = false; } } // once per close, never per frame
     poke();
