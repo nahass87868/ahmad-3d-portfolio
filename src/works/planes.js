@@ -10,7 +10,9 @@
  * (reverses from where it is), then smoothstepped; at rest every uniform is 0 and the shader takes the 6c path.
  * Phase 6e: while polish.js runs its reverse View Transition on close (html.x-vt-close, the card carries data-x-hold) that one card stays its DOM image (vtHold); it is a plane again once the class is gone.
  * Switch: ?planes=off | on (remembered in localStorage pf_planes; ?planes=on clears it).
- * Entry reveal (8D stage 1, state only: nothing is drawn differently yet): each card decides once, at its first drawn frame, whether it plays (rv); ?reveal=off | on (remembered in pf_reveal).
+ * Entry reveal (8D): each card decides once, at its first drawn frame, whether it plays (rv); ?reveal=off | on (remembered in pf_reveal).
+ *   Stage 2 draws it in the fragment shader: uReveal (the eased clock) moves a soft front up the card through grainy noise (uSeed: one grain per card), the alpha ramps in
+ *   within REVEAL_O_RAMP of the DOM fade, and the front glows in the page accent (uAccent, shared, read from --acc in the READ pass before a card decides). At uReveal = 1 the block is skipped.
  * Touch guard (P8B-TOUCH-PLANES-GUARD): on touch (not with ?planes=on) the planes watch their own cadence while the page scrolls. GUARD_N scroll-driven draw passes in a row, GUARD_FRAC of the
  * gaps between them slower than GUARD_SLOW_MS, and the planes stop for this load through fail() (every card is its DOM image again). A gap over GUARD_STALE_MS (idle, a one-off stall) is not counted.
  * Nothing is stored: the next load starts fresh. The fixed canvas is repainted from scroll positions read at frame time while the page scrolls on the compositor, so a slow device sees the cards lag the page.
@@ -42,6 +44,11 @@ const FEEL = {
   REVEAL_MS: 1200, // entry reveal: length of a card's own clock
   REVEAL_EASE: [0.35, 0.1, 0.25, 1], // entry reveal: cubic-bezier of that clock
   REVEAL_START_O: 0.2, // entry reveal: a card plays only if its opacity is still below this at its first drawn frame (a visible card never plays)
+  REVEAL_O_RAMP: 0.125, // entry reveal: while playing, alpha = min(1, card opacity / this), so the dissolve is not hidden behind the slow DOM fade
+  REVEAL_GRAIN: 8, // entry reveal: noise cells per card height (higher = finer holes)
+  REVEAL_BIAS: 0.5, // entry reveal: share of the bottom-to-top sweep in the front (0 = pure noise, 1 = a straight sweep)
+  REVEAL_EDGE: 0.3, // entry reveal: softness of the front (keep above 0)
+  REVEAL_GLOW: 1, // entry reveal: strength of the accent glow on the front (0 = none)
   AFTER_CLICK_MS: 1500, // keep drawing this long after a filter or Grid/Index click (the Grid/Index fade is a GSAP tween: no event marks its end)
   UPLOADS_PER_FRAME: 1,
   GUARD_N: 8, GUARD_SLOW_MS: 90, GUARD_FRAC: 0.7, GUARD_STALE_MS: 1000, // touch guard: verdict every 8 gaps between consecutive scroll-driven draw passes; 70 % of them above 90 ms (under about 11 fps) stops the planes; a gap over 1 s is not counted. A 30 fps device has 33 ms gaps
@@ -55,14 +62,29 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`;
 const FS = `
-uniform sampler2D uMap; uniform vec2 uSize, uCover, uLensC; uniform float uRadius, uOpacity, uPx, uBlur, uLens; varying vec2 vUv;
+uniform sampler2D uMap; uniform vec2 uSize, uCover, uLensC; uniform float uRadius, uOpacity, uPx, uBlur, uLens, uReveal, uSeed; uniform vec3 uAccent; varying vec2 vUv;
 const float LR = ${FEEL.LENS_R.toFixed(1)}, BLUR = ${FEEL.BLUR_PX.toFixed(2)};
+const float RV_GRAIN = ${FEEL.REVEAL_GRAIN.toFixed(1)}, RV_BIAS = ${FEEL.REVEAL_BIAS.toFixed(3)}, RV_EDGE = ${FEEL.REVEAL_EDGE.toFixed(3)}, RV_GLOW = ${FEEL.REVEAL_GLOW.toFixed(3)};
 const float S = ${FEEL.SATURATE.toFixed(4)};
 const mat3 SAT = mat3(0.213 + 0.787 * S, 0.213 - 0.213 * S, 0.213 - 0.213 * S, 0.715 - 0.715 * S, 0.715 + 0.285 * S, 0.715 - 0.715 * S, 0.072 - 0.072 * S, 0.072 - 0.072 * S, 0.072 + 0.928 * S);
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } // no sin(): the same on every GPU
+float vnoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 void main() {
   vec2 q = abs((vUv - 0.5) * uSize) - 0.5 * uSize + uRadius;
   float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRadius; // rounded-rect distance in CSS px
   float a = clamp(0.5 - d / uPx, 0.0, 1.0) * uOpacity; // 1 device px anti-aliasing
+  float band = 0.0; // entry reveal: 1 on the front, 0 elsewhere; the whole block is skipped at uReveal = 1 (the settled card is exactly the pre-reveal output)
+  if (uReveal < 1.0) {
+    vec2 g = vUv * vec2(uSize.x / uSize.y, 1.0) * RV_GRAIN + uSeed; // uSeed: a different grain per card
+    float n = 0.65 * vnoise(g) + 0.35 * vnoise(g * 2.7 + 11.0);
+    float f = clamp((RV_BIAS * vUv.y + (1.0 - RV_BIAS) * n - 0.1) / 0.8, 0.0, 1.0); // when this pixel is reached: low = early (bottom, or a noise valley)
+    float rv = clamp((uReveal * (1.0 + RV_EDGE) - f) / RV_EDGE, 0.0, 1.0);
+    rv = rv * rv * (3.0 - 2.0 * rv);
+    band = 4.0 * rv * (1.0 - rv); a *= rv;
+  }
   vec2 p = vUv;
   if (uLens > 0.0) { // fisheye: samples nearer the pointer, nothing beyond LR moves, never folds (uLens < 1)
     float k = 1.0 - clamp(length((vUv - uLensC) * uSize) / LR, 0.0, 1.0);
@@ -76,6 +98,7 @@ void main() {
       + texture2D(uMap, st + o).rgb + texture2D(uMap, st - o).rgb + texture2D(uMap, st + vec2(o.x, -o.y)).rgb + texture2D(uMap, st + vec2(-o.x, o.y)).rgb) / 16.0;
   }
   c = clamp(SAT * c, 0.0, 1.0);
+  if (band > 0.0) c = clamp(c + uAccent * (RV_GLOW * band * band), 0.0, 1.0); // the copper front (raw sRGB, like the texture)
   gl_FragColor = vec4(c * a, a); // premultiplied
 }`;
 
@@ -132,7 +155,7 @@ export function startPlanes(world, THREE) {
     near: false, pl: false, draw: false, bad: false, rect: null, o: 1, sz: 1, tex: null, mat: null, mesh: null, src: '', aspect: 1,
     bw: 1, rad: 0, x: 0, y: 0, w: 0, h: 0, op: -1, zoom: 1, hv: 1, hFrom: 1, hTo: 1, hT0: 0, hDur: 0,
     bl: 0, bUp: false, ln: 0, pr: 0, isHov: false, lu: 0.5, lv: 0.5, // 6d: blur pulse, lens and press progress (0..1), pulse rising, hovered last frame, lens centre in card uv
-    rv: P.reveal === 'off' ? 2 : 0, rt0: 0, rp: 1, // reveal: 0 undecided, 1 playing, 2 over or never; start time; eased progress (not drawn yet)
+    rv: P.reveal === 'off' ? 2 : 0, rt0: 0, rp: 1, // reveal: 0 undecided, 1 playing, 2 over or never; start time; eased progress (uReveal while playing)
   })).filter((r) => r.th && r.img);
   if (!recs.length) return stop('no tiles');
   const byTile = new Map(recs.map((r) => [r.tile, r]));
@@ -149,6 +172,8 @@ export function startPlanes(world, THREE) {
   const geo = new THREE.PlaneGeometry(1, 1, 1, FEEL.SEGMENTS); // shared by every tile; disposed in fail()
   const sz = new THREE.Vector2();
   const uWave = { value: 0 }; // one uniform object shared by every tile's material
+  const uAccent = { value: new THREE.Vector3(0.831, 0.4, 0.227) }; // reveal glow: shared too; --acc of the dark theme until the READ pass reads the live one
+  const rootCs = getComputedStyle(root); let accS = ''; // live computed style of <html>, and the last --acc string seen
   const GUARD = (P.guard = !FINE && sw !== 'on'); // sw is 'on' only from the URL here (a stored 'off' returned above)
   let gQ = false, gN = 0, gSlow = 0; // guard: the last pass was a scroll-driven draw pass; gaps counted and slow ones in this verdict
   const AMP = FEEL.WAVE_AMP * (FINE ? 1 : FEEL.WAVE_TOUCH), REDUCED = matchMedia('(prefers-reduced-motion: reduce)'); // planes never start with reduced motion; this guards a runtime change
@@ -185,7 +210,7 @@ export function startPlanes(world, THREE) {
     if (!r.mat) {
       r.mat = new THREE.ShaderMaterial({
         vertexShader: VS, fragmentShader: FS, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false,
-        uniforms: { uMap: { value: t }, uSize: { value: new THREE.Vector2() }, uWave: uWave, uCover: { value: new THREE.Vector2(1, 1) }, uRadius: { value: 0 }, uOpacity: { value: 1 }, uPx: { value: 1 }, uBlur: { value: 0 }, uLens: { value: 0 }, uLensC: { value: new THREE.Vector2(0.5, 0.5) } },
+        uniforms: { uMap: { value: t }, uSize: { value: new THREE.Vector2() }, uWave: uWave, uCover: { value: new THREE.Vector2(1, 1) }, uRadius: { value: 0 }, uOpacity: { value: 1 }, uPx: { value: 1 }, uBlur: { value: 0 }, uLens: { value: 0 }, uLensC: { value: new THREE.Vector2(0.5, 0.5) }, uReveal: { value: 1 }, uSeed: { value: ((recs.indexOf(r) * 0.618034) % 1) * 23 + 5 }, uAccent: uAccent },
       });
       r.mesh = new THREE.Mesh(geo, r.mat); r.mesh.visible = false; scene.add(r.mesh);
     } else r.mat.uniforms.uMap.value = t;
@@ -221,12 +246,21 @@ export function startPlanes(world, THREE) {
     const fx = !REDUCED.matches && !root.classList.contains('panel-open'); // 6d effects: off for reduced motion (runtime) and while a panel is open
     // 1. READ (one batched pass, nothing is written): scrollY, rectangles, opacity, scroll zoom
     const sy = window.scrollY;
+    let undecided = false; // a card that has not decided yet whether it plays (the reveal's accent is read for it, below)
     for (const r of recs) {
       r.draw = false;
       r.rect = null;
       if (!eligible(r) || gridOff || r.tile.hidden) { clearFx(r); continue; }
       r.rect = r.th.getBoundingClientRect(); r.o = parseFloat(r.cs.opacity);
       r.sz = parseFloat(r.tile.style.getPropertyValue('--x-z')) || 1; // initImageZoom's own value (desktop only)
+      if (r.rv === 0 && r.o > 0.001) undecided = true;
+    }
+    if (undecided) { // the accent for the glow: plain #rrggbb only (anything else keeps the last value), parsed only when the string changed
+      const v = rootCs.getPropertyValue('--acc').trim();
+      if (v !== accS) {
+        accS = v;
+        if (/^#[0-9a-f]{6}$/i.test(v)) { const n = parseInt(v.slice(1), 16); uAccent.value.set((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); }
+      }
     }
     // 2. UPDATE (uniforms, textures): no DOM access
     let moved = false, busy = false, uploads = 0, playing = 0;
@@ -282,7 +316,8 @@ export function startPlanes(world, THREE) {
       }
       r.x = x0; r.y = y0; r.w = w; r.h = h; r.op = o; r.zoom = z;
       const u = r.mat.uniforms, ra = w / h;
-      u.uSize.value.set(w, h); u.uRadius.value = Math.min(r.rad, w / 2, h / 2); u.uOpacity.value = o; u.uPx.value = 1 / dpr;
+      u.uSize.value.set(w, h); u.uRadius.value = Math.min(r.rad, w / 2, h / 2); u.uPx.value = 1 / dpr;
+      u.uReveal.value = r.rv === 1 ? r.rp : 1; u.uOpacity.value = r.rv === 1 ? Math.min(1, o / FEEL.REVEAL_O_RAMP) : o; // playing: the dissolve shows through, the DOM fade only has to pass REVEAL_O_RAMP
       u.uCover.value.set((r.aspect > ra ? ra / r.aspect : 1) / z, (r.aspect > ra ? 1 : r.aspect / ra) / z);
       u.uBlur.value = smooth(r.bl); u.uLens.value = FEEL.LENS_STRENGTH * smooth(r.ln);
       if (hov) { // the pointer in card uv from the rectangle already read this frame (no layout read of its own); a leaving lens keeps its last centre

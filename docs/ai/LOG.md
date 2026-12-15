@@ -15,7 +15,16 @@ Template
 - by: <model>
 ```
 
-### 2026-12-15 | P8D1-REVEAL-STATE | base 657f2d0 | DELIVERED
+### 2026-12-15 | P8D2-REVEAL-SHADER | base 25f1f9f | DELIVERED
+- Files: `src/works/planes.js` (named by the owner), README, docs, `graphify-out/`.
+- Reconcile: P8D1 is PUSHED `25f1f9f` (found with `git log --grep`), Actions run 76 green (read from the Actions page); its 6 code and test files match its entry. D1 header flipped to PUSHED.
+- Change: 8D stage 2 of 3: the reveal is drawn in the planes' fragment shader. `uReveal` (D1's eased clock) moves a soft front up the card through two-octave value noise (hash without `sin()`, `uSeed` per card), the alpha ramps in within `REVEAL_O_RAMP` of the DOM fade, and the front glows in `--acc` (one shared `uAccent`, read live in the READ pass only before a card decides). Five `FEEL.REVEAL_*` values, baked into the shader. At `uReveal = 1` the block is skipped. No red/blue split, no settle zoom (D3).
+- Verified (sandbox, software GL, NOT a device): build; no console or shader error in any run; screenshots at clock fractions 0.1, 0.25, 0.55 look as specified; a blue `--acc` gives a blue front; settled 1440x900 vs control: grid region max diff 0 (5 pairs), whole frame max diff 1 in the heading box, which two control runs also show; the reveal ends and `revealing` reads 0; smoke 95 of 96 then 93 of 96, control 92 of 96 (see CONTEXT section 7: the red cells are turntable stage cells plus one planes hover cell that did not repeat in a 3 x 2 replay); lazy planes chunk +814 B gzip, eager +1 B.
+- Not verified: the look on the owner's screens, any GPU or device (A10, iPad, iPhone), Safari, Firefox, the light theme by eye, Actions for this commit, the cause of the one red planes hover cell.
+- Next: owner judges the look; D3 (red/blue split on mouse devices, settle zoom, tuning, budgets).
+- by: Claude Sonnet 5.5
+
+### 2026-12-15 | P8D1-REVEAL-STATE | base 657f2d0 | PUSHED 25f1f9f (seen in git log 2026-12-15; Actions run 76 green, read from the Actions page)
 - Files: `src/works/planes.js` (named by the owner), `tests/smoke.mjs` (4 checks), README, docs, `graphify-out/`.
 - Reconcile: P8C is PUSHED `657f2d0`, Actions run 75 green (read from the Actions page), its 15 files match its entry; K2 header flipped to PUSHED `be2b01d`.
 - Change: 8D stage 1 of 3, plumbing only: `FEEL.REVEAL_*`, `?reveal=off|on` (`pf_reveal`), per-card state and clock, `__planes.reveal` / `revealing`. Shader, uniforms, alpha and zoom lines untouched.
@@ -141,14 +150,4 @@ Template
 - Verified: build OK; `dist/` byte-identical to a control build of `ce434e2` (`diff -rq` empty, docs are not published); smoke 65/66 on the first run (the turntable auto-rotate check, a known sandbox-timing check with an unchanged dist, so not caused by this change), 66/66 on the re-run; the second-clone replay is in the delivery report.
 - Not verified: the saving in usage terms (the usage meter is not visible); that a task reading by section misses nothing it needed (judged by the next tasks).
 - Next: the owner pushes; the next task flips this entry to PUSHED <sha7>. L3 starts only when the owner authorizes it.
-- by: Claude Sonnet 5.5
-
-### 2026-12-02 | P8B-L2-ON-DEMAND-TICKER | base 4516488 | PUSHED ce434e2 (seen in git log 2026-12-02; Actions run 62 green, read from the Actions page)
-- Files: `src/scroll/lenis.js` (+15 -1), `docs/ai/CONTEXT.md` (header, 5, 6, 7, 8), `LOG.md`; `graphify-out/` regenerated. README untouched (it describes no Lenis ticker; its "812 KB" modern-layer figure is stale, 815 KB now, left as is).
-- Reconcile: HEAD `4516488` is L1, PUSHED (git log --grep); Actions run 61 green, read from the Actions page; its 8 files match its entry. Flipped in this entry and in CONTEXT 6. Other ticker users: only the `js/premium.js` curtain tick (adds and removes itself) and panel-scoped ScrollTrigger; none relies on an awake ticker.
-- Change: `virtualScroll: () => { wake(); return true; }`; `wake()` sets a flag, `lenis.time = 0`, adds `tick`; `tick()` runs `lenis.raf` and removes itself when `!lenis.isScrolling`. Native scrolls need no ticker. FEEL, `prevent`, `QuietLenis`, `endGlide`, `sync`, `ST.update`, `main.js` untouched.
-- Finding: GSAP 3.13 `autoSleep: 120` sleeps the ticker only at a 120-frame checkpoint with fewer than 2 listeners. Control never slept (354 and 365 frames over 40 s); candidate slept 10 s and 12 s after the last gesture (78 and 88 frames, sandbox ~7 fps; about 2 s at 60 Hz). So "ticker at most 2 frames 1.5 s after a glide" is not valid; judged by the listener log instead.
-- Verified (sandbox, software GL, relative): build OK; dist differs only in `main.js` and the Lenis chunk (23,790 to 23,896 B raw, 6,753 to 6,797 B gzip -9); eager +0, lazy +44 B. Harness run 1: 20/20 (panel idle rAF 124 to 64, ticker 60 to 0; phone cells equal; wheel 600 ends 600; 90 % 327 to 412 ms, 99 % 848 to 882 ms). Probe: home ticker 0 vs 8, panel 0 vs 60 at rest (a separate run read 7 to 8 on the candidate at 6 s: checkpoint not reached); wheel down 600, up 300, down 300 end 600, 300, 600 like control with 3 add/remove cycles (1144, 899, 901 ms); first sample after a wheel 0 px (below 300), never more than 6 px above the control's per-step median; End then wheel up 300 lands 6985 = max - 300 (same as control); `#about` 4742 and `#contact` 7023 (same); panel open: window unchanged, panel scrollTop 0 to 400, wheel scrolls the page after close (same); reduced motion `window.lenis` undefined. The panel covers the viewport (`inset: 0`), so no area outside it exists to test.
-- Not verified: smoke (candidate 65, 65, 63, 66 of 66 in timing-sensitive turntable and planes checks; control 66, 66, 65; cause unknown, see CONTEXT 7); harness runs 2 and 3; second-clone replay of harness and probe (owner asked not to over-test); real trackpad and mouse feel (G1), any real device, Safari, Firefox.
-- Next: the owner pushes; the next task flips this entry to PUSHED <sha7>.
 - by: Claude Sonnet 5.5
