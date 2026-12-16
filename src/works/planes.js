@@ -10,9 +10,12 @@
  * (reverses from where it is), then smoothstepped; at rest every uniform is 0 and the shader takes the 6c path.
  * Phase 6e: while polish.js runs its reverse View Transition on close (html.x-vt-close, the card carries data-x-hold) that one card stays its DOM image (vtHold); it is a plane again once the class is gone.
  * Switch: ?planes=off | on (remembered in localStorage pf_planes; ?planes=on clears it).
- * Entry reveal (8D): each card decides once, at its first drawn frame, whether it plays (rv); ?reveal=off | on (remembered in pf_reveal).
- *   Stage 2 draws it in the fragment shader: uReveal (the eased clock) moves a soft front up the card through grainy noise (uSeed: one grain per card), the alpha ramps in
- *   within REVEAL_O_RAMP of the DOM fade, and the front glows in the page accent (uAccent, shared, read from --acc in the READ pass before a card decides). At uReveal = 1 the block is skipped.
+ * Entry reveal (8D, the whole effect): each card decides once, at its first drawn frame, whether it plays (rv: 0 undecided, 1 playing, 2 over or never; only a card whose opacity is still
+ *   below REVEAL_START_O plays, never with reduced motion); ?reveal=off | on (remembered in pf_reveal). A playing card has its own clock (REVEAL_MS, REVEAL_EASE, eased progress rp) and is not
+ *   interruptible (hover, press and scroll still work on top of it). It is drawn in the fragment shader: uReveal (= rp) moves a soft front up the card through grainy noise (uSeed: one
+ *   grain per card; REVEAL_GRAIN, REVEAL_BIAS, REVEAL_EDGE), the alpha ramps in within REVEAL_O_RAMP of the DOM fade, the front splits red and blue (uChroma, REVEAL_CHROMA, mouse devices
+ *   only: 0 on touch) and glows in the page accent (uAccent, shared, read from --acc in the READ pass before a card decides; REVEAL_GLOW), and the image settles from REVEAL_ZOOM zoomed in
+ *   (a factor on the card's zoom z). At uReveal = 1, or once rv is 2, every one of these is skipped or exactly 1: the settled card is the plain plane.
  * Touch guard (P8B-TOUCH-PLANES-GUARD): on touch (not with ?planes=on) the planes watch their own cadence while the page scrolls. GUARD_N scroll-driven draw passes in a row, GUARD_FRAC of the
  * gaps between them slower than GUARD_SLOW_MS, and the planes stop for this load through fail() (every card is its DOM image again). A gap over GUARD_STALE_MS (idle, a one-off stall) is not counted.
  * Nothing is stored: the next load starts fresh. The fixed canvas is repainted from scroll positions read at frame time while the page scrolls on the compositor, so a slow device sees the cards lag the page.
@@ -49,6 +52,8 @@ const FEEL = {
   REVEAL_BIAS: 0.5, // entry reveal: share of the bottom-to-top sweep in the front (0 = pure noise, 1 = a straight sweep)
   REVEAL_EDGE: 0.3, // entry reveal: softness of the front (keep above 0)
   REVEAL_GLOW: 1, // entry reveal: strength of the accent glow on the front (0 = none)
+  REVEAL_CHROMA: 0.009, // entry reveal: red/blue split on the front as a fraction of the card width (mouse devices only; 0 = none)
+  REVEAL_ZOOM: 0.06, // entry reveal: the image settles from this much zoomed in (0 = none)
   AFTER_CLICK_MS: 1500, // keep drawing this long after a filter or Grid/Index click (the Grid/Index fade is a GSAP tween: no event marks its end)
   UPLOADS_PER_FRAME: 1,
   GUARD_N: 8, GUARD_SLOW_MS: 90, GUARD_FRAC: 0.7, GUARD_STALE_MS: 1000, // touch guard: verdict every 8 gaps between consecutive scroll-driven draw passes; 70 % of them above 90 ms (under about 11 fps) stops the planes; a gap over 1 s is not counted. A 30 fps device has 33 ms gaps
@@ -62,7 +67,7 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`;
 const FS = `
-uniform sampler2D uMap; uniform vec2 uSize, uCover, uLensC; uniform float uRadius, uOpacity, uPx, uBlur, uLens, uReveal, uSeed; uniform vec3 uAccent; varying vec2 vUv;
+uniform sampler2D uMap; uniform vec2 uSize, uCover, uLensC; uniform float uRadius, uOpacity, uPx, uBlur, uLens, uReveal, uSeed, uChroma; uniform vec3 uAccent; varying vec2 vUv;
 const float LR = ${FEEL.LENS_R.toFixed(1)}, BLUR = ${FEEL.BLUR_PX.toFixed(2)};
 const float RV_GRAIN = ${FEEL.REVEAL_GRAIN.toFixed(1)}, RV_BIAS = ${FEEL.REVEAL_BIAS.toFixed(3)}, RV_EDGE = ${FEEL.REVEAL_EDGE.toFixed(3)}, RV_GLOW = ${FEEL.REVEAL_GLOW.toFixed(3)};
 const float S = ${FEEL.SATURATE.toFixed(4)};
@@ -97,6 +102,7 @@ void main() {
     c = (c * 4.0 + (texture2D(uMap, st + ox).rgb + texture2D(uMap, st - ox).rgb + texture2D(uMap, st + oy).rgb + texture2D(uMap, st - oy).rgb) * 2.0
       + texture2D(uMap, st + o).rgb + texture2D(uMap, st - o).rgb + texture2D(uMap, st + vec2(o.x, -o.y)).rgb + texture2D(uMap, st + vec2(-o.x, o.y)).rgb) / 16.0;
   }
+  if (band > 0.0 && uChroma > 0.0) { vec2 sh = vec2(uChroma * band * uCover.x, 0.0); c = vec3(texture2D(uMap, st + sh).r, c.g, texture2D(uMap, st - sh).b); } // entry reveal: red/blue split on the front
   c = clamp(SAT * c, 0.0, 1.0);
   if (band > 0.0) c = clamp(c + uAccent * (RV_GLOW * band * band), 0.0, 1.0); // the copper front (raw sRGB, like the texture)
   gl_FragColor = vec4(c * a, a); // premultiplied
@@ -173,6 +179,7 @@ export function startPlanes(world, THREE) {
   const sz = new THREE.Vector2();
   const uWave = { value: 0 }; // one uniform object shared by every tile's material
   const uAccent = { value: new THREE.Vector3(0.831, 0.4, 0.227) }; // reveal glow: shared too; --acc of the dark theme until the READ pass reads the live one
+  const uChroma = { value: FINE ? FEEL.REVEAL_CHROMA : 0 }; // reveal split: shared; touch never splits
   const rootCs = getComputedStyle(root); let accS = ''; // live computed style of <html>, and the last --acc string seen
   const GUARD = (P.guard = !FINE && sw !== 'on'); // sw is 'on' only from the URL here (a stored 'off' returned above)
   let gQ = false, gN = 0, gSlow = 0; // guard: the last pass was a scroll-driven draw pass; gaps counted and slow ones in this verdict
@@ -210,7 +217,7 @@ export function startPlanes(world, THREE) {
     if (!r.mat) {
       r.mat = new THREE.ShaderMaterial({
         vertexShader: VS, fragmentShader: FS, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false,
-        uniforms: { uMap: { value: t }, uSize: { value: new THREE.Vector2() }, uWave: uWave, uCover: { value: new THREE.Vector2(1, 1) }, uRadius: { value: 0 }, uOpacity: { value: 1 }, uPx: { value: 1 }, uBlur: { value: 0 }, uLens: { value: 0 }, uLensC: { value: new THREE.Vector2(0.5, 0.5) }, uReveal: { value: 1 }, uSeed: { value: ((recs.indexOf(r) * 0.618034) % 1) * 23 + 5 }, uAccent: uAccent },
+        uniforms: { uMap: { value: t }, uSize: { value: new THREE.Vector2() }, uWave: uWave, uCover: { value: new THREE.Vector2(1, 1) }, uRadius: { value: 0 }, uOpacity: { value: 1 }, uPx: { value: 1 }, uBlur: { value: 0 }, uLens: { value: 0 }, uLensC: { value: new THREE.Vector2(0.5, 0.5) }, uReveal: { value: 1 }, uChroma: uChroma, uSeed: { value: ((recs.indexOf(r) * 0.618034) % 1) * 23 + 5 }, uAccent: uAccent },
       });
       r.mesh = new THREE.Mesh(geo, r.mat); r.mesh.visible = false; scene.add(r.mesh);
     } else r.mat.uniforms.uMap.value = t;
@@ -304,7 +311,7 @@ export function startPlanes(world, THREE) {
       if (r.bl > 0 || r.ln !== (hov ? 1 : 0) || r.pr !== (prs ? 1 : 0)) busy = true;
       const sn = (v) => Math.round(v * dpr) / dpr; // the DOM paints the box on whole device pixels
       const x0 = sn(b.left) + r.bw, y0 = sn(b.top) + r.bw, w = sn(b.right) - r.bw - x0, h = sn(b.bottom) - r.bw - y0;
-      const z = r.sz * r.hv * (1 + (FEEL.PRESS_ZOOM - 1) * smooth(r.pr)), o = r.o;
+      let z = r.sz * r.hv * (1 + (FEEL.PRESS_ZOOM - 1) * smooth(r.pr)); const o = r.o;
       if (!(w > 0 && h > 0 && o > 0.001)) { if (o > 0.001 || r.op > 0.001) moved = true; r.op = o; continue; }
       if (Math.abs(x0 - r.x) > 0.01 || Math.abs(y0 - r.y) > 0.01 || Math.abs(w - r.w) > 0.01 || Math.abs(h - r.h) > 0.01 || Math.abs(o - r.op) > 0.002 || Math.abs(z - r.zoom) > 0.0005) moved = true;
       if (o < 0.999) busy = true; // fading (CSS or GSAP): keep following it
@@ -314,6 +321,7 @@ export function startPlanes(world, THREE) {
         if (REDUCED.matches || (k === 1 && o >= 0.999)) { r.rv = 2; r.rp = 1; }
         else { r.rp = bezier(FEEL.REVEAL_EASE, k); busy = moved = true; playing++; }
       }
+      if (r.rv === 1) z *= 1 + FEEL.REVEAL_ZOOM * (1 - r.rp); // the image settles in; at rest the factor is exactly 1 (the branch is not taken)
       r.x = x0; r.y = y0; r.w = w; r.h = h; r.op = o; r.zoom = z;
       const u = r.mat.uniforms, ra = w / h;
       u.uSize.value.set(w, h); u.uRadius.value = Math.min(r.rad, w / 2, h / 2); u.uPx.value = 1 / dpr;

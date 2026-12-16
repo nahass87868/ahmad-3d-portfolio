@@ -6,7 +6,7 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 
 | file | size | lines |
 |---|---|---|
-| `README.md` | 36 KB | 237 |
+| `README.md` | 37 KB | 239 |
 | `index.html` | 5 KB | 66 |
 | `package.json` | 1 KB | 24 |
 | `vite.config.js` | 1 KB | 23 |
@@ -15,7 +15,7 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 | `css/premium.css` | 8 KB | 114 |
 | `css/style.css` | 53 KB | 2327 |
 | `docs/ai/BACKLOG.md` | 7 KB | 74 |
-| `docs/ai/CONTEXT.md` | 118 KB | 301 |
+| `docs/ai/CONTEXT.md` | 122 KB | 305 |
 | `docs/ai/LOG.md` | 30 KB | 153 |
 | `js/about-photo.js` | 6 KB | 132 |
 | `js/breakdown.js` | 15 KB | 276 |
@@ -29,7 +29,7 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 | `src/hero/hero-fallback.js` | 9 KB | 227 |
 | `src/scroll/lenis.js` | 9 KB | 107 |
 | `src/turntable/turntable.js` | 18 KB | 252 |
-| `src/works/planes.js` | 31 KB | 427 |
+| `src/works/planes.js` | 33 KB | 435 |
 | `src/world/world.js` | 6 KB | 99 |
 | `tests/lenis-checks.mjs` | 105 KB | 845 |
 | `tests/smoke.mjs` | 55 KB | 467 |
@@ -83,7 +83,7 @@ Never published: `tools/`, `source/`, `.github/`, `node_modules/`, `graphify-out
 | `window.__nraf` | tests/lenis-checks.mjs:387 | tests/lenis-checks.mjs:438 |
 | `window.__ok` | tests/lenis-checks.mjs:347 | tests/lenis-checks.mjs:349 |
 | `window.__pe` | tests/lenis-checks.mjs:53 | tests/lenis-checks.mjs:514, tests/lenis-checks.mjs:516, tests/lenis-checks.mjs:520, tests/lenis-checks.mjs:54, tests/lenis-checks.mjs:55, tests/lenis-checks.mjs:553, tests/lenis-checks.mjs:555, tests/lenis-checks.mjs:560 |
-| `window.__planes` | src/works/planes.js:128 | src/works/planes.js:19, tests/smoke.mjs:110, tests/smoke.mjs:116, tests/smoke.mjs:121, tests/smoke.mjs:123, tests/smoke.mjs:125, tests/smoke.mjs:145, tests/smoke.mjs:80, tests/smoke.mjs:83 |
+| `window.__planes` | src/works/planes.js:134 | src/works/planes.js:22, tests/smoke.mjs:110, tests/smoke.mjs:116, tests/smoke.mjs:121, tests/smoke.mjs:123, tests/smoke.mjs:125, tests/smoke.mjs:145, tests/smoke.mjs:80, tests/smoke.mjs:83 |
 | `window.__pre` | tests/smoke.mjs:36 | tests/smoke.mjs:47 |
 | `window.__pw` | tests/lenis-checks.mjs:48 | tests/lenis-checks.mjs:189, tests/lenis-checks.mjs:205, tests/lenis-checks.mjs:49, tests/lenis-checks.mjs:50 |
 | `window.__q` | tests/lenis-checks.mjs:387, tests/lenis-checks.mjs:389 | tests/lenis-checks.mjs:388, tests/lenis-checks.mjs:427 |

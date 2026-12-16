@@ -15,7 +15,16 @@ Template
 - by: <model>
 ```
 
-### 2026-12-15 | P8D2-REVEAL-SHADER | base 25f1f9f | DELIVERED
+### 2026-12-16 | P8D3-REVEAL-FINISH | base 6fa85cb | DELIVERED
+- Files: `src/works/planes.js` (named by the owner), README, docs, `graphify-out/`.
+- Reconcile: P8D2 is PUSHED `6fa85cb` (found with `git log --grep`), Actions run 77 completed successfully (read from the Actions page); its 7 files match its entry. D2 header flipped to PUSHED.
+- Change: 8D stage 3 of 3, closes the effect. `REVEAL_CHROMA` 0.009 and `REVEAL_ZOOM` 0.06; shared `uChroma` (0 on touch); red/blue split on the front band before the saturation clamp (split, clamp, glow); the card's zoom `z` times `1 + REVEAL_ZOOM (1 - rp)` while playing, exactly 1 at rest. Header comment, README (ten `REVEAL_*` values, budgets) and CONTEXT cover the whole effect. No tuning notes from the owner.
+- Verified (sandbox, software GL, NOT a device): build OK, no console or shader error; desktop fringe thin at fraction 0.25; phone profile no fringe; settled grid region max diff 0 vs control (heading box +-1, noise); smoke 95 of 96 twice, red on the turntable flick cell both times, control 96 of 96 (cause unexplained, section 7); planes chunk +124 B gzip over D2, +1,138 B over `657f2d0`, eager -1 B.
+- Not verified: the look on the owner's devices, any GPU or device cost (A10), the touch guard with a playing reveal on a slow phone, the split's mip level on a real GPU, Safari and Firefox, Actions for this commit.
+- Next: the owner judges the look on devices; 8E (project panel reveal) is still planned, not started.
+- by: Claude Sonnet 5.5
+
+### 2026-12-15 | P8D2-REVEAL-SHADER | base 25f1f9f | PUSHED 6fa85cb (seen in git log 2026-12-16; Actions run 77 green, read from the Actions page)
 - Files: `src/works/planes.js` (named by the owner), README, docs, `graphify-out/`.
 - Reconcile: P8D1 is PUSHED `25f1f9f` (found with `git log --grep`), Actions run 76 green (read from the Actions page); its 6 code and test files match its entry. D1 header flipped to PUSHED.
 - Change: 8D stage 2 of 3: the reveal is drawn in the planes' fragment shader. `uReveal` (D1's eased clock) moves a soft front up the card through two-octave value noise (hash without `sin()`, `uSeed` per card), the alpha ramps in within `REVEAL_O_RAMP` of the DOM fade, and the front glows in `--acc` (one shared `uAccent`, read live in the READ pass only before a card decides). Five `FEEL.REVEAL_*` values, baked into the shader. At `uReveal = 1` the block is skipped. No red/blue split, no settle zoom (D3).
@@ -141,13 +150,4 @@ Template
 - Verified (sandbox, Chromium touch emulation, software GL, relative; NOT device results): build OK; eager gzip -9 127,121 to 127,145 (+24 B), lazy 282,008 to 282,063 (+55 B); `dist/` differs from control only in `main.js` and the Lenis chunk; smoke 66/66 first run; second-clone replay (zip applied to a fresh clone, `git status` showed exactly the 10 files, `dist/` byte-identical): smoke 65/66 (the turntable flick check, a known sandbox-timing check) then 66/66 on the re-run; harness 2 runs: 36/37 (my new chunk detector matched the page URL; fixed) then 37/37. Hold-drag under `?lenis=touch`: 0 px (no-guard scratch variant: 300 px, 2 of 2). Numbers: CONTEXT 7.
 - Not verified: any real device, Safari, Firefox; `?lenis=touch` feel; hybrid desktop with touch; the capture-phase variant; harness rows 9 and 10 cannot-fail demonstration (only row 8's gesture was shown to fail). Assumptions: both switches per load; reduced motion beats `?lenis=touch`; `syncTouch` uses Lenis defaults.
 - Next: the owner pushes; the next task flips this entry to PUSHED <sha7>. L4 starts only when the owner authorizes it.
-- by: Claude Sonnet 5.5
-
-### 2026-12-02 | DOCS-START-TIDY | base ce434e2 | PUSHED 60bb935 (seen in git log 2026-12-03; Actions run 63 green, read from the Actions page)
-- Files: `docs/ai/CONTEXT.md` (header, 1, 6, 8), `LOG.md`; `graphify-out/` regenerated. Docs only: no code, no package files, no README change.
-- Reconcile: HEAD `ce434e2` is L2, PUSHED (git log --grep); Actions run 62 green, read from the Actions page; its 7 files match its entry. L1 was already PUSHED `4516488`. CONTEXT 6 and 8 still said L2 DELIVERED and the 8B table row still said L1 DELIVERED / L2 waits: fixed.
-- Change: START step 1 no longer reads CONTEXT whole: sections 1, 2, 3, 4, 6, 9 and the section 7 "Test harness" block always, then section 5, the section 7 area block and the own stage of section 8 as the task needs (about 15 KB of 54 KB always). END step 4 no longer lists `GUIDE.md` (the project instructions already say no GUIDE.md and no steps file).
-- Verified: build OK; `dist/` byte-identical to a control build of `ce434e2` (`diff -rq` empty, docs are not published); smoke 65/66 on the first run (the turntable auto-rotate check, a known sandbox-timing check with an unchanged dist, so not caused by this change), 66/66 on the re-run; the second-clone replay is in the delivery report.
-- Not verified: the saving in usage terms (the usage meter is not visible); that a task reading by section misses nothing it needed (judged by the next tasks).
-- Next: the owner pushes; the next task flips this entry to PUSHED <sha7>. L3 starts only when the owner authorizes it.
 - by: Claude Sonnet 5.5
