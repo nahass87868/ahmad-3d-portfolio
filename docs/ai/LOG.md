@@ -15,6 +15,15 @@ Template
 - by: <model>
 ```
 
+### 2026-12-17 | P8F1-PHONE-GRID-2COL | base 0b77672 | DELIVERED
+- Files: `js/polish.js` (named by the owner; the injected card CSS only), README (layout line), docs, `graphify-out/`.
+- Reconcile: P8D3 is PUSHED `0b77672` (found with `git log --grep`), Actions run 78 completed successfully (read from the Actions page); its 7 files match its entry. D3 flipped to PUSHED in CONTEXT.
+- Change: phones (720 px and below) show the works grid in two columns (`minmax(0, 1fr)`, gap 28/12), every tile one column, every `.th` 4 / 5, h3 15px with a 2-line clamp, meta 12px, MOTION mark 26px. Cause of the one column: `html #grid` in `polish.js` (`1fr`, gap 36) overrode the base `repeat(2, 1fr)`. Tablet and desktop untouched.
+- Verified (sandbox, software GL, NOT a device): build; control showed 1 column of 354 px, cards 504 px tall; candidate 171 px columns at 390 and 156 px at 360, no horizontal overflow, no title overflow; tablet and desktop rects identical to the control; reveal plays and a card opens a project on the phone profile; smoke 93 of 96 (red: three desktop turntable stage cells); `js/polish.js` +153 B gzip, no other built file changed.
+- Not verified: any real phone or GPU. Texture memory with two columns: 16 card textures live at once (control 7), about 45 MB by estimate; not tested on the A10. The touch guard with 16 planes on a slow phone. Safari and Firefox. Actions for this commit. Control smoke for the three red cells.
+- Next: owner looks at it on a phone; if the A10 struggles, touch-only `NEAR` / `FAR_VH` in `planes.js` (needs naming).
+- by: Claude Sonnet 5.5
+
 ### 2026-12-16 | P8D3-REVEAL-FINISH | base 6fa85cb | DELIVERED
 - Files: `src/works/planes.js` (named by the owner), README, docs, `graphify-out/`.
 - Reconcile: P8D2 is PUSHED `6fa85cb` (found with `git log --grep`), Actions run 77 completed successfully (read from the Actions page); its 7 files match its entry. D2 header flipped to PUSHED.

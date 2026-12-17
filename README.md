@@ -15,7 +15,7 @@ ahmad-3d-portfolio/
 ├── .gitignore, .nvmrc            Node version (22); GUIDE.md and APPLY.txt are git-ignored
 ├── .github/workflows/deploy.yml  build + smoke test + publish to GitHub Pages
 ├── css/        style.css, premium.css
-├── js/         script.js, premium.js, polish.js, extras.js, fixes.js,
+├── js/         script.js, premium.js, polish.js (card CSS: 2 columns on phones), extras.js, fixes.js,
 │               about-photo.js, breakdown.js, hero-3d-model.js (generated, base64)
 ├── content/    works.js            the project list (single source of truth)
 ├── src/        main.js, hero/,     the Vite layer: hero/ (hero-3d.js, hero-fallback.js),

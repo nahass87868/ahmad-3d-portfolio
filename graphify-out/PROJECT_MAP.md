@@ -15,13 +15,13 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 | `css/premium.css` | 8 KB | 114 |
 | `css/style.css` | 53 KB | 2327 |
 | `docs/ai/BACKLOG.md` | 7 KB | 74 |
-| `docs/ai/CONTEXT.md` | 122 KB | 305 |
-| `docs/ai/LOG.md` | 30 KB | 153 |
+| `docs/ai/CONTEXT.md` | 127 KB | 312 |
+| `docs/ai/LOG.md` | 32 KB | 162 |
 | `js/about-photo.js` | 6 KB | 132 |
 | `js/breakdown.js` | 15 KB | 276 |
 | `js/extras.js` | 19 KB | 390 |
 | `js/fixes.js` | 4 KB | 87 |
-| `js/polish.js` | 26 KB | 424 |
+| `js/polish.js` | 27 KB | 432 |
 | `js/premium.js` | 22 KB | 364 |
 | `js/script.js` | 105 KB | 2551 |
 | `src/main.js` | 6 KB | 115 |

@@ -87,7 +87,15 @@ html #grid .tile > a > p { position: static; margin: 0; padding: 0; border: 0; f
 html #grid .mot { font-size: 0; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(12,12,11,.5); }
 html #grid .mot:after { content: ''; position: absolute; left: 12px; top: 9px; border-style: solid; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent #f2eee6; }
 html #grid .tile .th img.cov { scale: var(--x-z, 1); }
-@media (max-width: ${P}px) { html #grid .tile.x-f .th { aspect-ratio: 4 / 5; } }
+/* phones: two cards per row, every tile one column (featured too), every image 4 / 5 so rows stay even; text sized to fit ~165 px */
+@media (max-width: ${P}px) {
+  html #grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; }
+  html #grid .th { aspect-ratio: 4 / 5; }
+  html #grid .tile > a > h3 { font-size: 15px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  html #grid .tile > a > p { font-size: 12px; }
+  html #grid .mot { width: 26px; height: 26px; }
+  html #grid .mot:after { left: 10px; top: 7px; }
+}
 @media (min-width: ${P + 1}px) and (max-width: ${D - 1}px) {
   html #grid { grid-template-columns: repeat(2, 1fr); gap: 40px 20px; }
   html #grid .th { aspect-ratio: 4 / 5; }
