@@ -167,6 +167,7 @@ import { createWorld } from '../world/world.js';
   const TOUCH_FIXED = TOUCH && !reduced && canvasMode !== 'docked' && !!(window.CSS && CSS.supports && CSS.supports('height', '100lvh'));
   const FIXED = (FINE && !reduced) || TOUCH_FIXED; // Phase 5c: one fixed full-viewport canvas, the hero draws into its region's rectangle. Reduced motion keeps the docked canvas of 5b.
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const STACK = (() => { try { return new URLSearchParams(location.search).get('stack') === 'on'; } catch (e) { return false; } })(); // P8H1: the stack view of the works, per load, never remembered
 
   /* Bail out before touching anything if the 3D cannot work: the site stays exactly as it was. */
   if (navigator.connection && navigator.connection.saveData) { note('skipped', 'Data Saver is on'); resolveReady(); return; }
@@ -242,7 +243,7 @@ html .hero .px .w:last-of-type { text-align: center; }
 /* while the ring is on screen the X/Y read-out would sit inside it */
 #cur.x-portal #cx { opacity: 0; }
 `;
-  let styleEl, region, ringEl, unfix, disposeWorld, planes, planesAsked, torn, theWorld, foot; // planes: Phase 6b works planes (lazy chunk); theWorld and foot: the footer joins the hero's world (P8C)
+  let styleEl, region, ringEl, unfix, disposeWorld, planes, planesAsked, stack, stackAsked, torn, theWorld, foot; // planes: Phase 6b works planes (lazy chunk); theWorld and foot: the footer joins the hero's world (P8C)
   function mountDom(hero) {
     styleEl = document.createElement('style');
     styleEl.id = 'hero3d-css';
@@ -268,6 +269,7 @@ html .hero .px .w:last-of-type { text-align: center; }
     const cur = q('#cur');
     if (cur) cur.classList.remove('x-portal');
     torn = true; if (planes) planes.stop(); // before the world goes: the tiles are DOM images again
+    if (stack) stack.stop(); // P8H1: the stack view, same reason
     if (foot) foot.stop(); // the footer's scene, ring and listeners, before the world goes (its DOM word is the fallback)
     if (disposeWorld) disposeWorld(); // last, so the hero is already restored: stops the loop, removes the world's listeners, releases the GL context
   }
@@ -723,6 +725,7 @@ html .hero .px .w:last-of-type { text-align: center; }
       });
       if (FIXED) world.renderRegion(scene, camera, rect.left, rect.top, S.w, S.h); else renderer.render(scene, camera);
       if (FOOT && !shown) { shown = true; region.classList.add('x-on'); } // the DOM word gives way once the first frame is drawn
+      if (FIXED && !FOOT && STACK && !stackAsked) { stackAsked = true; Promise.all([import('../works/stack.js'), import('../works/planes.js')]).then(([s, p]) => { if (!torn) stack = s.startStack(world, THREE, p.FEEL); }).catch(() => {}); } // P8H1, ?stack=on only
       if (FIXED && !FOOT && !planesAsked) { planesAsked = true; import('../works/planes.js').then((m) => { if (!torn) planes = m.startPlanes(world, THREE); }).catch(() => {}); } // after the first drawn frame
 
       // adaptive quality: sustained slow frames step the pixel ratio down toward 1

@@ -26,7 +26,7 @@
  */
 
 // Tuning: the one place. HOVER_* copy css/style.css (.th img transition 0.7s var(--ease-out), .tile > a:hover .th img scale 1.05); SATURATE copies .th img filter.
-const FEEL = {
+export const FEEL = { // exported only so the stack view (src/works/stack.js, ?stack=on) reuses the blur pulse and fisheye numbers
   HOVER_ZOOM: 1.05, HOVER_MS: 700, HOVER_EASE: [0.2, 0.7, 0.1, 1], // hover / focus-visible image zoom
   SATURATE: 0.8, // CSS saturate() of the card image
   SEGMENTS: 24, // plane subdivisions along the card's height (the wave bends it there): at full wave 0.08 px of chord error and a 4.1% strain step per segment on a 350 px card

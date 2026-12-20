@@ -459,6 +459,34 @@ for (const [profile, ctxOpts] of [
     await pm.close();
   }
 
+  if (profile === 'desktop') { // P8H1: the stack view of the works is opt-in (?stack=on, per load); 3 checks
+    check(profile, 'stack: off by default (no stack code fetched, no stack DOM, grid untouched)', await page.evaluate(() => !window.__stack && !document.getElementById('xStack') && !document.documentElement.classList.contains('x-stack') && !performance.getEntriesByType('resource').some((r) => /\/stack-/.test(r.name))));
+    const ps = await ctx.newPage(), sprob = [];
+    await ps.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 }); });
+    ps.on('pageerror', (e) => sprob.push(String(e).slice(0, 120))); ps.on('console', (m) => { if (m.type() === 'error') sprob.push(m.text().slice(0, 120)); });
+    await ps.goto(base + '?stack=on');
+    let sOn = true; try { await ps.waitForFunction(() => window.__stack && window.__stack.state === 'on', null, { timeout: 40000 }); } catch { sOn = false; }
+    let st = null;
+    if (sOn) {
+      await ps.evaluate(() => window.scrollTo(0, document.getElementById('xStack').getBoundingClientRect().top + scrollY));
+      await ps.waitForFunction(() => window.__stack.live > 3, null, { timeout: 40000 }).catch(() => {});
+      await ps.waitForTimeout(1500);
+      const f0 = await ps.evaluate(() => window.__stack.front);
+      await ps.mouse.click(1440 * 0.58, 900 * 0.4); await ps.waitForTimeout(3000); // a card behind the front one comes to the front
+      st = await ps.evaluate(() => ({ s: window.__stack.state, n: document.querySelectorAll('#xStack a[data-panel]').length, grid: getComputedStyle(document.getElementById('grid')).display, f1: window.__stack.front }));
+      st.f0 = f0;
+    }
+    check(profile, 'stack: ?stack=on starts, 16 project links, the grid is hidden, a click on a back card brings it forward', sOn && st.s === 'on' && st.n === 16 && st.grid === 'none' && st.f1 !== st.f0, JSON.stringify(st));
+    let calm = false;
+    if (sOn) { // idle rule: once the drift has eased out the layer stops asking for frames
+      let prev = -1, still = 0; const t0 = Date.now();
+      while (Date.now() - t0 < 60000 && still < 2) { await ps.waitForTimeout(1000); const n = await ps.evaluate(() => window.__stack.frames); still = n === prev ? still + 1 : 0; prev = n; }
+      calm = still >= 2;
+    }
+    check(profile, 'stack: at rest no frames are requested, no console error', sOn && calm && sprob.length === 0, JSON.stringify({ calm, errors: sprob.slice(0, 3) }));
+    await ps.close();
+  }
+
   check(profile, 'no 404s, failed requests or script errors', problems.length === 0, '\n        ' + problems.slice(0, 6).join('\n        '));
   await ctx.close();
 }
