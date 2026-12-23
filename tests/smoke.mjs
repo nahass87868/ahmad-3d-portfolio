@@ -39,7 +39,8 @@ for (const [profile, ctxOpts] of [
   page.on('response', (r) => { if (r.status() >= 400) problems.push(`HTTP ${r.status()}: ${r.url().replace(base, '')}`); });
   page.on('requestfailed', (r) => problems.push('request failed: ' + r.url().replace(base, '')));
 
-  await page.goto(base + (profile === 'phone' ? '?planes=on' : '')); // phone: the touch guard (planes.js) skips ?planes=on, so the plane checks below do not depend on the sandbox's speed (scrollIntoView is a smooth scroll)
+  await page.goto(base + (profile === 'phone' ? '?planes=on&stack=off' : '?stack=off')); // the grid checks run in grid mode: ?stack=off is remembered for the rest of this context (the stack view is on by default)
+  //  // phone: the touch guard (planes.js) skips ?planes=on, so the plane checks below do not depend on the sandbox's speed (scrollIntoView is a smooth scroll)
   let lifted = true; try { await page.waitForFunction(() => document.body.classList.contains('go'), null, { timeout: 30000 }); } catch { lifted = false; }
   check(profile, 'loading curtain lifts', lifted);
   if (!lifted) { await ctx.close(); continue; }
@@ -459,12 +460,11 @@ for (const [profile, ctxOpts] of [
     await pm.close();
   }
 
-  if (profile === 'desktop') { // P8H1: the stack view of the works is opt-in (?stack=on, per load); 3 checks
-    check(profile, 'stack: off by default (no stack code fetched, no stack DOM, grid untouched)', await page.evaluate(() => !window.__stack && !document.getElementById('xStack') && !document.documentElement.classList.contains('x-stack') && !performance.getEntriesByType('resource').some((r) => /\/stack-/.test(r.name))));
-    const ps = await ctx.newPage(), sprob = [];
+  if (profile === 'desktop') { // P8H1: the stack view of the works is on by default, ?stack=off turns it off (remembered); 3 checks
+    const sctx = await browser.newContext({ ...ctxOpts, colorScheme: 'dark' }), ps = await sctx.newPage(), sprob = [];
     await ps.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 }); });
     ps.on('pageerror', (e) => sprob.push(String(e).slice(0, 120))); ps.on('console', (m) => { if (m.type() === 'error') sprob.push(m.text().slice(0, 120)); });
-    await ps.goto(base + '?stack=on');
+    await ps.goto(base); // a fresh visitor: no parameter, nothing remembered
     let sOn = true; try { await ps.waitForFunction(() => window.__stack && window.__stack.state === 'on', null, { timeout: 40000 }); } catch { sOn = false; }
     let st = null;
     if (sOn) {
@@ -472,19 +472,25 @@ for (const [profile, ctxOpts] of [
       await ps.waitForFunction(() => window.__stack.live > 3, null, { timeout: 40000 }).catch(() => {});
       await ps.waitForTimeout(1500);
       const f0 = await ps.evaluate(() => window.__stack.front);
-      await ps.mouse.click(1440 * 0.58, 900 * 0.4); await ps.waitForTimeout(3000); // a card behind the front one comes to the front
+      await ps.mouse.click(1440 * 0.76, 900 * 0.35); await ps.waitForTimeout(3000); // a card behind the front one (the front card ends at about 70 % of the width) comes to the front
       st = await ps.evaluate(() => ({ s: window.__stack.state, n: document.querySelectorAll('#xStack a[data-panel]').length, grid: getComputedStyle(document.getElementById('grid')).display, f1: window.__stack.front }));
       st.f0 = f0;
     }
-    check(profile, 'stack: ?stack=on starts, 16 project links, the grid is hidden, a click on a back card brings it forward', sOn && st.s === 'on' && st.n === 16 && st.grid === 'none' && st.f1 !== st.f0, JSON.stringify(st));
+    check(profile, 'stack: on by default for a fresh visitor, 16 project links, the grid is hidden, a click on a back card brings it forward', sOn && st.s === 'on' && st.n === 16 && st.grid === 'none' && st.f1 !== st.f0, JSON.stringify(st));
     let calm = false;
     if (sOn) { // idle rule: once the drift has eased out the layer stops asking for frames
       let prev = -1, still = 0; const t0 = Date.now();
-      while (Date.now() - t0 < 60000 && still < 2) { await ps.waitForTimeout(1000); const n = await ps.evaluate(() => window.__stack.frames); still = n === prev ? still + 1 : 0; prev = n; }
+      while (Date.now() - t0 < 90000 && still < 2) { await ps.waitForTimeout(1000); const n = await ps.evaluate(() => window.__stack.frames); still = n === prev ? still + 1 : 0; prev = n; }
       calm = still >= 2;
     }
     check(profile, 'stack: at rest no frames are requested, no console error', sOn && calm && sprob.length === 0, JSON.stringify({ calm, errors: sprob.slice(0, 3) }));
     await ps.close();
+    const po2 = await sctx.newPage(); await po2.goto(base + '?stack=off'); await po2.waitForTimeout(6000);
+    const off1 = await po2.evaluate(() => ({ none: !window.__stack && !document.getElementById('xStack') && !document.documentElement.classList.contains('x-stack'), grid: getComputedStyle(document.getElementById('grid')).display !== 'none', chunk: performance.getEntriesByType('resource').some((r) => /\/stack-/.test(r.name)), mem: localStorage.getItem('pf_stack') }));
+    await po2.goto(base); await po2.waitForTimeout(4000); // remembered without the parameter
+    const off2 = await po2.evaluate(() => !window.__stack && !document.getElementById('xStack'));
+    await po2.close(); await sctx.close();
+    check(profile, 'stack: ?stack=off keeps the grid, fetches no stack code and is remembered (pf_stack)', off1.none && off1.grid && !off1.chunk && off1.mem === 'off' && off2, JSON.stringify({ off1, off2 }));
   }
 
   check(profile, 'no 404s, failed requests or script errors', problems.length === 0, '\n        ' + problems.slice(0, 6).join('\n        '));

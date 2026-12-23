@@ -1,11 +1,11 @@
-# Graph Report - ahmad-3d-portfolio  (2026-12-20)
+# Graph Report - ahmad-3d-portfolio  (2026-12-23)
 
 ## Corpus Check
 - 29 files · ~0 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 673 nodes · 1030 edges · 35 communities (25 shown, 10 thin omitted)
+- 675 nodes · 1036 edges · 35 communities (25 shown, 10 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 48 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -26,8 +26,8 @@
 - premium.js
 - turntable.js
 - extras.js
-- script.js
 - hero-3d.js
+- script.js
 - script.js + build-site.mjs
 - hero-fallback.js
 - script.js
@@ -44,8 +44,8 @@
 1. `start()` - 29 edges
 2. `run()` - 21 edges
 3. `wait()` - 21 edges
-4. `startStack()` - 15 edges
-5. `tick()` - 15 edges
+4. `tick()` - 18 edges
+5. `startStack()` - 17 edges
 6. `serve()` - 14 edges
 7. `wake()` - 13 edges
 8. `startPlanes()` - 13 edges
@@ -75,7 +75,7 @@ Nodes (20): accessor(), main(), pad4(), read_glb(), accessor(), main(), orient()
 
 ### Community 2 - "hero-3d.js + main.js"
 Cohesion: 0.05
-Nodes (15): fitName(), teardown(), watchName(), lenisQ, motionParam, panelEl, ttQ, createWorld() (+7 more)
+Nodes (14): fitName(), watchName(), lenisQ, motionParam, panelEl, ttQ, createWorld(), QUALITY (+6 more)
 
 ### Community 5 - "package.json + lenis.js"
 Cohesion: 0.07
@@ -90,8 +90,8 @@ Cohesion: 0.06
 Nodes (31): runs-on, steps, concurrency, cancel-in-progress, group, environment, needs, runs-on (+23 more)
 
 ### Community 8 - "stack.js"
-Cohesion: 0.12
-Nodes (21): clamp(), ease(), fs(), mod(), ramp(), sm(), startStack(), build() (+13 more)
+Cohesion: 0.11
+Nodes (23): clamp(), ease(), fs(), mod(), ramp(), sm(), startStack(), build() (+15 more)
 
 ### Community 10 - "build-site.mjs + "
 Cohesion: 0.08
@@ -117,13 +117,13 @@ Nodes (5): mountTurntable(), tick(), wake(), parseGLB(), T
 Cohesion: 0.13
 Nodes (9): initAvailability(), initBackToTop(), initCopyLabel(), initCursorIdle(), initFilterTransition(), initNavActive(), initScrollProgress(), initToolbarTips() (+1 more)
 
-### Community 16 - "script.js"
+### Community 16 - "hero-3d.js"
+Cohesion: 0.19
+Nodes (18): run(), collide(), derivePointer(), frame(), measure(), onScroll(), place(), readTheme() (+10 more)
+
+### Community 17 - "script.js"
 Cohesion: 0.15
 Nodes (20): frame(), hudReport(), hudSweepStep(), initCards(), initCursor(), initGlobalUi(), initHudTriggers(), initPointer() (+12 more)
-
-### Community 17 - "hero-3d.js"
-Cohesion: 0.20
-Nodes (17): run(), collide(), derivePointer(), frame(), measure(), onScroll(), place(), readTheme() (+9 more)
 
 ### Community 18 - "script.js + build-site.mjs"
 Cohesion: 0.21
@@ -174,7 +174,7 @@ Nodes (3): k2Idle(), measureK2(), touchStretchReal()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `window.__WORKS__` connect `works.js` to `lenis-checks.mjs`, `hero-3d.js + main.js`, `script.js`, `smoke.mjs + `, `build-site.mjs + `?**
-  _High betweenness centrality (0.273) - this node is a cross-community bridge._
+  _High betweenness centrality (0.272) - this node is a cross-community bridge._
 - **Are the 7 inferred relationships involving `start()` (e.g. with `boot()` and `stepCards()`) actually correct?**
   _`start()` has 7 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cls` to the rest of the system?**
