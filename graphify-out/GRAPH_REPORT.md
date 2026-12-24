@@ -1,11 +1,11 @@
-# Graph Report - ahmad-3d-portfolio  (2026-12-17)
+# Graph Report - ahmad-3d-portfolio  (2026-12-24)
 
 ## Corpus Check
 - 28 files · ~0 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 642 nodes · 976 edges · 34 communities (24 shown, 10 thin omitted)
+- 643 nodes · 976 edges · 35 communities (24 shown, 11 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 47 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -62,7 +62,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (34 total, 10 thin omitted)
+## Communities (35 total, 11 thin omitted)
 
 ### Community 0 - "lenis-checks.mjs"
 Cohesion: 0.03
@@ -162,8 +162,8 @@ Nodes (3): k2Idle(), measureK2(), touchStretchReal()
 
 ## Knowledge Gaps
 - **33 isolated node(s):** `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cls`, `window.__cm`, `window.__d` (+28 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 372 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 373 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **11 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
@@ -176,7 +176,7 @@ _Questions this graph is uniquely positioned to answer:_
   _33 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `lenis-checks.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.029411764705882353 - nodes in this community are weakly interconnected._
-- **Why does `window.__turntable` connect `hero-3d.js + main.js` to `script.js`, `turntable.js`, `smoke.mjs + `?**
+- **Why does `window.__turntable` connect `hero-3d.js + main.js` to `script.js`, `smoke.mjs + `, `turntable.js`?**
   _High betweenness centrality (0.061) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `run()` (e.g. with `frame()` and `onScroll()`) actually correct?**
   _`run()` has 4 INFERRED edges - model-reasoned connections that need verification._

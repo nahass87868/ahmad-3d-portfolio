@@ -15,6 +15,15 @@ Template
 - by: <model>
 ```
 
+### 2026-12-24 | P9A-AUDIT-FIXES | base 74c7af9 | DELIVERED
+- Files: `src/hero/hero-3d.js` (light-mode values, approved by the owner), `css/style.css`, `js/script.js`, `index.html` (meta tags only), README, `docs/ai/AUDIT.md` (new), docs, `graphify-out/`.
+- Reconcile: P8F1 PUSHED `9e61d7b`; the stack view (P8H1 to P8H4) was removed by the owner in REVERT-STACK `74c7af9`; Actions runs 80 to 82 green (read from the Actions page).
+- Change: audit fixes A01 light-mode letters, A02 Close and counter over phone text, A03 videos letterboxed in 16:9, A04 no share picture for the home page.
+- Verified (sandbox, software GL, NOT a device): `npm ci`, build. Smoke, full suite with the change: 95/96, 92/96, 93/96; control (74c7af9) one run: 95/96. Every failure was a desktop turntable cell. Turntable checks alone, 3 runs each, alternating: each side passed 2 and failed the same two cells once, so those are timing; "10 quick swaps" (and the check that depends on it) failed only in full runs with the change, never in the 6 isolated runs: not proven either way. Letters 1.14:1 to 3.26:1; dark hero pixel-identical with motion frozen; 12 video boxes match their files at 1440 and 390; no text under the buttons at the end of the 9 video projects at 1440, 390, 360 and 844x390.
+- Not verified: any real device or GPU, Safari, link previews in chat apps, Actions for this commit, `tests/lenis-checks.mjs`. Size: built JS + CSS +444 B gzip, `index.html` +158 B.
+- Next: S2 when the owner says so.
+- by: Claude Sonnet 5.6
+
 ### 2026-12-17 | P8F1-PHONE-GRID-2COL | base 0b77672 | DELIVERED
 - Files: `js/polish.js` (named by the owner; the injected card CSS only), README (layout line), docs, `graphify-out/`.
 - Reconcile: P8D3 is PUSHED `0b77672` (found with `git log --grep`), Actions run 78 completed successfully (read from the Actions page); its 7 files match its entry. D3 flipped to PUSHED in CONTEXT.

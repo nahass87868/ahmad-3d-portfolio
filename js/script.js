@@ -147,6 +147,22 @@
     ],
   };
 
+  /** Pixel size of each video [width, height] — shapes its box; a missing entry falls back to 16:9. */
+  const VIDEO_SIZES = {
+    'asus-animation': [2048, 1080],
+    'blue-mall-animation': [1080, 1080],
+    'dates-cookie-animation-1': [1920, 1080],
+    'dates-cookie-animation-2': [1920, 1080],
+    'folder-animation-1': [2048, 2048],
+    'folder-animation-2': [2048, 2048],
+    'soap-animation': [1080, 1920],
+    'vellum-animation-1': [1080, 1920],
+    'vellum-animation-2': [1080, 1920],
+    'watch-animation': [1920, 1080],
+    'yerba-mate-animation': [1080, 1080],
+    'youth-affairs-animation': [1080, 1080],
+  };
+
   /** Source pixel size of each full image [width, height] — reserves space so the gallery doesn't jump while loading. */
   const IMAGE_SIZES = {
     'realistic-ice-image-1': [2560, 1440],
@@ -482,9 +498,13 @@
     return `<img class="${cls}" src="images/${id}.webp"${dims} alt="${esc(alt)}" ${loading}>`;
   };
 
-  const video = (id, label) =>
-    `<figure class="hero-media" data-sa><video class="pv" muted loop playsinline preload="metadata" controls aria-label="${esc(label)}">` +
-    `<source src="videos/${id}.mp4#t=0.001" type="video/mp4"></video></figure>`;
+  const video = (id, label) => {
+    const [w, h] = VIDEO_SIZES[id] || [16, 9], ar = +(w / h).toFixed(4);
+    return (
+      `<figure class="hero-media${ar < 1.5 ? ' tall' : ''}" style="--ar:${ar}" data-sa><video class="pv" muted loop playsinline preload="metadata" controls aria-label="${esc(label)}">` +
+      `<source src="videos/${id}.mp4#t=0.001" type="video/mp4"></video></figure>`
+    );
+  };
 
   // ── shell ──
   function renderShellTop() {

@@ -1387,7 +1387,8 @@ section.s {
 /* Project pages (/work/<slug>/) and document pages (/privacy/, 404). */
 .project,
 .doc {
-  padding: calc(76px + env(safe-area-inset-top, 0px)) 18px 40px;
+  /* bottom: room for the floating Close button, so the last line is never under it */
+  padding: calc(76px + env(safe-area-inset-top, 0px)) 18px calc(80px + env(safe-area-inset-bottom, 0px));
 }
 .doc {
   max-width: 74ch;
@@ -1442,7 +1443,7 @@ section.s {
   height: auto;
 }
 .hero-media video {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--ar, 16 / 9); /* the file's own shape (VIDEO_SIZES in script.js): no black bars, height reserved */
   object-fit: contain;
   background: #000;
 }
@@ -1619,6 +1620,28 @@ html.panel-open {
   }
 }
 
+/* phones: Close and the picture counter sit on a solid bar, not on the text */
+@media (max-width: 720px), (max-height: 480px) and (pointer: coarse) {
+  body::after {
+    content: '';
+    position: fixed;
+    inset: auto 0 0;
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
+    z-index: 63; /* over the panel (50), under the counter (64) and Close (65) */
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    pointer-events: none; /* a swipe that starts on the bar still scrolls the panel */
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  html.panel-open body::after {
+    opacity: 1;
+  }
+  .panel {
+    scroll-padding-bottom: 72px;
+  }
+}
+
 /* a video or image that failed to load */
 .hero-media.missing,
 .gallery figure.missing {
@@ -1641,9 +1664,13 @@ html.panel-open {
   visibility: hidden;
 }
 
-/* videos keep the 16:9 stage; any other shape is letterboxed on black (already set on .hero-media video) */
 .panel .hero-media {
   margin: 28px 0;
+}
+/* square and vertical videos: never taller than 80% of the screen */
+.panel .hero-media.tall {
+  width: min(100%, calc(80svh * var(--ar)));
+  margin-inline: auto;
 }
 
 /* ═══════════ cursor ═══════════ */
