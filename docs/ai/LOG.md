@@ -15,7 +15,16 @@ Template
 - by: <model>
 ```
 
-### 2026-12-27 | P9C-SYSTEM | base 6365414 (branch `redesign`) | DELIVERED
+### 2026-12-27 | P9D-PLAN-MERGE | base fc9a290 | DELIVERED
+- Files: `docs/ai/CONTEXT.md`, `docs/ai/AUDIT.md`, `docs/ai/LOG.md`, `graphify-out/`. No product code.
+- Change: owner delegated decisions; new process rules (section 4) and one work Queue (section 8). `redesign` merges into `main`; extra branches and PR #2 are to be removed.
+- Reconcile: P9B PUSHED `6365414`, P9C PUSHED `fc9a290`.
+- Verified (sandbox, software GL, NOT a device) on `fc9a290`: build; smoke 96/96; screenshots at 1440, 1050 and 390 of home, About, Contact and one project panel: no page errors, no horizontal overflow.
+- Not verified: any device, Safari, Firefox, the dark theme by eye, `lenis-checks`, Actions.
+- Next: P9E-FIRST-SCREEN.
+- by: Claude Sonnet 5.6
+
+### 2026-12-27 | P9C-SYSTEM | base 6365414 (branch `redesign`) | PUSHED fc9a290
 - Files: `css/style.css`, `js/script.js`, `js/extras.js`, docs, `graphify-out/`.
 - Reconcile: P9B-LABELS is PUSHED `6365414` on `redesign`; `main` stays `a640c8a`; Actions runs on `main` only (read from `deploy.yml`).
 - Change: type and spacing tokens (used by labels, header, footer); from 900px theme/colour controls sit in the header (bottom again while a panel is open; icon-only under 1200px, names kept for screen readers); footer in one row; dead clock and availability code removed; footer links at least 44px wide (the owner's smoke run failed that check).
@@ -24,7 +33,7 @@ Template
 - Open: tokens not yet applied to works, project, About, Skills, Contact; style layers not merged (by choice).
 - by: Claude Sonnet 5.6
 
-### 2026-12-27 | P9B-LABELS | base a640c8a | DELIVERED
+### 2026-12-27 | P9B-LABELS | base a640c8a | PUSHED 6365414
 - Files: `js/script.js`, `css/style.css`, `js/extras.js` (one line), docs, `graphify-out/`.
 - Reconcile: P9A is PUSHED `a640c8a`; run 83 green (read from the Actions page).
 - Change: part of audit S2 plus the role from S3 (A05-A08): sentence-case body-face labels, no eyebrows or step numbers, no clock, Available line or X/Y read-out; hero shows the positioning line and "See the work". Meant for a `redesign` branch (no deploy).
@@ -142,48 +151,4 @@ Template
 - Verified (sandbox, Chromium, software GL): after the fix the rendered l1 equals GSAP's value on every frame (43 samples against 27); truthful frames (dark and light): a curved dark curtain sweeps up over the accent band and reveals the hero. Control `db81172` with the new smoke: both new curtain checks fail (maxLag 98 % desktop, 101 % phone). Candidate smoke: 68 of 69 with only the turntable flick (known flaky cell, also fails on the control) on run 2. Gzip -9 (CLI): `js/premium.js` +144 B.
 - Not verified: how it looks and feels on a real device (A10, iPad, desktop GPU).
 - Next: owner check; then P8B-TOUCH-PLANES-GUARD (CONTEXT 7).
-- by: Claude Sonnet 5.5
-
-### 2026-12-05 | P8B-CURTAIN-FIX | base 7ead4b3 | PUSHED db81172 (seen in git log; Actions run 68 green)
-- Files: `js/premium.js`, `css/style.css`, `tests/smoke.mjs` (1 phone check), README (check count), CONTEXT (5, 6, 7, 8), LOG (L5-FIXES flipped to PUSHED), `graphify-out/`.
-- Reconcile: L5-FIXES is PUSHED `7ead4b3` (found with `git log --grep`), Actions run 67 green (read from the Actions page); its 9 files match its LOG entry. The first build of this task was on base `83da01c`; the remote had moved to `7ead4b3` before delivery, so it was redone on a fresh clone of `7ead4b3` (that zip was never delivered).
-- Change: (1) `html.pre` (overflow:hidden) is released when the curtain lift completes, not when it starts. Released at the start, the layout viewport went 844 to 1007 px for about 165 ms (sandbox phone emulation), the fixed curtain grew and its bottom-anchored name dropped 163 px (NAHASS out of view). (2) `#pre .l2` is `color-mix(acc 30%, bg)` (the old `--surface` stays as fallback): both layers were almost the page colour, so the lift could not be seen. Timings, easing, name and hero sequence unchanged.
-- Verified (sandbox, Chromium phone emulation 390x844, software GL): control innerHeight 844 and 1007, name top 604 to 777; candidate 844 only, 604 to 625 (dark, light, reduced motion). Timeline scrub: dark copper band, light peach band. The new smoke check fails on the control and passes on the candidate. Gzip -9 (CLI): style.css +51 B, premium.js +118 B.
-- Not verified: a real phone (Android toolbar, A10, iPad Safari); the toolbar-sized offset on a device is inferred from the owner's screenshot.
-- Next: P8B-TOUCH-PLANES-GUARD (planes stop themselves on touch when clearly slow; see CONTEXT 7).
-- by: Claude Sonnet 5.5
-
-### 2026-12-05 | P8B-L5-FIXES | base 83da01c | PUSHED 7ead4b3 (seen in git log; Actions run 67 green)
-- Files: `src/scroll/lenis.js` (+11 -5), `tests/lenis-checks.mjs` (checks 18 to 21, row 16 made valid for an L5 control, profile `phoneShort`), README (harness, Lenis note), CONTEXT (5, 6, 7, 8), LOG (L5 flipped to PUSHED), `graphify-out/`.
-- Reconcile: L5 is PUSHED `83da01c` (found with `git log --grep P8B-L5`; Actions run 66 green, read from the Actions page; the 9 files in HEAD match the zip).
-- Change: (1) a throwing consumer is removed and logged once; (2) `panel` counts only the child on `#panel` (the `.x-sheet` and chips no longer count); (3) the clock sleeps only on a frame with `dt > 0`: the swallowed wheel (since L2) came from `gsap.ticker.add` running `tick` at once inside the wheel hook when GSAP's ticker was asleep, so the clock slept before Lenis started the glide.
-- Verified (sandbox, software GL, NOT device): harness 117 of 118 vs control `83da01c` (the 1 FAIL was row 16 needing an L4 control, fixed, not re-run); swallowed wheel 6 of 6 stuck on `83da01c`, 4 of 4 on L4, 0 of 6 fixed; sheet `panel` speed 537 px/s before, 0 after; touch speed sums equal the distance (no fix needed); smoke 3 runs each: control 0 of 3, candidate 2 of 3, only the turntable flick cell failed; green run = 66 PASS lines. Gzip: eager +0, lazy +63 B (absolute totals in CONTEXT 6).
-- Not verified: any device; Actions for this task; check 18 and the touch checks not shown to fail without the fix; the cause of the turntable smoke failures; frame rate on the page (the 30 vs 60 fps result is panel-only); native scrolls read 0 by design.
-- Next: owner pushes; the next task flips this to PUSHED after `git log`; K1 and K2 only on the owner's go.
-- by: Claude Sonnet 5.5
-
-### 2026-12-04 | P8B-L5-SCROLL-SPEED | base 0e9f8f0 | PUSHED 83da01c (seen in git log 2026-12-05; Actions run 66 green, read from the Actions page)
-- Files: `src/scroll/lenis.js`, `tests/lenis-checks.mjs` (checks 16, 17; rows 12 and 14 made valid for an L4 control), README (harness, Lenis note), CONTEXT (5, 6, 7, 8), LOG (L3 and L4 flipped to PUSHED), `graphify-out/`.
-- Change: one preallocated `window.lenis.speed = { page, panel }` (px/s, signed, time-based, exactly 0 at rest) and `window.lenis.add(step)` (step returns true when settled; the clock stays awake while any step is not). Both on the existing marker, so absent where Lenis does not run. Nothing reads them yet; no visible change.
-- Reconcile: L4 is PUSHED `0e9f8f0`, Actions run 65 green (read from the Actions page; the API was rate-limited); L3 run 64 green.
-- Verified (sandbox, software GL): harness 103 of 103 against the L4 control; speed equal at a simulated 30 and 60 fps within 1.3 % (tolerance 5 %); sums equal the scroll distance; page and panel read separately; 0 at rest; clock sleeps and wakes as asked; End, Home, anchor, PageDown identical to control. Gzip -9: lazy +171 B, eager +1 B (chunk hash only).
-- Not verified: any device; smoke: candidate 1 pass and 2 fails in 3 runs (`works planes hover`, then a turntable `stage: a flick` cell), control 2 of 2 passes, cause UNVERIFIED (CONTEXT 7); a throwing step; native scrolls read 0 by design. A page wheel is now and then swallowed on control and candidate alike (cause unknown, CONTEXT 7).
-- Next: owner's go for G1 / K1; K1 and K2 must feature-detect `window.lenis` (it arrives lazily).
-- by: Claude Sonnet 5.5
-
-### 2026-12-04 | P8B-L4-PANEL-SMOOTH | base 2a57457 | PUSHED 0e9f8f0 (seen in git log 2026-12-04; Actions run 65 green, read from the Actions page)
-- Files: `src/scroll/lenis.js`, `tests/lenis-checks.mjs` (checks 11, 12, 14, 15), README (harness, Lenis note, switches), CONTEXT (5, 6, 7, 8), `graphify-out/`.
-- Change: the project panel glides through a child Lenis (`allowNestedScroll: 'smooth'`; `#panel` removed from `prevent`). Touch guard fed by capture listeners (the L3 copy was stale for the child) plus the zone `.x-turn canvas` (touch only). `Lenis.prototype.updateClassName` silencer replaces `QuietLenis`. Sleep check, `wake` and `endGlide` cover children (found by probes: stale glide on close + reopen, child clock jump).
-- Verified (sandbox, software GL, NOT device): harness vs control `2a57457` all rows PASS on the re-run (run 1: one noise FAIL in check 7); panel eased, 0 class mutations, 1 child after 20 cycles, idle equals control; touch cells under `?lenis=touch` match the L3 control except the panel (smooth) and the chips (now scroll). Lazy gzip +86 B, eager 0.
-- Not verified: smoke has no passing candidate run (the same `works planes hover` cell failed 3 of 3 on the candidate and 2 of 2 on the control); real devices; `.x-sheet`; key mid-glide in the panel. Behaviour change by design: panel wheel scroll is no longer native (revert or `?lenis=off`).
-- Next: owner pushes; the next task flips L3 and L4 to PUSHED after `git log`; L5 only on the owner's go.
-
-### 2026-12-03 | P8B-L3-INPUT-GUARD | base 60bb935 | PUSHED 2a57457 (seen in git log 2026-12-04; Actions run 64 green, read from the Actions page)
-- Files: `src/scroll/lenis.js` (+10 -3), `src/main.js` (+4 -1, the gate only), `tests/lenis-checks.mjs` (checks 8 to 10), `README.md` (switches table, Lenis paragraph, Commands), `docs/ai/CONTEXT.md` (header, 3, 5, 6, 7, 8), `LOG.md`; `graphify-out/` regenerated. No package files, `index.html`, `js/*`, `hero-3d.js`, FEEL, `QuietLenis`, ticker or `#panel` entry touched.
-- Reconcile: HEAD `60bb935` is DOCS-START-TIDY, PUSHED (found by `git log --grep`; Actions run 63 green, read from the Actions page; its 4 files match its entry). CONTEXT 6 still said HEAD `ce434e2`: fixed here.
-- Change: `prevent(node)` also returns true for a touch event that is already `defaultPrevented`; `?lenis=touch` (per load) starts Lenis on touch with `syncTouch` on, Lenis defaults; `?lenis=off` (per load) never imports it. Reduced motion still wins over `?lenis=touch`. Defaults unchanged.
-- Deviation from the task text: the live event is taken from Lenis's own `virtualScroll(data)` hook (1.3.29 calls it, then `prevent`, for the same event in one window/bubble/`passive:false` listener call; the hero's `touchmove` handler runs before it) instead of new capture-phase listeners: 0 extra listeners, same event read at the same moment. The capture variant was not built or measured.
-- Verified (sandbox, Chromium touch emulation, software GL, relative; NOT device results): build OK; eager gzip -9 127,121 to 127,145 (+24 B), lazy 282,008 to 282,063 (+55 B); `dist/` differs from control only in `main.js` and the Lenis chunk; smoke 66/66 first run; second-clone replay (zip applied to a fresh clone, `git status` showed exactly the 10 files, `dist/` byte-identical): smoke 65/66 (the turntable flick check, a known sandbox-timing check) then 66/66 on the re-run; harness 2 runs: 36/37 (my new chunk detector matched the page URL; fixed) then 37/37. Hold-drag under `?lenis=touch`: 0 px (no-guard scratch variant: 300 px, 2 of 2). Numbers: CONTEXT 7.
-- Not verified: any real device, Safari, Firefox; `?lenis=touch` feel; hybrid desktop with touch; the capture-phase variant; harness rows 9 and 10 cannot-fail demonstration (only row 8's gesture was shown to fail). Assumptions: both switches per load; reduced motion beats `?lenis=touch`; `syncTouch` uses Lenis defaults.
-- Next: the owner pushes; the next task flips this entry to PUSHED <sha7>. L4 starts only when the owner authorizes it.
 - by: Claude Sonnet 5.5

@@ -119,7 +119,7 @@ A raw count is not a quality score: many hits are one habit repeated.
 
 Each stage: one task, one zip, one commit; build, smoke, control build, before/after screenshots, linter, second-clone replay.
 
-S1 = P9A-AUDIT-FIXES, delivered.
+S1 = P9A-AUDIT-FIXES, pushed. S2 = P9B-LABELS and P9C-SYSTEM, pushed. The work order for S3 to S6 and every open finding is the Queue in `CONTEXT.md` section 8.
 
 | Stage | Scope | IDs | Done when | Needs from Ahmad |
 |---|---|---|---|---|
@@ -130,7 +130,7 @@ S1 = P9A-AUDIT-FIXES, delivered.
 | **S5 Project page** | layout with pacing, portrait handling, posters, meta | A14, A16, A23 | every portrait image fits a screen | role/client facts, only real ones |
 | **S6 About, Skills, Contact** | cut and recompose, privacy, 404 | A09-A11, A25 | about 80 words per screen | approve before/after wording |
 
-S1 is safe on `main`. S2 to S6 go on a `redesign` branch and merge together, so visitors never see a half-new site.
+All stages are built on `main` (owner, 2026-12-27; the earlier plan for a `redesign` branch is dropped). Each stage must leave the live site complete.
 
 ## 7. Defaults I will use unless you say otherwise
 
