@@ -1,11 +1,11 @@
-# Graph Report - ahmad-3d-portfolio  (2026-12-24)
+# Graph Report - ahmad-3d-portfolio  (2026-12-27)
 
 ## Corpus Check
 - 28 files · ~0 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 643 nodes · 976 edges · 35 communities (24 shown, 11 thin omitted)
+- 642 nodes · 975 edges · 35 communities (24 shown, 11 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 47 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
@@ -14,7 +14,7 @@
 -  + graph-map.py
 - hero-3d.js + main.js
 - script.js
-- extras.js + fixes.js
+- breakdown.js + fixes.js
 - package.json + lenis.js
 - smoke.mjs + 
 - deploy.yml
@@ -24,9 +24,9 @@
 - lenis-checks.mjs
 - premium.js
 - turntable.js
-- breakdown.js
+- extras.js
+- hero-3d.js + script.js
 - script.js
-- hero-3d.js
 - script.js + build-site.mjs
 - hero-fallback.js
 - script.js
@@ -52,10 +52,10 @@
 10. `stepHeadings()` - 9 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `typeTagline()` --indirect_call--> `step()`  [INFERRED]
-  js/script.js → src/hero/hero-3d.js
 - `renderProject()` --indirect_call--> `esc()`  [INFERRED]
   js/script.js → tools/build-site.mjs
+- `typeTagline()` --indirect_call--> `step()`  [INFERRED]
+  js/script.js → src/hero/hero-3d.js
 - `run()` --calls--> `createWorld()`  [EXTRACTED]
   src/hero/hero-3d.js → src/world/world.js
 
@@ -75,10 +75,6 @@ Nodes (20): accessor(), main(), pad4(), read_glb(), accessor(), main(), orient()
 ### Community 2 - "hero-3d.js + main.js"
 Cohesion: 0.05
 Nodes (15): fitName(), teardown(), watchName(), lenisQ, motionParam, panelEl, ttQ, createWorld() (+7 more)
-
-### Community 4 - "extras.js + fixes.js"
-Cohesion: 0.07
-Nodes (9): initAvailability(), initBackToTop(), initCopyLabel(), initCursorIdle(), initFilterTransition(), initNavActive(), initScrollProgress(), initToolbarTips() (+1 more)
 
 ### Community 5 - "package.json + lenis.js"
 Cohesion: 0.07
@@ -112,13 +108,17 @@ Nodes (4): initIndex(), initPortrait(), initProject(), whenReady()
 Cohesion: 0.09
 Nodes (5): mountTurntable(), tick(), wake(), parseGLB(), T
 
-### Community 15 - "script.js"
+### Community 14 - "extras.js"
+Cohesion: 0.13
+Nodes (9): initAvailability(), initBackToTop(), initCopyLabel(), initCursorIdle(), initFilterTransition(), initNavActive(), initScrollProgress(), initToolbarTips() (+1 more)
+
+### Community 15 - "hero-3d.js + script.js"
+Cohesion: 0.19
+Nodes (18): typeTagline(), run(), collide(), derivePointer(), frame(), measure(), onScroll(), place() (+10 more)
+
+### Community 16 - "script.js"
 Cohesion: 0.15
 Nodes (20): frame(), hudReport(), hudSweepStep(), initCards(), initCursor(), initGlobalUi(), initHudTriggers(), initPointer() (+12 more)
-
-### Community 16 - "hero-3d.js"
-Cohesion: 0.20
-Nodes (17): run(), collide(), derivePointer(), frame(), measure(), onScroll(), place(), readTheme() (+9 more)
 
 ### Community 17 - "script.js + build-site.mjs"
 Cohesion: 0.21
@@ -153,8 +153,8 @@ Cohesion: 0.50
 Nodes (5): f1(), NEED(), pngDiff(), row(), rowsK2()
 
 ### Community 25 - "script.js"
-Cohesion: 0.67
-Nodes (4): heroIntro(), showTagline(), snapHero(), typeTagline()
+Cohesion: 1.00
+Nodes (3): heroIntro(), showTagline(), snapHero()
 
 ### Community 26 - "lenis-checks.mjs"
 Cohesion: 0.67
@@ -162,7 +162,7 @@ Nodes (3): k2Idle(), measureK2(), touchStretchReal()
 
 ## Knowledge Gaps
 - **33 isolated node(s):** `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cls`, `window.__cm`, `window.__d` (+28 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 373 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 372 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **11 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions

@@ -132,9 +132,7 @@ main:focus {
 }
 
 .mono {
-  font: 11px/1.45 var(--font-mono);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font: 13px/1.45 var(--font-sans);
 }
 
 /* visually hidden, still read by assistive tech */
@@ -203,7 +201,7 @@ button {
   font-weight: 800;
   line-height: 0.86;
   letter-spacing: -0.01em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .px .w {
   display: inline-block;
@@ -866,7 +864,7 @@ section.s {
   line-height: 0.86;
   letter-spacing: -0.01em;
   text-align: center;
-  text-transform: uppercase;
+  text-transform: none;
   transition: opacity 0.3s var(--ease-out);
 }
 .foot-say span {
@@ -988,7 +986,7 @@ section.s {
 .chip {
   font: 11px/1 var(--font-mono);
   letter-spacing: 0.02em;
-  text-transform: uppercase;
+  text-transform: none;
   color: var(--ink);
   background: none;
   border: 1px solid var(--line);
@@ -1657,7 +1655,7 @@ html.panel-open {
   place-items: center;
   color: var(--mut);
   font: 11px/1 var(--font-mono);
-  text-transform: uppercase;
+  text-transform: none;
   background: repeating-linear-gradient(45deg, transparent 0 12px, var(--hatch) 12px 13px);
 }
 .hero-media.missing video {
@@ -2352,3 +2350,8 @@ html[data-vp='wire'] #panel[data-pacc] {
 #panel[data-pacc] .pn a b {
   text-decoration-color: var(--pacc);
 }
+
+/* P9B: no eyebrows or step numbers. .lab keeps its grid cell (.ct-grid rows) */
+.lab { visibility: hidden; height: 0; margin: 0; padding: 0; overflow: hidden; }
+.grp > span, .princ li > span, .proc li > span, #cx:empty { display: none; }
+.hmeta a { text-decoration: underline; text-underline-offset: 4px; }

@@ -530,7 +530,7 @@
       // the custom cursor only exists on devices with a mouse
       (FINE
         ? `<div id="cl" aria-hidden="true"><i class="h"></i><i class="v"></i></div>` +
-          `<div id="cur" aria-hidden="true"><b class="cs"></b><span id="cx" class="mono">X 0000 · Y 0000</span></div>`
+          `<div id="cur" aria-hidden="true"><b class="cs"></b><span id="cx" class="mono"></span></div>`
         : '') +
       `<section class="panel" id="panel" aria-label="Project" aria-hidden="true" inert><div class="panel-body"></div></section>` +
       `<button class="panel-x mono" id="panelX" type="button" aria-hidden="true" tabindex="-1">✕ Close</button>`
@@ -581,8 +581,8 @@
     return (
       `<section class="hero" aria-label="Introduction"><h1 class="px st" id="heroName">${esc(SITE.name)}</h1>\n` +
       `<div class="hmeta mono"><div class="tagw" id="tag" data-text="${esc(SITE.tagline)}"><span class="sr">${esc(SITE.tagline)}</span><span class="ghost" aria-hidden="true">${esc(SITE.tagline)}</span><span class="typed" id="tagv" aria-hidden="true"></span></div>` +
-      `<div>${esc(SITE.timeLabel)} <span id="clock" data-tz="${esc(SITE.timezone)}">--:--</span></div>` +
-      `<div><span class="dot"></span> ${esc(SITE.availability)}</div></div></section>\n` +
+      `<div>${esc(SITE.positioning)}</div>` +
+      `<div><a href="#works" data-cur="Go">See the work</a></div></div></section>\n` +
       `<section class="s" id="works" aria-labelledby="wt"><div class="mono lab" data-sa>01 / Selected works · ${WORKS.length}</div><h2 class="px st" id="wt">Works</h2>${chips}<p class="sr" id="count" role="status"></p><div class="grid" id="grid">${WORKS.map(tile).join('')}</div></section>\n` +
       `<section class="s" id="about" aria-labelledby="at"><div class="mono lab" data-sa>02 / ${esc(ABOUT.label)}</div><h2 class="px st" id="at">About</h2>` +
       `<div class="cols"><p class="px st pull" data-w0="700" data-dmax="100">${esc(ABOUT.pull)}</p><div class="copy" data-sa><p class="lead">${esc(ABOUT.lead)}</p>${ABOUT.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}<dl class="facts">${facts}</dl></div></div>` +
@@ -814,7 +814,7 @@
     addEventListener('resize', wake);
   }
 
-  /* ── custom cursor: crosshair + X/Y read-out (mouse only; the elements don't exist on touch) ── */
+  /* ── custom cursor: crosshair + hover label (mouse only; the elements don't exist on touch) ── */
   const cursorState = { x: -1, y: -1, hover: '', shown: '' };
   let crossH, crossV, cursorEl, cursorLabel;
 
@@ -839,8 +839,6 @@
     });
   }
 
-  const pad4 = (n) => String(Math.max(0, Math.round(n))).padStart(4, '0');
-
   function updateCursor() {
     if (!root.classList.contains('cur-on')) return null;
     const x = pointer.x;
@@ -851,7 +849,7 @@
     crossH.style.transform = 'translate3d(0,' + y + 'px,0)';
     crossV.style.transform = 'translate3d(' + x + 'px,0,0)';
     cursorEl.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
-    const text = cursorState.hover || 'X ' + pad4(x) + ' · Y ' + pad4(y);
+    const text = cursorState.hover;
     if (text !== cursorState.shown) {
       cursorLabel.textContent = text;
       cursorState.shown = text;

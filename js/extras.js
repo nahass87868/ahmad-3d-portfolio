@@ -109,7 +109,7 @@ html.x-idle #cx { opacity: 0; transition: opacity ${T.IDLE_FADE_MS}ms ease; }
 /* toolbar tooltips */
 .x-tip {
   position: fixed; left: 0; top: 0; z-index: 95; pointer-events: none; white-space: nowrap;
-  font: 10px/1 var(--font-mono); letter-spacing: .02em; text-transform: uppercase;
+  font: 10px/1 var(--font-mono); letter-spacing: .02em; text-transform: none;
   background: var(--ink); color: var(--bg); padding: 6px 8px; border-radius: 4px;
   opacity: 0; transform: translateY(-3px); transition: opacity .15s ease, transform .15s ${T.EASE};
 }

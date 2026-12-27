@@ -15,6 +15,15 @@ Template
 - by: <model>
 ```
 
+### 2026-12-27 | P9B-LABELS | base a640c8a | DELIVERED
+- Files: `js/script.js`, `css/style.css`, `js/extras.js` (one line), docs, `graphify-out/`.
+- Reconcile: P9A is PUSHED `a640c8a`; run 83 green (read from the Actions page).
+- Change: part of audit S2 plus the role from S3 (A05-A08): sentence-case body-face labels, no eyebrows or step numbers, no clock, Available line or X/Y read-out; hero shows the positioning line and "See the work". Meant for a `redesign` branch (no deploy).
+- Verified (sandbox, software GL, NOT a device): build; smoke 96/96; 1280x800 and 390x844 screenshots, no page errors or horizontal overflow; second-clone build identical.
+- Not verified: devices, GPU, Safari, other screens (project panel, About, Contact by eye), `lenis-checks`, Actions.
+- Open: `extras.js` availability "busy" now has no line to change. S2 leftovers: type scale, spacing tokens, header/footer, merge style layers.
+- by: Claude Sonnet 5.6
+
 ### 2026-12-24 | P9A-AUDIT-FIXES | base 74c7af9 | DELIVERED
 - Files: `src/hero/hero-3d.js` (light-mode values, approved by the owner), `css/style.css`, `js/script.js`, `index.html` (meta tags only), README, `docs/ai/AUDIT.md` (new), docs, `graphify-out/`.
 - Reconcile: P8F1 PUSHED `9e61d7b`; the stack view (P8H1 to P8H4) was removed by the owner in REVERT-STACK `74c7af9`; Actions runs 80 to 82 green (read from the Actions page).
