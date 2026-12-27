@@ -78,7 +78,7 @@ Nodes (14): fitName(), watchName(), lenisQ, motionParam, panelEl, ttQ, createWor
 
 ### Community 5 - "package.json + lenis.js"
 Cohesion: 0.07
-Nodes (23): dependencies, lenis@1.3.29, three@0.186.1, description, devDependencies, playwright-core@1.65.1, vite@8.3.5, engines (+15 more)
+Nodes (23): dependencies, lenis@1.3.29, three@0.186.1, description, devDependencies, playwright-core@1.65.1, vite@8.3.8, engines (+15 more)
 
 ### Community 6 - "smoke.mjs + "
 Cohesion: 0.06

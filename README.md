@@ -4,7 +4,7 @@ Portfolio site with 16 projects, a dark/light theme, project panels with galleri
 Live: https://nahass87868.github.io/ahmad-3d-portfolio/
 AI coders: read `docs/ai/CONTEXT.md` first (rules, state, plan), then the top of `docs/ai/LOG.md` and `graphify-out/PROJECT_MAP.md`.
 
-Stack: Vite 8.3.5 and three 0.186.1 (both pinned exactly) for the 3D layer; the rest of the site is plain scripts and CSS. GSAP and ScrollTrigger are vendored in `vendor/`. Hosted on GitHub Pages.
+Stack: Vite 8.3.8 and three 0.186.1 (both pinned exactly) for the 3D layer; the rest of the site is plain scripts and CSS. GSAP and ScrollTrigger are vendored in `vendor/`. Hosted on GitHub Pages.
 
 ## Folder map
 

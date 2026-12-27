@@ -15,7 +15,16 @@ Template
 - by: <model>
 ```
 
-### 2026-12-27 | P9D-PLAN-MERGE | base fc9a290 | DELIVERED
+### 2026-12-27 | SEC-VITE | base 12d02ab | DELIVERED
+- Files: `package.json`, `package-lock.json`, `README.md`, `docs/ai/CONTEXT.md`, `docs/ai/LOG.md`, `graphify-out/`.
+- Reconcile: P9D is PUSHED `12d02ab`, run 84 green (read from the Actions page).
+- Change: vite 8.3.5 to 8.3.8 (exact pin) for GHSA-p4f5-76q4-ffq7, critical, dev server exposed with `--host`. Owner answered "Continue" to the proposal; the coder took that as yes to the package files.
+- Verified (sandbox, software GL, NOT a device): `npm audit` 0; build OK; only `main.js` differs from the control build (Vite's preload helper, +96 B raw); smoke 94/96 and 93/96 (desktop turntable cells, plus `works planes hover` once), control with vite 8.3.5 94/96 (the same two turntable cells); `lenis-checks` gave no result (section 7).
+- Not verified: any device, Actions.
+- Next: P9E-FIRST-SCREEN.
+- by: Claude Sonnet 5.6
+
+### 2026-12-27 | P9D-PLAN-MERGE | base fc9a290 | PUSHED 12d02ab
 - Files: `docs/ai/CONTEXT.md`, `docs/ai/AUDIT.md`, `docs/ai/LOG.md`, `graphify-out/`. No product code.
 - Change: owner delegated decisions; new process rules (section 4) and one work Queue (section 8). `redesign` merges into `main`; extra branches and PR #2 are to be removed.
 - Reconcile: P9B PUSHED `6365414`, P9C PUSHED `fc9a290`.
@@ -139,16 +148,4 @@ Template
 - Verified (sandbox, software GL, injected rAF clock, NOT device): phone 16, 33, 89 ms no trip; 91, 120, 300 ms trip; 5 of 8 slow no trip, 6 of 8 trip; lone 400 ms or 1.5 s stall and a 3-slow burst no trip; `?planes=on` and desktop at 120 ms no trip. After a trip the cards are DOM images; hero out of view: canvas hidden; hero in view: hero redrawn, no ghost cards (screenshots). `.th img` transitions `transform` only, so no fade gap. Smoke 73 checks: the replay on a second fresh clone (zip extracted, same `dist` fingerprint as the first build) passed 73 of 73; the first candidate run had 69 PASS and 4 FAIL (desktop turntable cells), control `2f78291` with the same smoke the same 4 FAIL plus the 4 new checks by design; a throwaway build (guard forced on, 10 ms threshold) failed the desktop, healthy and `?planes=on` checks. Gzip -9: eager +1 B (chunk hash name), lazy +164 B.
 - Not verified: any real device (A10 cadence, iPad false trip, smoothness after a trip); a real-clock trip (the sandbox cadence never trips); the lenis harness; Actions for this task.
 - Next: owner tests the A10 (default vs `?planes=on`) and the iPad; if the wordmark is still slow on the A10, a separate task designed from data (suspect: off-screen tiles within `NEAR` are drawn on every scroll frame; inferred).
-- by: Claude Sonnet 5.5
-
-### 2026-12-05 | P8B-CURTAIN-TRANSITION | base db81172 | PUSHED 2f78291 (seen in git log; Actions run 69 green, read from the Actions page)
-- Files: `js/premium.js` (3 lines), `tests/smoke.mjs` (1 new check on both profiles; the name check corrected), README (check count), CONTEXT (5, 6, 7, 8), LOG (CURTAIN-FIX flipped to PUSHED), `graphify-out/`.
-- Reconcile: P8B-CURTAIN-FIX is PUSHED `db81172` (found with `git log --grep`), Actions run 68 green (read from the Actions page); its 10 files match its LOG entry. A zip named P8B-CURTAIN-EASE (ease and duration change) was produced but never applied (not in `git log`; the owner only previewed it). It is dropped: it rested on a wrong diagnosis.
-- Owner report after CURTAIN-FIX: still no visible curtain (blank curtain, then the hero, a small tint at the bottom for one frame), on desktop and phone.
-- Cause (verified): `#pre .pc` has a permanent CSS transition (transform and border-radius, 1.1 s; the lift for the no-GSAP fallback, with a 0.12 s delay on `.l2`). GSAP writes the inline transform on every frame, each write restarts the CSS transition from the current value with a slow-start curve, so the layers barely move. Measured on the build of `db81172` (desktop 1280x800, per-frame sampling): GSAP l1 reached -101 % while the rendered l1 was at 0 to 12 % and l2 at 0 to 2 %; then `onComplete` removed the curtain. So the lift was never rendered, on any device, since the curtain was built. The earlier explanations in this thread (the ease; software raster) were wrong: the missing frames in the probes were this bug.
-- Change: `js/premium.js`: `l1.style.transition = l2.style.transition = 'none'` before the lift tweens (an inline style wins over the stylesheet; the CSS fallback for no-GSAP stays). Ease, duration, tint and layer offsets are unchanged.
-- Smoke: new check `curtain: the lift is rendered frame by frame, not swallowed by a CSS transition` (desktop and phone: the rendered layer stays within 15 % of GSAP's value). The check `viewport and name stay put` only passed before because the layer was frozen (the name rises with the curtain now), so it became `the viewport does not change and the name never drops during the lift` (lowest name position within 40 px of its start; the jump was +163 px).
-- Verified (sandbox, Chromium, software GL): after the fix the rendered l1 equals GSAP's value on every frame (43 samples against 27); truthful frames (dark and light): a curved dark curtain sweeps up over the accent band and reveals the hero. Control `db81172` with the new smoke: both new curtain checks fail (maxLag 98 % desktop, 101 % phone). Candidate smoke: 68 of 69 with only the turntable flick (known flaky cell, also fails on the control) on run 2. Gzip -9 (CLI): `js/premium.js` +144 B.
-- Not verified: how it looks and feels on a real device (A10, iPad, desktop GPU).
-- Next: owner check; then P8B-TOUCH-PLANES-GUARD (CONTEXT 7).
 - by: Claude Sonnet 5.5
