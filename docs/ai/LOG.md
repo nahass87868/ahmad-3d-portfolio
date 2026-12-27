@@ -15,6 +15,15 @@ Template
 - by: <model>
 ```
 
+### 2026-12-27 | P9C-SYSTEM | base 6365414 (branch `redesign`) | DELIVERED
+- Files: `css/style.css`, `js/script.js`, `js/extras.js`, docs, `graphify-out/`.
+- Reconcile: P9B-LABELS is PUSHED `6365414` on `redesign`; `main` stays `a640c8a`; Actions runs on `main` only (read from `deploy.yml`).
+- Change: type and spacing tokens (used by labels, header, footer); from 900px theme/colour controls sit in the header (bottom again while a panel is open; icon-only under 1200px, names kept for screen readers); footer in one row; dead clock and availability code removed; footer links at least 44px wide (the owner's smoke run failed that check).
+- Verified (sandbox, software GL, NOT a device): build; smoke (result in the chat); no header overlap at 1440 and 900; footer and header screenshots; dock at bottom on a project page at 900.
+- Not verified: devices, Safari, 1000 to 1100px by eye, screen reader, `lenis-checks`, Actions.
+- Open: tokens not yet applied to works, project, About, Skills, Contact; style layers not merged (by choice).
+- by: Claude Sonnet 5.6
+
 ### 2026-12-27 | P9B-LABELS | base a640c8a | DELIVERED
 - Files: `js/script.js`, `css/style.css`, `js/extras.js` (one line), docs, `graphify-out/`.
 - Reconcile: P9A is PUSHED `a640c8a`; run 83 green (read from the Actions page).

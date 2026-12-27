@@ -5,8 +5,8 @@
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 642 nodes · 975 edges · 35 communities (24 shown, 11 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 47 edges (avg confidence: 0.85)
+- 640 nodes · 970 edges · 35 communities (24 shown, 11 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 46 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -24,8 +24,8 @@
 - lenis-checks.mjs
 - premium.js
 - turntable.js
-- extras.js
 - hero-3d.js + script.js
+- extras.js
 - script.js
 - script.js + build-site.mjs
 - hero-fallback.js
@@ -40,7 +40,7 @@
 - works.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `start()` - 29 edges
+1. `start()` - 28 edges
 2. `run()` - 21 edges
 3. `wait()` - 21 edges
 4. `serve()` - 14 edges
@@ -48,8 +48,8 @@
 6. `startPlanes()` - 13 edges
 7. `tick()` - 13 edges
 8. `kinScene()` - 10 edges
-9. `start()` - 9 edges
-10. `stepHeadings()` - 9 edges
+9. `stepHeadings()` - 9 edges
+10. `route()` - 9 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `renderProject()` --indirect_call--> `esc()`  [INFERRED]
@@ -74,7 +74,7 @@ Nodes (20): accessor(), main(), pad4(), read_glb(), accessor(), main(), orient()
 
 ### Community 2 - "hero-3d.js + main.js"
 Cohesion: 0.05
-Nodes (15): fitName(), teardown(), watchName(), lenisQ, motionParam, panelEl, ttQ, createWorld() (+7 more)
+Nodes (14): fitName(), watchName(), lenisQ, motionParam, panelEl, ttQ, createWorld(), QUALITY (+6 more)
 
 ### Community 5 - "package.json + lenis.js"
 Cohesion: 0.07
@@ -108,21 +108,21 @@ Nodes (4): initIndex(), initPortrait(), initProject(), whenReady()
 Cohesion: 0.09
 Nodes (5): mountTurntable(), tick(), wake(), parseGLB(), T
 
-### Community 14 - "extras.js"
-Cohesion: 0.13
-Nodes (9): initAvailability(), initBackToTop(), initCopyLabel(), initCursorIdle(), initFilterTransition(), initNavActive(), initScrollProgress(), initToolbarTips() (+1 more)
+### Community 14 - "hero-3d.js + script.js"
+Cohesion: 0.17
+Nodes (19): typeTagline(), run(), collide(), derivePointer(), frame(), measure(), onScroll(), place() (+11 more)
 
-### Community 15 - "hero-3d.js + script.js"
-Cohesion: 0.19
-Nodes (18): typeTagline(), run(), collide(), derivePointer(), frame(), measure(), onScroll(), place() (+10 more)
+### Community 15 - "extras.js"
+Cohesion: 0.13
+Nodes (8): initBackToTop(), initCopyLabel(), initCursorIdle(), initFilterTransition(), initNavActive(), initScrollProgress(), initToolbarTips(), start()
 
 ### Community 16 - "script.js"
-Cohesion: 0.15
-Nodes (20): frame(), hudReport(), hudSweepStep(), initCards(), initCursor(), initGlobalUi(), initHudTriggers(), initPointer() (+12 more)
+Cohesion: 0.17
+Nodes (18): frame(), heroIntro(), initCards(), initCursor(), initGlobalUi(), initPointer(), initTheme(), initViewport() (+10 more)
 
 ### Community 17 - "script.js + build-site.mjs"
-Cohesion: 0.21
-Nodes (13): closeFromUi(), closePanel(), disposeHeadings(), go(), initPanel(), openPanel(), parseHash(), renderProject() (+5 more)
+Cohesion: 0.18
+Nodes (13): bindMagnetRefresh(), closePanel(), disposeHeadings(), initMedia(), initProjectVideos(), initScrollMotion(), mountPanelContent(), openPanel() (+5 more)
 
 ### Community 18 - "hero-fallback.js"
 Cohesion: 0.35
@@ -145,16 +145,16 @@ Cohesion: 0.22
 Nodes (9): interp(), kinClock(), kinRest(), kinRipple(), kinRun(), kinScene(), kinSeries(), longestSlug() (+1 more)
 
 ### Community 23 - "script.js"
-Cohesion: 0.33
-Nodes (6): bindMagnetRefresh(), initMedia(), initProjectVideos(), initScrollMotion(), mountPanelContent(), refreshMagnets()
+Cohesion: 0.47
+Nodes (6): closeFromUi(), go(), initPanel(), parseHash(), route(), scrollToSection()
 
 ### Community 24 - "lenis-checks.mjs"
 Cohesion: 0.50
 Nodes (5): f1(), NEED(), pngDiff(), row(), rowsK2()
 
 ### Community 25 - "script.js"
-Cohesion: 1.00
-Nodes (3): heroIntro(), showTagline(), snapHero()
+Cohesion: 0.50
+Nodes (4): hudReport(), hudSweepStep(), initHudTriggers(), openHud()
 
 ### Community 26 - "lenis-checks.mjs"
 Cohesion: 0.67

@@ -19,7 +19,13 @@
   --line: rgba(236, 232, 224, 0.13);
   --acc: #d4663a;
 
-  /* type */
+  /* type and spacing scale */
+  --t-s: 13px;
+  --t-m: 15px;
+  --sp-1: 8px;
+  --sp-2: 16px;
+  --sp-3: 24px;
+  --sp-4: 48px;
   --font-sans: Archivo, 'Archivo Fallback', Arial, sans-serif;
   --font-display: Archivo, 'Archivo Display Fallback', Arial, sans-serif;
   --font-mono: 'Space Mono', 'Space Mono Fallback', monospace;
@@ -132,7 +138,7 @@ main:focus {
 }
 
 .mono {
-  font: 13px/1.45 var(--font-sans);
+  font: var(--t-s)/1.45 var(--font-sans);
 }
 
 /* visually hidden, still read by assistive tech */
@@ -2355,3 +2361,15 @@ html[data-vp='wire'] #panel[data-pacc] {
 .lab { visibility: hidden; height: 0; margin: 0; padding: 0; overflow: hidden; }
 .grp > span, .princ li > span, .proc li > span, #cx:empty { display: none; }
 .hmeta a { text-decoration: underline; text-underline-offset: 4px; }
+
+/* P9C: header and footer. From 900px the theme and colour controls sit in the header instead of floating over the page (not while a panel is open) */
+.nav nav a { font-size: var(--t-m); }
+.foot { padding-top: var(--sp-4); gap: var(--sp-2); }
+.foot a { min-width: 44px; } /* "Privacy" in sentence case is close to the 44px target and can fall under it */
+@media (min-width: 900px) {
+  html:not(.panel-open) .dock { top: calc(4px + env(safe-area-inset-top, 0px)); bottom: auto; right: 186px; gap: var(--sp-1); }
+  .foot { grid-template-columns: 1fr auto auto; align-items: center; column-gap: var(--sp-3); padding-block: var(--sp-3); }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  html:not(.panel-open) #mdName, html:not(.panel-open) #swName { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

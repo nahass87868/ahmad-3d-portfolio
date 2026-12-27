@@ -33,9 +33,6 @@
     role: '3D Artist',
     tagline: 'Ideas, shaped into visuals.',
     positioning: '3D artist creating product visualization, motion, environments, and simulations.',
-    timezone: 'Asia/Damascus',
-    timeLabel: 'Syria time',
-    availability: 'Available for select projects',
     response: 'Usually reply within 2–3 days.',
     contacts: {
       email: 'nahass87868@gmail.com',
@@ -764,23 +761,8 @@
     });
   }
 
-  /* ── small page-wide behaviour: clock + copy e-mail ── */
-  function updateClock() {
-    const el = $('#clock');
-    if (!el) return;
-    try {
-      el.textContent = new Intl.DateTimeFormat('en-GB', {
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: el.dataset.tz || undefined,
-      }).format(new Date());
-    } catch (e) {
-      /* unknown time zone — keep the placeholder */
-    }
-  }
-
+  /* ── small page-wide behaviour: copy e-mail ── */
   function initGlobalUi() {
-    setInterval(updateClock, 30000);
     let clearTimer;
     document.addEventListener('click', async (e) => {
       const button = e.target.closest('#mail');
@@ -2538,7 +2520,6 @@
     initCards();
     initMedia(main);
     initScrollMotion(main, null);
-    updateClock();
     initPanel();
     if (FINE) refreshMagnets();
 

@@ -28,7 +28,6 @@
 
     // Availability dot in the hero footer. 'available' = exactly as it is now (no change).
     // 'busy' = the dot becomes a hollow ring and the text becomes busyText.
-    availability: { status: 'available', busyText: 'Fully booked right now' },
 
     // FIX, OFF by default because it changes an existing colour: a darker backing behind the
     // "MOTION" and number badges so they stay readable over very bright images (3.8:1 → about 7:1).
@@ -115,8 +114,6 @@ html.x-idle #cx { opacity: 0; transition: opacity ${T.IDLE_FADE_MS}ms ease; }
 }
 .x-tip.on { opacity: 1; transform: none; }
 
-/* availability: busy */
-.dot.x-busy { background: transparent; box-shadow: inset 0 0 0 1.5px var(--mut); }
 
 /* FIX (flag heroClearsDock): the Dark/Copper pills sat on top of the hero footer line on desktop */
 @media (min-width: 721px) {
@@ -360,16 +357,6 @@ html.x-badge .th:before, html.x-badge .mot { background: rgba(12, 12, 11, .72); 
     addEventListener('scroll', hide, { passive: true });
   }
 
-  /* ── hero footer: availability status ──────────────────────────────────── */
-  function initAvailability(cfg) {
-    if (cfg.status !== 'busy') return; // 'available' = exactly as it is now
-    const dot = $('.hmeta .dot');
-    if (!dot || !dot.parentElement) return;
-    dot.classList.add('x-busy');
-    const label = dot.parentElement.lastChild;
-    if (label && label.nodeType === 3) label.textContent = ' ' + cfg.busyText;
-  }
-
   /* ══════════════════════════════════════════════════════════════════════════
      start (after script.js has built the page)
      ══════════════════════════════════════════════════════════════════════════ */
@@ -383,7 +370,6 @@ html.x-badge .th:before, html.x-badge .mot { background: rgba(12, 12, 11, .72); 
     if (EXTRAS.copyLabel) safely('copyLabel', initCopyLabel);
     if (EXTRAS.scrollProgress) safely('scrollProgress', initScrollProgress);
     if (EXTRAS.toolbarTooltips) safely('toolbarTooltips', initToolbarTips);
-    if (EXTRAS.availability) safely('availability', () => initAvailability(EXTRAS.availability));
   }
 
   whenReady('#top .hero', start);
