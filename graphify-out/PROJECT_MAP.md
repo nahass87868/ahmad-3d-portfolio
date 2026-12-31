@@ -13,20 +13,20 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 | `.github/workflows/deploy.yml` | 1 KB | 43 |
 | `content/works.js` | 12 KB | 258 |
 | `css/premium.css` | 8 KB | 114 |
-| `css/style.css` | 55 KB | 2375 |
+| `css/style.css` | 55 KB | 2381 |
 | `docs/ai/AUDIT.md` | 13 KB | 148 |
 | `docs/ai/BACKLOG.md` | 7 KB | 74 |
-| `docs/ai/CONTEXT.md` | 130 KB | 347 |
-| `docs/ai/LOG.md` | 25 KB | 151 |
+| `docs/ai/CONTEXT.md` | 130 KB | 349 |
+| `docs/ai/LOG.md` | 23 KB | 149 |
 | `js/about-photo.js` | 6 KB | 132 |
 | `js/breakdown.js` | 15 KB | 276 |
 | `js/extras.js` | 19 KB | 376 |
 | `js/fixes.js` | 4 KB | 87 |
 | `js/polish.js` | 27 KB | 432 |
 | `js/premium.js` | 22 KB | 364 |
-| `js/script.js` | 105 KB | 2550 |
+| `js/script.js` | 105 KB | 2554 |
 | `src/main.js` | 6 KB | 115 |
-| `src/hero/hero-3d.js` | 60 KB | 868 |
+| `src/hero/hero-3d.js` | 60 KB | 863 |
 | `src/hero/hero-fallback.js` | 9 KB | 227 |
 | `src/scroll/lenis.js` | 9 KB | 107 |
 | `src/turntable/turntable.js` | 18 KB | 252 |
@@ -66,9 +66,9 @@ Never published: `tools/`, `source/`, `.github/`, `node_modules/`, `graphify-out
 | global | set in | read in |
 |---|---|---|
 | `window.__BUILD__` | src/main.js:7 | - |
-| `window.__HERO3D_GLB__` | - | src/hero/hero-3d.js:375, src/hero/hero-3d.js:852 |
+| `window.__HERO3D_GLB__` | - | src/hero/hero-3d.js:373, src/hero/hero-3d.js:847 |
 | `window.__WORKS__` | content/works.js:6 | js/script.js:121, src/main.js:103, tests/lenis-checks.mjs:461, tests/smoke.mjs:166, tests/smoke.mjs:200, tools/build-site.mjs:38 |
-| `window.__breakdown` | js/breakdown.js:42 | js/script.js:2309 |
+| `window.__breakdown` | js/breakdown.js:42 | js/script.js:2313 |
 | `window.__cls` | tests/lenis-checks.mjs:387 | tests/lenis-checks.mjs:390, tests/lenis-checks.mjs:470 |
 | `window.__cm` | tests/lenis-checks.mjs:190 | tests/lenis-checks.mjs:199 |
 | `window.__d` | tests/lenis-checks.mjs:305 | tests/lenis-checks.mjs:307, tests/lenis-checks.mjs:308, tests/lenis-checks.mjs:309 |
@@ -76,7 +76,7 @@ Never published: `tools/`, `source/`, `.github/`, `node_modules/`, `graphify-out
 | `window.__fk` | tests/lenis-checks.mjs:556, tests/lenis-checks.mjs:565 | tests/lenis-checks.mjs:558 |
 | `window.__g` | tests/lenis-checks.mjs:193 | tests/lenis-checks.mjs:196 |
 | `window.__glide` | tests/lenis-checks.mjs:106 | tests/lenis-checks.mjs:114 |
-| `window.__hero3d` | src/hero/hero-3d.js:131, src/main.js:32, src/main.js:37, src/main.js:45, src/main.js:51 | src/hero/hero-3d.js:796, tests/smoke.mjs:215, tests/smoke.mjs:413, tests/smoke.mjs:417, tests/smoke.mjs:420, tests/smoke.mjs:449, tests/smoke.mjs:451, tests/smoke.mjs:455, tests/smoke.mjs:457, tests/smoke.mjs:60, tests/smoke.mjs:61, tests/smoke.mjs:67, tests/smoke.mjs:73, tests/smoke.mjs:79, tests/smoke.mjs:81 |
+| `window.__hero3d` | src/hero/hero-3d.js:129, src/main.js:32, src/main.js:37, src/main.js:45, src/main.js:51 | src/hero/hero-3d.js:791, tests/smoke.mjs:215, tests/smoke.mjs:413, tests/smoke.mjs:417, tests/smoke.mjs:420, tests/smoke.mjs:449, tests/smoke.mjs:451, tests/smoke.mjs:455, tests/smoke.mjs:457, tests/smoke.mjs:60, tests/smoke.mjs:61, tests/smoke.mjs:67, tests/smoke.mjs:73, tests/smoke.mjs:79, tests/smoke.mjs:81 |
 | `window.__hero3dReady` | src/main.js:11 | js/premium.js:107, js/premium.js:110, src/hero/hero-3d.js:27 |
 | `window.__hero3dResolve` | src/main.js:12 | src/hero/hero-3d.js:29 |
 | `window.__n` | tests/lenis-checks.mjs:269 | tests/lenis-checks.mjs:270 |
@@ -103,7 +103,7 @@ Never published: `tools/`, `source/`, `.github/`, `node_modules/`, `graphify-out
 | `window.__tm` | tests/lenis-checks.mjs:214, tests/lenis-checks.mjs:215, tests/lenis-checks.mjs:367 | tests/lenis-checks.mjs:369 |
 | `window.__ttDraws` | tests/smoke.mjs:217 | tests/smoke.mjs:221, tests/smoke.mjs:248, tests/smoke.mjs:252, tests/smoke.mjs:310, tests/smoke.mjs:321, tests/smoke.mjs:358 |
 | `window.__ttGl` | tests/smoke.mjs:217 | tests/smoke.mjs:219, tests/smoke.mjs:356 |
-| `window.__turntable` | src/main.js:87 | js/script.js:2310, src/turntable/turntable.js:2, src/turntable/turntable.js:8, src/turntable/turntable.js:98, tests/smoke.mjs:236, tests/smoke.mjs:252, tests/smoke.mjs:291, tests/smoke.mjs:296, tests/smoke.mjs:310, tests/smoke.mjs:319, tests/smoke.mjs:350, tests/smoke.mjs:353, tests/smoke.mjs:356, tests/smoke.mjs:358, tests/smoke.mjs:365, tests/smoke.mjs:391, tests/smoke.mjs:392, tests/smoke.mjs:396 |
+| `window.__turntable` | src/main.js:87 | js/script.js:2314, src/turntable/turntable.js:2, src/turntable/turntable.js:8, src/turntable/turntable.js:98, tests/smoke.mjs:236, tests/smoke.mjs:252, tests/smoke.mjs:291, tests/smoke.mjs:296, tests/smoke.mjs:310, tests/smoke.mjs:319, tests/smoke.mjs:350, tests/smoke.mjs:353, tests/smoke.mjs:356, tests/smoke.mjs:358, tests/smoke.mjs:365, tests/smoke.mjs:391, tests/smoke.mjs:392, tests/smoke.mjs:396 |
 | `window.__vtN` | tests/smoke.mjs:99 | tests/smoke.mjs:105 |
 
 ## Projects (source of truth: `content/works.js`, read by script.js and by the build)
@@ -131,7 +131,7 @@ Never published: `tools/`, `source/`, `.github/`, `node_modules/`, `graphify-out
 
 ## Tunables (top of each module)
 
-- `src/hero/hero-3d.js`: BREAKPOINT, CLAY_DARK, CLAY_TINT, COLLIDER_CELL, COLLIDER_COVER, COLLIDER_GROW, COLLIDER_MAX, COLLIDER_MIN_R, EXPOSURE_LIGHT, FALLOFF, FILL_W, FLOAT_Y, FOOT_FILL_H, FOOT_MODEL, FOOT_NEAR, FOOT_TIMEOUT, FOV, GHOST_ALPHA, HOLD_MS, IDLE_FPS, LIFT, LIGHT_HEMI, NAME_FIT, NAME_ONE_LINE_EM, OPEN_DIST, PAGE_PAD, PULL, REGION_H_NARROW, REGION_H_WIDE, RELAX_FINISH, RELAX_HOME, RELAX_PASSES, RING_FOLLOW, RING_IDLE, ROUGH, THICK, TOUCH_OFFSET_PX, WIRE, WIRE_INSET
+- `src/hero/hero-3d.js`: BREAKPOINT, CLAY, COLLIDER_CELL, COLLIDER_COVER, COLLIDER_GROW, COLLIDER_MAX, COLLIDER_MIN_R, FALLOFF, FILL_W, FLOAT_Y, FOOT_FILL_H, FOOT_MODEL, FOOT_NEAR, FOOT_TIMEOUT, FOV, GHOST_ALPHA, HOLD_MS, IDLE_FPS, LIFT, LIGHT_HEMI, NAME_FIT, NAME_ONE_LINE_EM, OPEN_DIST, PAGE_PAD, PULL, REGION_H_NARROW, REGION_H_WIDE, RELAX_FINISH, RELAX_HOME, RELAX_PASSES, RING_FOLLOW, RING_IDLE, ROUGH, THICK, TOUCH_OFFSET_PX, WIRE, WIRE_INSET
 - `js/script.js`: CALM_W_MIN, D_MAX, D_REST, EASE, FILL_MS, FILL_STAGGER, HOLD_MS, INTRO_END_MS, MAG_EASE, MAG_MAX, MAG_MAX_H, MAG_MAX_W, MAG_PULL, MAG_REACH, Q_STEP_PX, RADIUS, STROKE_STAGGER, TYPE_MS, W_MIN, W_REST
 - `js/extras.js`: 
 - `js/polish.js`: 

@@ -1,19 +1,19 @@
-# Graph Report - ahmad-3d-portfolio  (2026-12-27)
+# Graph Report - ahmad-3d-portfolio  (2026-12-31)
 
 ## Corpus Check
 - 28 files · ~0 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 640 nodes · 970 edges · 35 communities (24 shown, 11 thin omitted)
+- 641 nodes · 972 edges · 35 communities (25 shown, 10 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 46 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
 - lenis-checks.mjs
 -  + graph-map.py
-- hero-3d.js + main.js
 - script.js
+- hero-3d.js + main.js
 - breakdown.js + fixes.js
 - package.json + lenis.js
 - smoke.mjs + 
@@ -62,7 +62,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (35 total, 11 thin omitted)
+## Communities (35 total, 10 thin omitted)
 
 ### Community 0 - "lenis-checks.mjs"
 Cohesion: 0.03
@@ -72,7 +72,11 @@ Nodes (35): cand, ctl, K2ONLY, LAGS, mono, PROFILES, rows, TYPES (+27 more)
 Cohesion: 0.09
 Nodes (20): accessor(), main(), pad4(), read_glb(), accessor(), main(), orient(), pad4() (+12 more)
 
-### Community 2 - "hero-3d.js + main.js"
+### Community 2 - "script.js"
+Cohesion: 0.05
+Nodes (4): initTheme(), initWorks(), layoutBento(), paint()
+
+### Community 3 - "hero-3d.js + main.js"
 Cohesion: 0.05
 Nodes (14): fitName(), watchName(), lenisQ, motionParam, panelEl, ttQ, createWorld(), QUALITY (+6 more)
 
@@ -117,12 +121,12 @@ Cohesion: 0.13
 Nodes (8): initBackToTop(), initCopyLabel(), initCursorIdle(), initFilterTransition(), initNavActive(), initScrollProgress(), initToolbarTips(), start()
 
 ### Community 16 - "script.js"
-Cohesion: 0.17
-Nodes (18): frame(), heroIntro(), initCards(), initCursor(), initGlobalUi(), initPointer(), initTheme(), initViewport() (+10 more)
+Cohesion: 0.18
+Nodes (17): frame(), heroIntro(), initCards(), initCursor(), initGlobalUi(), initPointer(), initViewport(), apply() (+9 more)
 
 ### Community 17 - "script.js + build-site.mjs"
-Cohesion: 0.18
-Nodes (13): bindMagnetRefresh(), closePanel(), disposeHeadings(), initMedia(), initProjectVideos(), initScrollMotion(), mountPanelContent(), openPanel() (+5 more)
+Cohesion: 0.21
+Nodes (13): closeFromUi(), closePanel(), disposeHeadings(), go(), initPanel(), openPanel(), parseHash(), renderProject() (+5 more)
 
 ### Community 18 - "hero-fallback.js"
 Cohesion: 0.35
@@ -145,8 +149,8 @@ Cohesion: 0.22
 Nodes (9): interp(), kinClock(), kinRest(), kinRipple(), kinRun(), kinScene(), kinSeries(), longestSlug() (+1 more)
 
 ### Community 23 - "script.js"
-Cohesion: 0.47
-Nodes (6): closeFromUi(), go(), initPanel(), parseHash(), route(), scrollToSection()
+Cohesion: 0.33
+Nodes (6): bindMagnetRefresh(), initMedia(), initProjectVideos(), initScrollMotion(), mountPanelContent(), refreshMagnets()
 
 ### Community 24 - "lenis-checks.mjs"
 Cohesion: 0.50
@@ -163,12 +167,12 @@ Nodes (3): k2Idle(), measureK2(), touchStretchReal()
 ## Knowledge Gaps
 - **33 isolated node(s):** `window.__BUILD__`, `window.__HERO3D_GLB__`, `window.__cls`, `window.__cm`, `window.__d` (+28 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 372 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **11 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `window.__WORKS__` connect `works.js` to `lenis-checks.mjs`, `hero-3d.js + main.js`, `script.js`, `smoke.mjs + `, `build-site.mjs + `?**
+- **Why does `window.__WORKS__` connect `works.js` to `lenis-checks.mjs`, `script.js`, `hero-3d.js + main.js`, `smoke.mjs + `, `build-site.mjs + `?**
   _High betweenness centrality (0.288) - this node is a cross-community bridge._
 - **Are the 7 inferred relationships involving `start()` (e.g. with `boot()` and `stepCards()`) actually correct?**
   _`start()` has 7 INFERRED edges - model-reasoned connections that need verification._

@@ -11,13 +11,13 @@
   color-scheme: dark;
   box-sizing: border-box;
 
-  --bg: #0c0c0b;
-  --ink: #ece8e0;
-  --mut: #8f8b83;
-  --surface: #161614;
+  --bg: #11100f;
+  --ink: #edebe7;
+  --mut: #a19d96;
+  --surface: #1b1a18;
   --hatch: rgba(236, 232, 224, 0.07);
   --line: rgba(236, 232, 224, 0.13);
-  --acc: #d4663a;
+  --acc: #e08a5b;
 
   /* type and spacing scale */
   --t-s: 13px;
@@ -39,13 +39,13 @@
 
 :root[data-theme='light'] {
   color-scheme: light;
-  --bg: #f1eee8;
-  --ink: #141310;
-  --mut: #6a665e;
-  --surface: #e6e2da;
+  --bg: #f6f5f3;
+  --ink: #161513;
+  --mut: #57534d;
+  --surface: #eae8e4;
   --hatch: rgba(20, 19, 16, 0.07);
   --line: rgba(20, 19, 16, 0.14);
-  --acc: #b8501f;
+  --acc: #9d4620;
 }
 
 /* ═══════════ fonts ═══════════ */
@@ -1901,8 +1901,8 @@ html.panel-open #cl {
   align-items: center;
   gap: 2px;
   padding: 2px;
-  background: #1f1f1f;
-  border: 1px solid #0b0b0b;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 6px;
   font:
     12px/1 system-ui,
@@ -1915,7 +1915,7 @@ html.panel-open #cl {
   height: 24px;
   display: grid;
   place-items: center;
-  color: #cfcfcf;
+  color: var(--mut);
   border-radius: 4px;
   cursor: pointer;
   -webkit-user-select: none;
@@ -1924,8 +1924,8 @@ html.panel-open #cl {
   touch-action: manipulation;
 }
 .vpt button[aria-pressed='true'] {
-  background: #4772b3;
-  color: #fff;
+  background: var(--acc);
+  color: var(--bg);
 }
 .vpt button:focus-visible {
   outline: 2px solid #fff;
@@ -1946,17 +1946,18 @@ html.panel-open #cl {
   letter-spacing: -1px;
 }
 .vpt .vpz[aria-pressed='true'] {
-  background: #c9822b;
+  background: var(--acc);
+  color: var(--bg);
 }
 html:not([data-vp='ren']) .vpz {
   display: none; /* pause only makes sense while rendered */
 }
 @media (hover: hover) and (pointer: fine) {
   .vpt button:hover {
-    background: #3a3a3a;
+    background: var(--line);
   }
   .vpt button[aria-pressed='true']:hover {
-    background: #4772b3;
+    background: var(--acc);
   }
 }
 /* fingers: smaller visible buttons; an invisible ::after keeps a 44px-tall tap area */
@@ -2197,8 +2198,8 @@ html[data-vp='wire'] .tile > a:after {
   background: #454545;
 }
 #vpie .pi[aria-current='true'] {
-  background: #4772b3;
-  color: #fff;
+  background: var(--acc);
+  color: var(--bg);
 }
 #vpie .W {
   transform: translate(calc(-100% - 58px), -50%);
@@ -2226,7 +2227,7 @@ html[data-vp='wire'] .tile > a:after {
   height: 26px;
   border-radius: 50%;
   border: 3px solid #2b2b2b;
-  border-top-color: #4772b3;
+  border-top-color: var(--acc);
   box-sizing: border-box;
 }
 #vpie .pd b {
@@ -2360,7 +2361,8 @@ html[data-vp='wire'] #panel[data-pacc] {
 /* P9B: no eyebrows or step numbers. .lab keeps its grid cell (.ct-grid rows) */
 .lab { visibility: hidden; height: 0; margin: 0; padding: 0; overflow: hidden; }
 .grp > span, .princ li > span, .proc li > span, #cx:empty { display: none; }
-.hmeta a { text-decoration: underline; text-underline-offset: 4px; }
+.hmeta a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: 22px; background: var(--acc); color: var(--bg); text-decoration: none; }
+.hmeta { align-items: center; }
 
 /* P9C: header and footer. From 900px the theme and colour controls sit in the header instead of floating over the page (not while a panel is open) */
 .nav nav a { font-size: var(--t-m); }
@@ -2373,3 +2375,7 @@ html[data-vp='wire'] #panel[data-pacc] {
 @media (min-width: 900px) and (max-width: 1199px) {
   html:not(.panel-open) #mdName, html:not(.panel-open) #swName { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+
+/* P9E: whatever is selected takes the scheme's accent */
+.chip[aria-pressed='true'], html .x-view button[aria-pressed='true'] { background: var(--acc); border-color: var(--acc); color: var(--bg); }
+.chip { font-family: var(--font-sans); } /* P9B moved labels to the body face; the chips were missed */

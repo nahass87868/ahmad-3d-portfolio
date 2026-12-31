@@ -208,7 +208,7 @@ for (const [profile, ctxOpts] of [
   await page.keyboard.press('Escape'); await page.waitForTimeout(1500);
   const accGone = await page.evaluate(() => document.getElementById('panel').hasAttribute('data-pacc'));
   check(profile, 'project accent: --pacc in the panel only (dark, light, solid mode falls back), none without the field or after close, --acc stays the visitor\'s scheme',
-    !accNone && accD.on && accD.pacc.toLowerCase() === accW[0] && accD.sq === rgb(accW[0]) && accL.pacc.toLowerCase() === accW[1] && accL.sq === rgb(accW[1]) && accS.pacc === accS.acc && accD.acc === '#D4663A' && accL.acc === '#B8501F' && !accGone,
+    !accNone && accD.on && accD.pacc.toLowerCase() === accW[0] && accD.sq === rgb(accW[0]) && accL.pacc.toLowerCase() === accW[1] && accL.sq === rgb(accW[1]) && accS.pacc === accS.acc && accD.acc === '#E08A5B' && accL.acc === '#9D4620' && !accGone,
     JSON.stringify({ accNone, accD, accL, accS, accGone }));
 
   // Phase 7b: the project-panel turntable stage (it follows the hero's skip rules, so only when the 3D world runs)

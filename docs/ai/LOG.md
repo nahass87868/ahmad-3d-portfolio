@@ -15,6 +15,13 @@ Template
 - by: <model>
 ```
 
+### 2026-12-29 | P9E-COLOURS | base cbacbe3 | DELIVERED
+- Files: `js/script.js`, `css/style.css`, `src/hero/hero-3d.js`, `js/premium.js`, `index.html`, `tools/build-site.mjs`, `tests/smoke.mjs` (two expected accent values), docs, `graphify-out/`.
+- Change: three full colour schemes; themed view switcher, selected filter and Grid/Index toggle; "See the work" pill; filter chips in the body face; letters one grey in both modes; curtain minimum 1000 ms, repeat 300 ms.
+- Not delivered: the P9E gallery and hero changes (built, previewed by the owner, rejected, never committed).
+- Verified (sandbox, software GL, NOT a device): build; smoke 95/96 (turntable flick, which old `main` also failed here); Sage light looked at: hero, works, phone menu and appearance sheet. Not verified: devices, Safari, Actions.
+- by: Claude Sonnet 5.6
+
 ### 2026-12-27 | SEC-VITE | base 12d02ab | DELIVERED
 - Files: `package.json`, `package-lock.json`, `README.md`, `docs/ai/CONTEXT.md`, `docs/ai/LOG.md`, `graphify-out/`.
 - Reconcile: P9D is PUSHED `12d02ab`, run 84 green (read from the Actions page).
@@ -139,13 +146,4 @@ Template
 - Verified (sandbox, software GL, manual frame clock, NOT device): morph hash equals control (4 scenes; negative control fails); peak 6 % of font size, ripple order, re-entry continuity, pull-quote reach, rest 0 styles, idle equal, layout deltas 0 at 3 widths, reduced motion, switch and memory, phone tap, 5/6/5 listeners over 20 cycles, markup equal; smoke 73/73 (first run 2 flaky turntable cells, re-run and control 73/73); eager +2,701 B gzip, lazy +0.
 - Not verified: the full harness end to end (sandbox restarted, run killed twice; K1 part ran as a scratch copy); check 23 as committed (rule loosened twice after photo noise; its previous form failed `#pt` once, 307 px, while six isolated `#pt` photos were byte-identical); the feel (owner on screen); any device, GPU, Firefox; touch-screen laptop with a fine pointer.
 - Next: owner judges the constants on screen (hover each heading, About quote, panel title after repeated opens, `?kinetic=off`, reduced motion); then K2 only on the owner's word.
-- by: Claude Sonnet 5.5
-
-### 2026-12-06 | P8B-TOUCH-PLANES-GUARD | base 2f78291 | PUSHED d01620a
-- Files: `src/works/planes.js` (+21 -2), `tests/smoke.mjs` (4 new checks, phone main page on `?planes=on`), README (switches, guard paragraph, check count), CONTEXT (3, 5, 6, 7, 8), LOG (CURTAIN-TRANSITION flipped to PUSHED), `graphify-out/`.
-- Reconcile: P8B-CURTAIN-TRANSITION is PUSHED `2f78291` (found with `git log --grep`), Actions run 69 green (read from the Actions page); its 7 files in HEAD match its LOG entry.
-- Change: on touch (not with `?planes=on`) the planes measure the gap between consecutive scroll-driven draw passes. 8 gaps in a row with at least 70 % above 90 ms stop the planes for this load through the existing `fail()` (one wipe draw first, so no stale pixels). A gap over 1 s is not counted. Nothing stored. `window.__planes.guard` (armed) and `state 'lost'` + `reason 'touch guard: slow draw passes'` (tripped). Rule differs from the task text: its "8 passes within 2 s" cannot trip at 3 fps (about 6 passes fit), so the window is 8 consecutive passes instead.
-- Verified (sandbox, software GL, injected rAF clock, NOT device): phone 16, 33, 89 ms no trip; 91, 120, 300 ms trip; 5 of 8 slow no trip, 6 of 8 trip; lone 400 ms or 1.5 s stall and a 3-slow burst no trip; `?planes=on` and desktop at 120 ms no trip. After a trip the cards are DOM images; hero out of view: canvas hidden; hero in view: hero redrawn, no ghost cards (screenshots). `.th img` transitions `transform` only, so no fade gap. Smoke 73 checks: the replay on a second fresh clone (zip extracted, same `dist` fingerprint as the first build) passed 73 of 73; the first candidate run had 69 PASS and 4 FAIL (desktop turntable cells), control `2f78291` with the same smoke the same 4 FAIL plus the 4 new checks by design; a throwaway build (guard forced on, 10 ms threshold) failed the desktop, healthy and `?planes=on` checks. Gzip -9: eager +1 B (chunk hash name), lazy +164 B.
-- Not verified: any real device (A10 cadence, iPad false trip, smoothness after a trip); a real-clock trip (the sandbox cadence never trips); the lenis harness; Actions for this task.
-- Next: owner tests the A10 (default vs `?planes=on`) and the iPad; if the wordmark is still slow on the A10, a separate task designed from data (suspect: off-screen tiles within `NEAR` are drawn on every scroll frame; inferred).
 - by: Claude Sonnet 5.5

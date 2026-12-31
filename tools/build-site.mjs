@@ -38,7 +38,7 @@ vm.runInNewContext(readFileSync(join(ROOT, 'content/works.js'), 'utf8'), ctx);
 const works = ctx.window.__WORKS__;
 if (!Array.isArray(works) || !works.length) fail('content/works.js has no projects');
 // content check: collect every problem in works.js, then stop once with the full list
-const ACCENT_BG = ['#0c0c0b', '#f1eee8']; // the panel's page colour in dark and light: keep equal to --bg in css/style.css
+const ACCENT_BG = ['#11100f', '#f6f5f3']; // the panel's page colour in dark and light: keep equal to --bg in css/style.css
 const lum = (h) => { const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const contrast = (x, y) => { const [hi, lo] = [lum(x), lum(y)].sort((m, n) => n - m); return (hi + 0.05) / (lo + 0.05); }; // WCAG contrast ratio
 const problems = [], slugs = new Set(), isText = (v) => typeof v === 'string' && v.trim() !== '';

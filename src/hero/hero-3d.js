@@ -60,8 +60,7 @@ import { createWorld } from '../world/world.js';
     LIFT: 0.22, TILT: 0.75, EASE: 0.07, // forward lift, turn toward the cursor, and how smoothly both follow
     FLOAT_Y: 0.012, FLOAT_ROLL: 0.03, // idle float
     // ── lights and exposure: fitted so three 0.186 (physical light units) renders the same as the old r128 look. Scale together to brighten or darken ──
-    LIGHT_HEMI: 1.283, LIGHT_KEY: 2.923, LIGHT_RIM: 1.011, EXPOSURE: 1.513,
-    EXPOSURE_LIGHT: 0.4, // exposure in light mode. With CLAY_LIGHT it keeps the letters at least 3:1 against the light page; raise either and check that again
+    LIGHT_HEMI: 1.283, LIGHT_KEY: 2.923, LIGHT_RIM: 1.011, EXPOSURE: 0.4,
     THICK: 1, // thickness multiplier. 1 = the modelled depth (the 2026 model is already chunky). 0.7 gives the old, slimmer look
     // ── colliders: built from each letter's real silhouette, so any model collides with its true shape ──
     COLLIDER_CELL: 0.012, // size of one silhouette sample, in world units (0.012 = 4.5 px on the 1200 px reference). Smaller = more exact but slower to build (0.008 is ~1.5x the time)
@@ -81,8 +80,7 @@ import { createWorld } from '../world/world.js';
     WIRE_INSET: 1, // the mesh circle sits this many px inside the ring line (1 = flush, no gap)
 
     // ── colours (clay, from your prototype) ──
-    CLAY_DARK: '#a8a8a8', CLAY_LIGHT: '#6a6a68', // letter colour in dark and light mode
-    CLAY_TINT: 0.12, // 0–1: how much of your accent colour the clay picks up (0 = pure grey like the prototype)
+    CLAY: '#676a6b', // one solid-mode grey for both modes: with EXPOSURE it keeps 3:1 or more on every scheme's page
     ROUGH: 0.85,
     WIRE: '#111111', WIRE_OPACITY: 0.35,
     GHOST_ALPHA: 0.045, // faint PORT / FOLIO behind the letters
@@ -538,15 +536,12 @@ html .hero .px .w:last-of-type { text-align: center; }
     const clayTarget = new THREE.Color(), tmp = new THREE.Color();
     function readTheme() {
       const light = root.dataset.theme === 'light';
-      const acc = css('--acc') || '#d4663a';
-      clayTarget.set(light ? T.CLAY_LIGHT : T.CLAY_DARK).lerp(tmp.set(acc), T.CLAY_TINT);
-      tmp.set(acc);
-      renderer.toneMappingExposure = light ? T.EXPOSURE_LIGHT : T.EXPOSURE;
+      tmp.set(css('--acc') || '#d4663a');
       region.style.setProperty('--x-ghost', light ? 'rgba(20,19,16,' + T.GHOST_ALPHA + ')' : 'rgba(255,255,255,' + T.GHOST_ALPHA + ')');
       S.force = true;
       wake();
     }
-    clay.color.copy(clayTarget.set(root.dataset.theme === 'light' ? T.CLAY_LIGHT : T.CLAY_DARK)); // first paint; readTheme tints it
+    clay.color.copy(clayTarget.set(T.CLAY));
     let themeRaf = 0;
     const themeMo = new MutationObserver(() => { if (!themeRaf) themeRaf = requestAnimationFrame(() => { themeRaf = 0; if (!dead) readTheme(); }); });
     themeMo.observe(root, { attributes: true, attributeFilter: ['data-theme', 'style'] });

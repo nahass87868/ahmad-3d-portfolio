@@ -222,18 +222,26 @@
 
   const SCHEMES = {
     dark: [
-      { name: 'Copper', accent: '#D4663A' },
-      { name: 'Sage', accent: '#9FB08A' },
-      { name: 'Ice', accent: '#9DB4C4' },
+      { name: 'Copper', accent: '#E08A5B', bg: '#11100F', surface: '#1B1A18', ink: '#EDEBE7', mut: '#A19D96' },
+      { name: 'Sage', accent: '#A3BFA6', bg: '#0F1110', surface: '#181B19', ink: '#E9ECE9', mut: '#969D97' },
+      { name: 'Ice', accent: '#93BDD8', bg: '#0E1012', surface: '#171A1E', ink: '#E9ECEF', mut: '#959DA5' },
     ],
     light: [
-      { name: 'Copper', accent: '#B8501F' },
-      { name: 'Sage', accent: '#5F7550' },
-      { name: 'Ice', accent: '#4F6F86' },
+      { name: 'Copper', accent: '#9D4620', bg: '#F6F5F3', surface: '#EAE8E4', ink: '#161513', mut: '#57534D' },
+      { name: 'Sage', accent: '#3A6046', bg: '#F4F5F3', surface: '#E7EAE6', ink: '#131614', mut: '#4F5651' },
+      { name: 'Ice', accent: '#1F5C80', bg: '#F5F6F7', surface: '#E8EBED', ink: '#111417', mut: '#4E565D' },
     ],
   };
-  /** Browser-chrome colour on phones. Must equal --bg in style.css. */
-  const THEME_COLOR = { dark: '#0C0C0B', light: '#F1EEE8' };
+  /* one scheme colours the whole page. Copper must equal :root in style.css and theme-color in index.html */
+  function paint(scheme) {
+    const root = document.documentElement;
+    for (const k of ['bg', 'surface', 'ink', 'mut']) root.style.setProperty('--' + k, scheme[k]);
+    root.style.setProperty('--line', scheme.ink + '22');
+    root.style.setProperty('--acc', scheme.accent);
+    const meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.setAttribute('content', scheme.bg);
+  }
+
   const MODE_KEY = 'mode';
   const SCHEME_KEY = 'scheme';
 
@@ -407,9 +415,7 @@
     const list = SCHEMES[mode];
     const index = (Number(store.get(SCHEME_KEY)) || 0) % list.length;
     root.dataset.theme = mode;
-    root.style.setProperty('--acc', list[index].accent);
-    const meta = $('meta[name=theme-color]');
-    if (meta) meta.setAttribute('content', THEME_COLOR[mode]);
+    paint(list[index]);
     root.classList.add('js', 'pre'); // js: content hidden by script only when script runs · pre: intro curtain up
     // failsafe: never leave the page covered if the intro cannot run
     setTimeout(function () {
@@ -711,13 +717,11 @@
       const scheme = list[index];
       const other = mode === 'dark' ? 'light' : 'dark';
       root.dataset.theme = mode;
-      root.style.setProperty('--acc', scheme.accent);
+      paint(scheme);
       $('#swName').textContent = scheme.name;
       $('#mdName').textContent = cap(mode);
       $('#sw').setAttribute('aria-label', scheme.name + ' colour scheme. Switch to next scheme');
       $('#md').setAttribute('aria-label', cap(mode) + ' mode. Switch to ' + other + ' mode');
-      const meta = $('meta[name=theme-color]');
-      if (meta) meta.setAttribute('content', THEME_COLOR[mode]);
       if (announce) $('#live').textContent = cap(mode) + ' mode, ' + scheme.name + ' scheme';
       store.set(MODE_KEY, mode);
       store.set(SCHEME_KEY, String(index));

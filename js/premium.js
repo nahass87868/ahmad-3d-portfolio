@@ -23,8 +23,8 @@
 
   const T = {
     // ── curtain ──
-    INTRO_MIN_MS: 2000, // first visit of a session: the shortest the curtain stays (so the name can land)
-    INTRO_MIN_REPEAT_MS: 800, // later visits in the same session
+    INTRO_MIN_MS: 1000, // first visit of a session: the shortest the curtain stays (so the name can land)
+    INTRO_MIN_REPEAT_MS: 300, // later visits in the same session
     INTRO_MAX_MS: 4200, // the fallback is ready without 3D, so the intro should not wait on a slow model
     ASSETS_CAP_MS: 0, // Fix 07: the curtain does not wait for the 3D (the designed fallback is already on screen); the scene upgrades it after the lift
     HOLD_MS: 250, // pause at 100% before the lift
