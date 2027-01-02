@@ -6,25 +6,25 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 
 | file | size | lines |
 |---|---|---|
-| `README.md` | 37 KB | 239 |
+| `README.md` | 38 KB | 241 |
 | `index.html` | 6 KB | 71 |
 | `package.json` | 1 KB | 24 |
 | `vite.config.js` | 1 KB | 23 |
 | `.github/workflows/deploy.yml` | 1 KB | 43 |
-| `content/works.js` | 12 KB | 258 |
-| `css/premium.css` | 8 KB | 114 |
-| `css/style.css` | 55 KB | 2381 |
+| `content/works.js` | 13 KB | 274 |
+| `css/premium.css` | 8 KB | 111 |
+| `css/style.css` | 55 KB | 2348 |
 | `docs/ai/AUDIT.md` | 13 KB | 148 |
 | `docs/ai/BACKLOG.md` | 7 KB | 74 |
-| `docs/ai/CONTEXT.md` | 130 KB | 349 |
-| `docs/ai/LOG.md` | 23 KB | 149 |
+| `docs/ai/CONTEXT.md` | 131 KB | 357 |
+| `docs/ai/LOG.md` | 22 KB | 148 |
 | `js/about-photo.js` | 6 KB | 132 |
 | `js/breakdown.js` | 15 KB | 276 |
 | `js/extras.js` | 19 KB | 376 |
 | `js/fixes.js` | 4 KB | 87 |
-| `js/polish.js` | 27 KB | 432 |
-| `js/premium.js` | 22 KB | 364 |
-| `js/script.js` | 105 KB | 2554 |
+| `js/polish.js` | 25 KB | 396 |
+| `js/premium.js` | 20 KB | 321 |
+| `js/script.js` | 110 KB | 2635 |
 | `src/main.js` | 6 KB | 115 |
 | `src/hero/hero-3d.js` | 60 KB | 863 |
 | `src/hero/hero-fallback.js` | 9 KB | 227 |
@@ -36,13 +36,13 @@ Read this first, then query `graphify-out/graph.json` (nodes carry file + line),
 | `tests/smoke.mjs` | 55 KB | 467 |
 | `tools/build-hero-model.py` | 6 KB | 108 |
 | `tools/build-say-hi-model.py` | 9 KB | 163 |
-| `tools/build-site.mjs` | 11 KB | 108 |
+| `tools/build-site.mjs` | 11 KB | 109 |
 | `tools/build-turntable-models.py` | 11 KB | 190 |
 | `tools/graph-map.py` | 11 KB | 142 |
 
 ## Published site = these files copied unchanged + the Vite layer (`tools/build-site.mjs`)
 
-Published folders (copied byte for byte, never graphed): `images/` (141 files, 76.8 MB), `videos/` (12 files, 70.5 MB), `fonts/` (2 files, 83 KB), `vendor/` (2 files, 117 KB), `models/` (5 files, 1.1 MB)
+Published folders (copied byte for byte, never graphed): `images/` (143 files, 76.8 MB), `videos/` (12 files, 70.5 MB), `fonts/` (2 files, 83 KB), `vendor/` (2 files, 117 KB), `models/` (5 files, 1.1 MB)
 Never published: `tools/`, `source/`, `.github/`, `node_modules/`, `graphify-out/`.
 
 ## Load order in index.html (blocking runs first; defer in order; module last; all before DOMContentLoaded)
@@ -68,7 +68,7 @@ Never published: `tools/`, `source/`, `.github/`, `node_modules/`, `graphify-out
 | `window.__BUILD__` | src/main.js:7 | - |
 | `window.__HERO3D_GLB__` | - | src/hero/hero-3d.js:373, src/hero/hero-3d.js:847 |
 | `window.__WORKS__` | content/works.js:6 | js/script.js:121, src/main.js:103, tests/lenis-checks.mjs:461, tests/smoke.mjs:166, tests/smoke.mjs:200, tools/build-site.mjs:38 |
-| `window.__breakdown` | js/breakdown.js:42 | js/script.js:2313 |
+| `window.__breakdown` | js/breakdown.js:42 | js/script.js:2394 |
 | `window.__cls` | tests/lenis-checks.mjs:387 | tests/lenis-checks.mjs:390, tests/lenis-checks.mjs:470 |
 | `window.__cm` | tests/lenis-checks.mjs:190 | tests/lenis-checks.mjs:199 |
 | `window.__d` | tests/lenis-checks.mjs:305 | tests/lenis-checks.mjs:307, tests/lenis-checks.mjs:308, tests/lenis-checks.mjs:309 |
@@ -77,7 +77,7 @@ Never published: `tools/`, `source/`, `.github/`, `node_modules/`, `graphify-out
 | `window.__g` | tests/lenis-checks.mjs:193 | tests/lenis-checks.mjs:196 |
 | `window.__glide` | tests/lenis-checks.mjs:106 | tests/lenis-checks.mjs:114 |
 | `window.__hero3d` | src/hero/hero-3d.js:129, src/main.js:32, src/main.js:37, src/main.js:45, src/main.js:51 | src/hero/hero-3d.js:791, tests/smoke.mjs:215, tests/smoke.mjs:413, tests/smoke.mjs:417, tests/smoke.mjs:420, tests/smoke.mjs:449, tests/smoke.mjs:451, tests/smoke.mjs:455, tests/smoke.mjs:457, tests/smoke.mjs:60, tests/smoke.mjs:61, tests/smoke.mjs:67, tests/smoke.mjs:73, tests/smoke.mjs:79, tests/smoke.mjs:81 |
-| `window.__hero3dReady` | src/main.js:11 | js/premium.js:107, js/premium.js:110, src/hero/hero-3d.js:27 |
+| `window.__hero3dReady` | src/main.js:11 | js/premium.js:106, js/premium.js:109, src/hero/hero-3d.js:27 |
 | `window.__hero3dResolve` | src/main.js:12 | src/hero/hero-3d.js:29 |
 | `window.__n` | tests/lenis-checks.mjs:269 | tests/lenis-checks.mjs:270 |
 | `window.__nat` | tests/lenis-checks.mjs:174, tests/lenis-checks.mjs:258 | tests/lenis-checks.mjs:176, tests/lenis-checks.mjs:259 |
@@ -103,7 +103,7 @@ Never published: `tools/`, `source/`, `.github/`, `node_modules/`, `graphify-out
 | `window.__tm` | tests/lenis-checks.mjs:214, tests/lenis-checks.mjs:215, tests/lenis-checks.mjs:367 | tests/lenis-checks.mjs:369 |
 | `window.__ttDraws` | tests/smoke.mjs:217 | tests/smoke.mjs:221, tests/smoke.mjs:248, tests/smoke.mjs:252, tests/smoke.mjs:310, tests/smoke.mjs:321, tests/smoke.mjs:358 |
 | `window.__ttGl` | tests/smoke.mjs:217 | tests/smoke.mjs:219, tests/smoke.mjs:356 |
-| `window.__turntable` | src/main.js:87 | js/script.js:2314, src/turntable/turntable.js:2, src/turntable/turntable.js:8, src/turntable/turntable.js:98, tests/smoke.mjs:236, tests/smoke.mjs:252, tests/smoke.mjs:291, tests/smoke.mjs:296, tests/smoke.mjs:310, tests/smoke.mjs:319, tests/smoke.mjs:350, tests/smoke.mjs:353, tests/smoke.mjs:356, tests/smoke.mjs:358, tests/smoke.mjs:365, tests/smoke.mjs:391, tests/smoke.mjs:392, tests/smoke.mjs:396 |
+| `window.__turntable` | src/main.js:87 | js/script.js:2395, src/turntable/turntable.js:2, src/turntable/turntable.js:8, src/turntable/turntable.js:98, tests/smoke.mjs:236, tests/smoke.mjs:252, tests/smoke.mjs:291, tests/smoke.mjs:296, tests/smoke.mjs:310, tests/smoke.mjs:319, tests/smoke.mjs:350, tests/smoke.mjs:353, tests/smoke.mjs:356, tests/smoke.mjs:358, tests/smoke.mjs:365, tests/smoke.mjs:391, tests/smoke.mjs:392, tests/smoke.mjs:396 |
 | `window.__vtN` | tests/smoke.mjs:99 | tests/smoke.mjs:105 |
 
 ## Projects (source of truth: `content/works.js`, read by script.js and by the build)

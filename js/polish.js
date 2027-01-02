@@ -16,10 +16,9 @@
     enabled: true, // MASTER SWITCH. false = this file does nothing at all.
     type: true, // phones: sentence case for readable text, 13px minimum
     cards: true, // clean cards: image, then title and one muted line (no badges, arrows, scrim, brackets, glow)
-    grid: true, // calmer rhythm: five featured rows, then an even grid
     phoneHeader: true, // phones: Menu button + sheet, one Appearance button instead of the dock
     scrollMotion: true, // one gentle fade + rise, played once
-    imageZoom: true, // desktop: a very slight image zoom while scrolling
+    imageZoom: false, // desktop: a slight image zoom while scrolling. Off: it cropped the renders' edges
     cardLift: true, // soft lift on hover (the existing press-down on tap stays)
     viewTransition: true, // tapping a card expands its image into the project (falls back to the normal slide-up)
     swipeClose: true, // phones: swipe the project sheet down to close it
@@ -27,12 +26,11 @@
 
   const T = {
     PHONE: 720, // px: at and below = phone layout. Same value your own phone styles use.
-    DESKTOP: 900, // px: at and above = desktop grid (same as your work grid)
-    FEATURED: ['realistic-ice', 'real-estate-exhibition-booth', 'booth-design', 'youth-affairs-logo-animation', 'asus-product-animation', 'vellum-simulation'], // an even number keeps every row a big + small pair
+    DESKTOP: 900, // px: at and above the shading toolbar and header controls are desktop ones
     RISE_PX: 12, // scroll motion: how far an item rises while fading in
     ZOOM: 0.06, // desktop image zoom over the card's trip through the screen (0.06 = 6%)
     LIFT_PX: 6, // desktop hover lift
-    RADIUS: 12, // card image corner radius, px
+    RADIUS: 6, // card image corner radius, px
     SWIPE_CLOSE_PX: 110, // how far to pull the project sheet down to close it
     VT_VISIBLE: 0.4, // close transition: share of the card and of the top image on screen
     VT_CLOSE_WAIT_MS: 400, // wait for the panel to close
@@ -75,43 +73,29 @@
 
   if (POLISH.cards) css += `
 /* ── clean cards: image, then title and one muted line ── */
-html #grid { display: grid; grid-template-columns: 1fr; grid-auto-rows: auto; gap: 36px; align-items: start; }
-html #grid .tile { grid-column: auto; grid-row: auto; height: auto; }
+/* rows: script.js gives each card its share (--s) of a row of --n cards; the image keeps its own shape */
+html #grid { --x-gx: 20px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 36px var(--x-gx); }
+html #grid .tile { flex: 0 0 auto; width: calc((100% - (var(--n, 1) - 1) * var(--x-gx)) * var(--s, 1) - .5px); height: auto; }
 html #grid .tile > a { display: block; height: auto; overflow: visible; background: none; border: 0; color: var(--ink); }
 html #grid .tile > a:before, html #grid .tile > a:after, html #grid .tile .th:before, html #grid .tile .th:after { display: none; }
-html #grid .th { position: relative; inset: auto; aspect-ratio: 1 / 1; border-radius: ${T.RADIUS}px; border: 1px solid var(--line); }
-html #grid .tile > a > h3 { position: static; display: block; margin: 14px 0 4px; font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; color: var(--ink); }
+html #grid .th { position: relative; inset: auto; border-radius: ${T.RADIUS}px; border: 1px solid var(--line); }
+html #grid .th img.cov { position: static; display: block; width: 100%; height: auto; }
+html #grid .tile > a > h3 { position: static; display: block; margin: 10px 0 5px; font-size: 16px; overflow-wrap: break-word; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; color: var(--ink); }
 html #grid .tile > a > h3:after { display: none; }
-html #grid .tile > a > p { position: static; margin: 0; padding: 0; border: 0; font: 400 14px/1.4 var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--mut); }
+html #grid .tile > a > p { position: static; display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 0; padding: 0; border: 0; font: 400 13px/18px var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--mut); }
+html #grid .tile > a > p b { font-size: 12px; font-weight: 600; line-height: 16px; padding: 0 5px; color: var(--acc); border: 1px solid var(--line); border-radius: 3px; }
 /* the MOTION tag becomes a small play mark */
 html #grid .mot { font-size: 0; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(12,12,11,.5); }
 html #grid .mot:after { content: ''; position: absolute; left: 12px; top: 9px; border-style: solid; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent #f2eee6; }
 html #grid .tile .th img.cov { scale: var(--x-z, 1); }
-/* phones: two cards per row, every tile one column (featured too), every image 4 / 5 so rows stay even; text sized to fit ~165 px */
 @media (max-width: ${P}px) {
-  html #grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; }
-  html #grid .th { aspect-ratio: 4 / 5; }
-  html #grid .tile > a > h3 { font-size: 15px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  html #grid { --x-gx: 10px; row-gap: 24px; }
+  html #grid .tile > a > h3 { font-size: 14px; }
   html #grid .tile > a > p { font-size: 12px; }
   html #grid .mot { width: 26px; height: 26px; }
   html #grid .mot:after { left: 10px; top: 7px; }
 }
-@media (min-width: ${P + 1}px) and (max-width: ${D - 1}px) {
-  html #grid { grid-template-columns: repeat(2, 1fr); gap: 40px 20px; }
-  html #grid .th { aspect-ratio: 4 / 5; }
-}`;
-
-  if (POLISH.grid && POLISH.cards) css += `
-@media (min-width: ${D}px) {
-  html #grid { grid-template-columns: repeat(12, 1fr); gap: 56px 24px; --x-row: clamp(300px, 31vw, 520px); }
-  html #grid .tile { grid-column: span 4; }
-  html #grid .th { aspect-ratio: 4 / 3; }
-  /* three featured rows, every one a big + a smaller card side by side (no card runs full width) */
-  html #grid:not(.x-filtered) .tile.x-f1, html #grid:not(.x-filtered) .tile.x-f3, html #grid:not(.x-filtered) .tile.x-f5 { grid-column: span 7; }
-  html #grid:not(.x-filtered) .tile.x-f2, html #grid:not(.x-filtered) .tile.x-f4, html #grid:not(.x-filtered) .tile.x-f6 { grid-column: span 5; }
-  html #grid:not(.x-filtered) .tile.x-f .th { aspect-ratio: auto; height: var(--x-row); }
-  html #grid:not(.x-filtered) .tile.x-f > a > h3 { font-size: 28px; }
-}`;
+@media (min-width: 1700px) { html #works > * { max-width: 1600px; margin-left: auto; margin-right: auto; } } /* width cap: the works section only */`;
 
   if (POLISH.cardLift && POLISH.cards) css += `
 @media (hover: hover) and (pointer: fine) {
@@ -137,7 +121,7 @@ html #grid .tile .th img.cov { scale: var(--x-z, 1); }
 .x-b { position: relative; appearance: none; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; cursor: pointer;
   font: 500 15px/1 var(--font-sans); color: var(--ink); background: none; border: 1px solid var(--line); border-radius: 999px; touch-action: manipulation;
   -webkit-user-select: none; user-select: none; transition: opacity .16s var(--ease-out); }
-.x-b:after { content: ''; position: absolute; inset: -4px; }
+.x-b:after { content: ''; position: absolute; inset: -5px; }
 .x-b:active { opacity: .6; }
 .x-b i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--ink); background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
 .x-pop { position: fixed; z-index: 62; top: calc(46px + env(safe-area-inset-top, 0px) + 8px); right: 12px; min-width: 220px; padding: 6px;
@@ -192,25 +176,6 @@ html.x-menu-open { overflow: hidden; }
   document.head.appendChild(style);
 
   /* ══════════════════════════════ JS ══════════════════════════════ */
-
-  /* featured tiles: tagged and moved to the front, in the order you gave (real DOM order = visual order, so keyboard order matches) */
-  function initGrid() {
-    const grid = $('#grid');
-    if (!grid || !POLISH.cards) return;
-    const bySlug = new Map($$('.tile', grid).map((t) => { const a = $('a[href^="#work/"]', t); return [a ? a.getAttribute('href').slice(6) : '', t]; }));
-    T.FEATURED.slice().reverse().forEach((slug) => { const t = bySlug.get(slug); if (t) grid.insertBefore(t, grid.firstChild); });
-    T.FEATURED.forEach((slug, i) => { const t = bySlug.get(slug); if (t) t.classList.add('x-f', 'x-f' + (i + 1)); });
-    if (T.FEATURED.length % 2) { // an odd number of featured cards needs a neighbour for the last one: the next project
-      const partner = $$('.tile', grid).find((t) => !t.classList.contains('x-f'));
-      if (partner) partner.classList.add('x-f', 'x-f' + (T.FEATURED.length + 1));
-    }
-    // while a category filter is on, an even grid is calmer than featured spans
-    const chips = $('#chips');
-    if (chips) chips.addEventListener('click', () => requestAnimationFrame(() => {
-      const on = $('.chip[aria-pressed="true"]', chips);
-      grid.classList.toggle('x-filtered', !!(on && on.dataset.cat));
-    }));
-  }
 
   /* scroll motion: once an item has appeared it stays; your own code still decides when it appears */
   function initScrollMotion() {
@@ -421,7 +386,6 @@ html.x-menu-open { overflow: hidden; }
   }
 
   whenReady('#grid', () => {
-    safely('grid', initGrid);
     safely('scrollMotion', initScrollMotion);
     safely('imageZoom', initImageZoom);
     safely('viewTransition', initViewTransition);

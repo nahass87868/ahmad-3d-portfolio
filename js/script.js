@@ -1,8 +1,8 @@
 /*
  * Ahmad Nahass — portfolio
- * One file, no build step, no dependencies. Upload next to index.html, style.css, images/ and videos/.
+ * A classic script, copied unchanged by tools/build-site.mjs. Project data is in content/works.js.
  *
- *   1. CONTENT        projects, text, contact details  ← the part you edit
+ *   1. CONTENT        site text and contact details  ← the part you edit (projects: content/works.js)
  *   2. SETTINGS       colour schemes, motion tunables
  *   3. CORE           helpers, device checks, pointer, animation loop
  *   4. RENDER         builds the page HTML from the content
@@ -541,15 +541,54 @@
   }
 
   // ── home ──
+  /* The works grid: rows of cards at each render's own shape, so nothing is cropped. Composed by hand for "All"
+     (wide: above 720px; narrow: phones). A project missing from these lists, and any filtered view, is packed by packRows. */
+  const ROWS = {
+    wide: [
+      ['realistic-ice', 'vellum-simulation'],
+      ['real-estate-exhibition-booth', 'yerba-mate-animation', 'soap-animation'],
+      ['booth-design', 'asus-product-animation'],
+      ['date-cookies-animation', 'folder-inflation', 'realistic-water-glass'],
+      ['nike-shoe-modeling', '2026-modes-looks', 'youth-affairs-logo-animation'],
+      ['smartwatch-animation', 'blue-mall-logo-animation', 'interior-room-design'],
+    ],
+    narrow: [
+      ['realistic-ice'],
+      ['vellum-simulation', 'yerba-mate-animation'],
+      ['real-estate-exhibition-booth'],
+      ['soap-animation', 'blue-mall-logo-animation'],
+      ['booth-design'],
+      ['realistic-water-glass', 'folder-inflation'],
+      ['asus-product-animation'],
+      ['date-cookies-animation'],
+      ['youth-affairs-logo-animation', '2026-modes-looks'],
+      ['nike-shoe-modeling'],
+      ['smartwatch-animation'],
+      ['interior-room-design'],
+    ],
+  };
+  /* row "length" = sum of width/height. min: a last row shorter than this is not stretched to the full width.
+     alone: on phones anything this wide gets a row to itself */
+  const PACK = { wide: { target: 3.4, max: 3, min: 3.4 }, narrow: { target: 1.7, max: 2, min: 1, alone: 1.5 } };
+  const narrow = matchMedia('(max-width: 720px)');
+  const rowMode = () => (narrow.matches ? 'narrow' : 'wide');
+  /* the order the cards are written in, so keyboard order matches what is seen */
+  function gridOrder() {
+    const slugs = ROWS[rowMode()].flat();
+    const rank = (w) => (slugs.indexOf(w.slug) + 1 || slugs.length + 1);
+    return [...WORKS].sort((a, b) => rank(a) - rank(b));
+  }
+
   function tile(w) {
     const hasVideo = w.videos.length > 0;
+    const has = [w.breakdown && 'Passes', w.model && 'Turntable'].filter(Boolean);
     return (
-      `<article class="tile" data-sa data-cat="${esc(w.category)}">` +
+      `<article class="tile" data-sa data-cat="${esc(w.category)}" data-has="${has.join(' ').toLowerCase()}" data-slug="${w.slug}" data-year="${esc(w.year)}" data-ar="${w.thumbSize[0] / w.thumbSize[1]}">` +
       `<a href="#work/${w.slug}" data-panel data-cur="View"><div class="th">` +
       // grid thumbnail; if it is missing the full image is used instead (see initMediaFallback)
-      `<img class="cov" src="images/thumbs/${w.thumb}.webp" data-full="images/${w.images[0]}.webp" width="480" height="600" alt="" loading="lazy" decoding="async">` +
+      `<img class="cov" src="images/thumbs/${w.thumb}.webp" data-full="images/${w.images[0]}.webp" width="${w.thumbSize[0]}" height="${w.thumbSize[1]}" style="aspect-ratio:${w.thumbSize[0]}/${w.thumbSize[1]}" alt="" loading="lazy" decoding="async">` +
       `${hasVideo ? '<span class="mono mot">Motion</span>' : ''}<span class="mono miss">Media missing</span></div>` +
-      `<h3>${esc(w.title)}</h3><p class="mono">${esc(w.category)} · ${esc(w.year)}</p></a></article>`
+      `<h3>${esc(w.title)}</h3><p class="mono">${esc(w.category)}${has.map((h) => ` <b>${h}</b>`).join('')}</p></a></article>`
     );
   }
 
@@ -557,15 +596,16 @@
     `<li><span class="mono">${label}</span><a href="${esc(href)}" target="_blank" rel="noopener noreferrer" data-cur="Go">${esc(text)}${ICON_OUT}</a></li>`;
 
   function renderHome() {
+    const chip = (attr, label, n) =>
+      `<button type="button" class="chip" ${attr} aria-pressed="false" data-cur="Filter">${esc(label)} <i>${n}</i></button>`;
+    const byCat = categories().map(([cat, n]) => chip(`data-cat="${esc(cat)}"`, cat, n));
+    const byHas = [['passes', 'Passes', WORKS.filter((w) => w.breakdown).length], ['turntable', 'Turntable', WORKS.filter((w) => w.model).length]]
+      .filter(([, , n]) => n)
+      .map(([key, label, n]) => chip(`data-has="${key}"`, label, n));
     const chips =
       `<div class="chips" id="chips" role="group" aria-label="Filter works by category" data-sa hidden>` +
       `<button type="button" class="chip" data-cat="" aria-pressed="true" data-cur="Filter">All <i>${WORKS.length}</i></button>` +
-      categories()
-        .map(
-          ([cat, n]) =>
-            `<button type="button" class="chip" data-cat="${esc(cat)}" aria-pressed="false" data-cur="Filter">${esc(cat)} <i>${n}</i></button>`,
-        )
-        .join('') +
+      [...byHas, ...byCat].join('') + // passes and turntable first: on phones the row scrolls, and they must be seen
       `</div>`;
     const facts = ABOUT.facts.map(([k, v]) => `<div><dt class="mono">${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
     const principles = ABOUT.principles
@@ -586,7 +626,7 @@
       `<div class="hmeta mono"><div class="tagw" id="tag" data-text="${esc(SITE.tagline)}"><span class="sr">${esc(SITE.tagline)}</span><span class="ghost" aria-hidden="true">${esc(SITE.tagline)}</span><span class="typed" id="tagv" aria-hidden="true"></span></div>` +
       `<div>${esc(SITE.positioning)}</div>` +
       `<div><a href="#works" data-cur="Go">See the work</a></div></div></section>\n` +
-      `<section class="s" id="works" aria-labelledby="wt"><div class="mono lab" data-sa>01 / Selected works · ${WORKS.length}</div><h2 class="px st" id="wt">Works</h2>${chips}<p class="sr" id="count" role="status"></p><div class="grid" id="grid">${WORKS.map(tile).join('')}</div></section>\n` +
+      `<section class="s" id="works" aria-labelledby="wt"><div class="mono lab" data-sa>01 / Selected works · ${WORKS.length}</div><h2 class="px st" id="wt">Works</h2>${chips}<p class="sr" id="count" role="status"></p><div class="grid" id="grid">${gridOrder().map(tile).join('')}</div></section>\n` +
       `<section class="s" id="about" aria-labelledby="at"><div class="mono lab" data-sa>02 / ${esc(ABOUT.label)}</div><h2 class="px st" id="at">About</h2>` +
       `<div class="cols"><p class="px st pull" data-w0="700" data-dmax="100">${esc(ABOUT.pull)}</p><div class="copy" data-sa><p class="lead">${esc(ABOUT.lead)}</p>${ABOUT.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}<dl class="facts">${facts}</dl></div></div>` +
       `<ol class="princ">${principles}</ol></section>\n` +
@@ -1663,13 +1703,47 @@
     });
   }
 
-  /* ── works grid: bento layout, category filter ── */
-  function layoutBento(tiles) {
-    let i = 0;
-    tiles.forEach((tile) => {
-      if (tile.hidden) return;
-      const slot = String(i++ % 10); // CSS maps data-b 0–9 to a grid slot
-      if (tile.dataset.b !== slot) tile.dataset.b = slot;
+  /* ── works grid: justified rows, filters ── */
+  // cuts the cards, in order, into rows whose heights sit closest to the target's; only the last row may fall short
+  function packRows(ars, { target, max, alone = Infinity }) {
+    const best = [0];
+    const from = [];
+    for (let i = 1; i <= ars.length; i++) {
+      best[i] = Infinity;
+      for (let k = 1, sum = 0; k <= max && k <= i; k++) {
+        sum += ars[i - k];
+        if (k > 1 && ars.slice(i - k, i).some((ar) => ar >= alone)) continue;
+        const short = i === ars.length && sum < target;
+        const miss = short ? (1 - sum / target) / 2 : target / sum - 1; // height error: tall rows cost most
+        const cost = best[i - k] + miss * miss + (short && k === 1 && i > 1 ? 0.5 : 0); // 0.5: no lonely last card
+        if (cost < best[i]) {
+          best[i] = cost;
+          from[i] = i - k;
+        }
+      }
+    }
+    const ends = [];
+    for (let i = ars.length; i > 0; i = from[i]) ends.unshift([from[i], i]);
+    return ends;
+  }
+
+  // gives every visible card its share of a row (--s) and the row's card count (--n); polish.js turns them into widths
+  function layoutRows(tiles) {
+    const mode = rowMode();
+    const shown = tiles.filter((t) => !t.hidden);
+    const bySlug = new Map(shown.map((t) => [t.dataset.slug, t]));
+    const rows = [];
+    if (shown.length === tiles.length) ROWS[mode].forEach((row) => rows.push(row.map((s) => bySlug.get(s)).filter(Boolean)));
+    const placed = new Set(rows.flat());
+    const rest = shown.filter((t) => !placed.has(t));
+    packRows(rest.map((t) => +t.dataset.ar), PACK[mode]).forEach(([a, b]) => rows.push(rest.slice(a, b)));
+    rows.forEach((row, i) => {
+      const sum = row.reduce((n, t) => n + +t.dataset.ar, 0);
+      const full = i === rows.length - 1 ? Math.max(sum, PACK[mode].min) : sum; // a short last row is not blown up
+      row.forEach((t) => {
+        t.style.setProperty('--s', (+t.dataset.ar / full).toFixed(5));
+        t.style.setProperty('--n', row.length);
+      });
     });
   }
 
@@ -1678,22 +1752,29 @@
     const tiles = $$('.tile', grid);
     const chips = $('#chips');
     const count = $('#count');
-    layoutBento(tiles);
+    layoutRows(tiles);
+    narrow.addEventListener('change', () => {
+      const bySlug = new Map(tiles.map((t) => [t.dataset.slug, t]));
+      tiles.splice(0, tiles.length, ...gridOrder().map((w) => bySlug.get(w.slug)));
+      tiles.forEach((t) => grid.appendChild(t));
+      layoutRows(tiles);
+    });
 
     chips.hidden = false; // shipped hidden: nothing to filter with if the script fails
     chips.addEventListener('click', (e) => {
       const chip = e.target.closest('.chip');
       if (!chip) return;
       const category = chip.dataset.cat || '';
+      const has = chip.dataset.has || '';
       let shown = 0;
       tiles.forEach((tile) => {
-        const match = !category || tile.dataset.cat === category;
+        const match = (!category || tile.dataset.cat === category) && (!has || tile.dataset.has.split(' ').includes(has));
         tile.hidden = !match;
         if (match) shown++;
       });
-      layoutBento(tiles); // re-pack the bento around what is left
-      $$('.chip', chips).forEach((c) => c.setAttribute('aria-pressed', String((c.dataset.cat || '') === category)));
-      count.textContent = shown + (shown === 1 ? ' project' : ' projects') + (category ? ' in ' + category : '');
+      layoutRows(tiles);
+      $$('.chip', chips).forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+      count.textContent = shown + (shown === 1 ? ' project' : ' projects') + (category ? ' in ' + category : has ? ' with ' + has : '');
     });
   }
 

@@ -51,6 +51,7 @@ works.forEach((w, i) => {
   if (isText(w.slug)) { if (slugs.has(w.slug)) bad(`duplicate slug "${w.slug}"`); slugs.add(w.slug); }
   const media = [[w.thumb, 'images/thumbs/', '.webp'], ...[].concat(w.images || []).map((n) => [n, 'images/', '.webp']), ...[].concat(w.videos || []).map((n) => [n, 'videos/', '.mp4'])];
   for (const [n, dir, ext] of media) if (isText(n) && !existsSync(join(ROOT, dir + n + ext))) bad(`missing file ${dir}${n}${ext}`);
+  if (!Array.isArray(w.thumbSize) || w.thumbSize.length !== 2 || !w.thumbSize.every((n) => Number.isInteger(n) && n > 0)) bad('"thumbSize" must be [width, height] of the thumbnail');
   if (w.breakdown) { // wire/clay/final trio: [width, height] of the images, and all 3 files must exist
     if (!Array.isArray(w.breakdown) || w.breakdown.length !== 2 || !w.breakdown.every((n) => Number.isInteger(n) && n > 0)) bad('"breakdown" must be [width, height]');
     if (isText(w.slug)) for (const l of ['wire', 'clay', 'final']) if (!existsSync(join(ROOT, `images/projects-breakdown/${w.slug}-image-${l}.webp`))) bad(`missing file images/projects-breakdown/${w.slug}-image-${l}.webp`);

@@ -15,7 +15,15 @@ Template
 - by: <model>
 ```
 
-### 2026-12-29 | P9E-COLOURS | base cbacbe3 | DELIVERED
+### 2027-01-02 | P9F-WORKS | base ec2599a | DELIVERED
+- Files: `js/script.js`, `js/polish.js`, `js/premium.js`, `css/premium.css`, `css/style.css`, `content/works.js`, `tools/build-site.mjs`, two new thumbnails, README, docs, `graphify-out/`.
+- Reconcile: P9E-COLOURS is PUSHED `ec2599a`, run 86 success (read from the Actions API).
+- Change: works grid is justified rows at native shape; Passes / Turntable filters and tags; Index view with in-row thumbnails, no hover preview; Asus and Smartwatch thumbnails are frames from their own videos; scroll zoom off; hit areas 44 px tall; two stale comments. Owner approved option A on a design canvas.
+- Verified (sandbox, software GL, NOT a device): build; smoke 96/96, one run; rows and crop at 320 to 2560; every filter; planes within 0.8 px; `?planes=off`, `?reveal=off`; three schemes in dark and light (text contrast 5.8:1 or better); scroll frame rate no lower than `ec2599a`.
+- Not verified: any device, Safari, Firefox, a screen reader, Actions.
+- by: Claude Sonnet 5.6
+
+### 2026-12-29 | P9E-COLOURS | base cbacbe3 | PUSHED ec2599a
 - Files: `js/script.js`, `css/style.css`, `src/hero/hero-3d.js`, `js/premium.js`, `index.html`, `tools/build-site.mjs`, `tests/smoke.mjs` (two expected accent values), docs, `graphify-out/`.
 - Change: three full colour schemes; themed view switcher, selected filter and Grid/Index toggle; "See the work" pill; filter chips in the body face; letters one grey in both modes; curtain minimum 1000 ms, repeat 300 ms.
 - Not delivered: the P9E gallery and hero changes (built, previewed by the owner, rejected, never committed).
@@ -137,13 +145,4 @@ Template
 - Verified (sandbox, software GL, relative, NOT device): `#wt` layout 709 and 538 ms to 212 and 204 ms, frames over 20 ms 93 and 64 to 48 and 42; pull-quote layout 1,986 and 1,421 ms to 338 and 344 ms; ripple error 1.98 px to 0.12 px at 60 Hz; entry letter moves in frame 0; harness checks 22 to 35 38 of 38 (resumable scratch run); smoke 73 of 73 twice; replay clone dist byte-identical. Eager +928 B gzip, lazy +0.
 - Not verified: any device or GPU; the full harness end to end; the end of a hover on a large heading may look stepped (owner on screen); smoke on the replay clone failed one turntable cell twice, then the same bytes passed twice, cause unresolved.
 - Next: owner looks at a hover on each heading and sends a new 10 s trace of hovering; lower `MOTION.Q_STEP_PX` if stepped; K2 only on the owner's word.
-- by: Claude Sonnet 5.5
-
-### 2026-12-07 | P8B-K1-HOVER-WAVE | base d01620a | PUSHED 950599e (seen in git log; Actions run 71 green, read from the Actions page)
-- Files: `js/script.js` (+174 -4, heading engine), `tests/lenis-checks.mjs` (checks 22 to 31, 3 profiles), README (switch, tunables, harness), CONTEXT (5, 6, 7, 8), LOG, `graphify-out/`.
-- Reconcile: P8B-TOUCH-PLANES-GUARD is PUSHED `d01620a`, Actions run 70 green (read from the Actions page); its files match its entry; `js/script.js` untouched since L5-FIXES. G1 recorded PASSED, OWNER-REPORTED.
-- Change: hover wave on `#wt #at .pull #kt #ct #pt` (not `#heroName`): `pointerenter` starts a ripple from the nearest letter, a damped spring per letter (exact step, dt-based) on the individual `translate`, removed at rest; engine A's rect read subtracts the written offset. `?kinetic=off` (pf_kinetic), `KINETIC` block beside `MOTION`.
-- Verified (sandbox, software GL, manual frame clock, NOT device): morph hash equals control (4 scenes; negative control fails); peak 6 % of font size, ripple order, re-entry continuity, pull-quote reach, rest 0 styles, idle equal, layout deltas 0 at 3 widths, reduced motion, switch and memory, phone tap, 5/6/5 listeners over 20 cycles, markup equal; smoke 73/73 (first run 2 flaky turntable cells, re-run and control 73/73); eager +2,701 B gzip, lazy +0.
-- Not verified: the full harness end to end (sandbox restarted, run killed twice; K1 part ran as a scratch copy); check 23 as committed (rule loosened twice after photo noise; its previous form failed `#pt` once, 307 px, while six isolated `#pt` photos were byte-identical); the feel (owner on screen); any device, GPU, Firefox; touch-screen laptop with a fine pointer.
-- Next: owner judges the constants on screen (hover each heading, About quote, panel title after repeated opens, `?kinetic=off`, reduced motion); then K2 only on the owner's word.
 - by: Claude Sonnet 5.5

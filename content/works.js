@@ -10,6 +10,7 @@ window.__WORKS__ = [
     category: 'Product Visualization',
     year: '2026',
     thumb: 'realistic-ice-image-thumb',
+    thumbSize: [1024, 576], // pixel size of the thumbnail: the card takes this shape
     images: ['realistic-ice-image-1', 'realistic-ice-image-2'],
     videos: [],
     description:
@@ -25,6 +26,7 @@ window.__WORKS__ = [
     category: 'Product Visualization',
     year: '2026',
     thumb: 'soap-image-thumb',
+    thumbSize: [432, 768], // pixel size of the thumbnail: the card takes this shape
     images: ['soap-image-1', 'soap-image-2', 'soap-image-3', 'soap-image-4'],
     videos: ['soap-animation'],
     description: 'Glossy surfaces and rich material realism.',
@@ -39,6 +41,7 @@ window.__WORKS__ = [
     category: 'Product Visualization',
     year: '2026',
     thumb: 'yerba-mate-image-thumb',
+    thumbSize: [768, 768], // pixel size of the thumbnail: the card takes this shape
     images: ['yerba-mate-image-1', 'yerba-mate-image-2'],
     videos: ['yerba-mate-animation'],
     description: 'Refreshing beverage hero shot with condensation and motion.',
@@ -53,7 +56,8 @@ window.__WORKS__ = [
     title: 'Asus Product Animation',
     category: 'Product Visualization',
     year: '2026',
-    thumb: 'asus-image-thumb',
+    thumb: 'asus-product-animation-thumb',
+    thumbSize: [1024, 576], // pixel size of the thumbnail: the card takes this shape
     images: ['asus-image'],
     videos: ['asus-animation'],
     description: 'A clean product-focused 3D presentation.',
@@ -66,6 +70,7 @@ window.__WORKS__ = [
     category: 'Product Visualization',
     year: '2026',
     thumb: 'real-water-glass-image-thumb',
+    thumbSize: [576, 768], // pixel size of the thumbnail: the card takes this shape
     images: ['real-water-glass-image-1', 'real-water-glass-image-2'],
     videos: [],
     description: 'A realistic study of transparent glass and water.',
@@ -78,7 +83,8 @@ window.__WORKS__ = [
     title: 'Smartwatch Animation',
     category: 'Product Visualization',
     year: '2026',
-    thumb: 'smart-watch-image-thumb',
+    thumb: 'smartwatch-animation-thumb',
+    thumbSize: [1024, 576], // pixel size of the thumbnail: the card takes this shape
     images: ['smart-watch-image'],
     videos: ['watch-animation'],
     description: 'Macro product showcase with crisp studio lighting.',
@@ -93,6 +99,7 @@ window.__WORKS__ = [
     category: '3D Modeling',
     year: '2026',
     thumb: 'nike-shoe-image-thumb',
+    thumbSize: [1024, 576], // pixel size of the thumbnail: the card takes this shape
     images: [
       'nike-shoe-image-1',
       'nike-shoe-image-2',
@@ -113,6 +120,7 @@ window.__WORKS__ = [
     category: 'Interior design & architecture',
     year: '2026',
     thumb: 'boooth-02-image-thumb',
+    thumbSize: [1024, 576], // pixel size of the thumbnail: the card takes this shape
     images: [
       'boooth-02-image-01',
       'boooth-02-image-02',
@@ -138,6 +146,7 @@ window.__WORKS__ = [
     category: 'Interior design & architecture',
     year: '2026',
     thumb: 'interior-image-thumb',
+    thumbSize: [1024, 576], // pixel size of the thumbnail: the card takes this shape
     images: ['interior-image-1', 'interior-image-2'],
     videos: [],
     description: 'Concrete & Comfort — an interior scene focused on atmosphere and composition.',
@@ -152,6 +161,7 @@ window.__WORKS__ = [
     category: 'Interior design & architecture',
     year: '2026',
     thumb: 'booth-01-image-thumb',
+    thumbSize: [1024, 576], // pixel size of the thumbnail: the card takes this shape
     images: [
       'booth-01-image-01',
       'booth-01-image-02',
@@ -176,6 +186,7 @@ window.__WORKS__ = [
     category: '3D Art',
     year: '2026',
     thumb: '2026-looks-thumb',
+    thumbSize: [921, 768], // pixel size of the thumbnail: the card takes this shape
     images: ['2026-looks', '2026-look-1', '2026-look-2', '2026-look-3', '2026-look-4', '2026-look-5', '2026-look-6'],
     videos: [],
     description: 'A visual exploration of different 3D moods, forms, and looks.',
@@ -189,6 +200,7 @@ window.__WORKS__ = [
     category: 'Simulation',
     year: '2026',
     thumb: 'folder-image-thumb',
+    thumbSize: [768, 768], // pixel size of the thumbnail: the card takes this shape
     images: ['folder-image-1', 'folder-image-2'],
     videos: ['folder-animation-1', 'folder-animation-2'],
     description: 'A Windows folder icon transformed through soft-body and smoke effects.',
@@ -204,6 +216,7 @@ window.__WORKS__ = [
     category: 'Simulation',
     year: '2026',
     thumb: 'vellum-image-thumb',
+    thumbSize: [432, 768], // pixel size of the thumbnail: the card takes this shape
     images: ['vellum-image'],
     videos: ['vellum-animation-1', 'vellum-animation-2'],
     description: 'A procedural growth-style simulation study.',
@@ -218,6 +231,7 @@ window.__WORKS__ = [
     category: 'Product Visualization',
     year: '2026',
     thumb: 'dates-cookie-image-thumb',
+    thumbSize: [1024, 576], // pixel size of the thumbnail: the card takes this shape
     images: ['dates-cookie-image'],
     videos: ['dates-cookie-animation-1', 'dates-cookie-animation-2'],
     description: 'Food-focused product animation with controlled lighting and presentation.',
@@ -233,6 +247,7 @@ window.__WORKS__ = [
     category: 'Motion Design',
     year: '2026',
     thumb: 'blue-mall-image-thumb',
+    thumbSize: [768, 768], // pixel size of the thumbnail: the card takes this shape
     images: ['blue-mall-image'],
     videos: ['blue-mall-animation'],
     description: 'A premium 3D logo animation built around glass, light, and motion.',
@@ -247,6 +262,7 @@ window.__WORKS__ = [
     category: 'Motion Design',
     year: '2026',
     thumb: 'youth-affairs-image-thumb',
+    thumbSize: [768, 768], // pixel size of the thumbnail: the card takes this shape
     images: ['youth-affairs-image-1', 'youth-affairs-image-2', 'youth-affairs-image-3'],
     videos: ['youth-affairs-animation'],
     description: '3D logo animation with final renders and making-of material.',

@@ -64,7 +64,7 @@ Push to `main`. GitHub Actions ("Deploy site", `.github/workflows/deploy.yml`) r
 
 ## Add or edit a project
 
-Edit `content/works.js` only. Each project has: `slug`, `title`, `category`, `year`, `thumb`, `images` (list), `videos` (list), `description`, `details`, `tools` (list), and optionally `breakdown: [width, height]` (the Wire / Clay / Final slider; 6 projects have it), `model: '<name>'` (the 3D model for the project-panel turntable; 4 projects have it; see "Add a 3D model") and `accent: ['#dark', '#light']` (the project's accent colour inside its panel; 13 projects have it; see below). File names are given without the extension.
+Edit `content/works.js` only. Each project has: `slug`, `title`, `category`, `year`, `thumb`, `thumbSize: [width, height]` (the thumbnail's pixel size; the card takes this shape), `images` (list), `videos` (list), `description`, `details`, `tools` (list), and optionally `breakdown: [width, height]` (the Wire / Clay / Final slider; 6 projects have it), `model: '<name>'` (the 3D model for the project-panel turntable; 4 projects have it; see "Add a 3D model") and `accent: ['#dark', '#light']` (the project's accent colour inside its panel; 13 projects have it; see below). File names are given without the extension.
 
 | Field | File that must exist |
 |---|---|
@@ -75,10 +75,12 @@ Edit `content/works.js` only. Each project has: `slug`, `title`, `category`, `ye
 | `model` (if set) | `models/<model>.glb` (must be a GLB file; generated, see "Rebuild the turntable models") |
 | `slug` | `og/<slug>.jpg` (only a warning if missing: the share card has no preview image) |
 
-`npm run build` stops with a readable list if a required field is empty, a list is missing, `images` is empty, a slug is duplicated, `breakdown` is malformed, `model` is not a plain file name, `accent` is not two `#rrggbb` colours or one of them has less than 3:1 contrast against the page colour of its mode (`#0c0c0b` dark, `#f1eee8` light; keep equal to `--bg` in `css/style.css`), or a file above is missing (`og/` excepted).
+`npm run build` stops with a readable list if a required field is empty, a list is missing, `images` is empty, a slug is duplicated, `thumbSize` or `breakdown` is malformed, `model` is not a plain file name, `accent` is not two `#rrggbb` colours or one of them has less than 3:1 contrast against the page colour of its mode (`#0c0c0b` dark, `#f1eee8` light; keep equal to `--bg` in `css/style.css`), or a file above is missing (`og/` excepted).
 
 `accent` shows only inside that project's panel: a small square before "The idea" and the colour of the Previous / Next underline. It is a separate variable (`--pacc` on `#panel`), so the visitor's colour scheme (`--acc`) is never changed; a project without `accent`, and the Solid and Wire viewport modes, keep the scheme accent. To change a colour, edit the two hex values; pick light values that are dark enough for the light page.
 Not checked by the build: add each new image's `[width, height]` to the `IMAGE_SIZES` map in `js/script.js` so the gallery reserves space while loading, and each new video's to `VIDEO_SIZES` beside it (without it the video gets a 16:9 box). The home page's share picture is the `og:image` tag in `index.html`.
+
+The works grid places cards in rows at their own shape. The rows for "All" are composed by hand in `ROWS` (`js/script.js`): `wide` for screens above 720 px, `narrow` for phones. A project not listed there is packed after them automatically; to place it, add its slug to both. "Passes" and "Turntable" filters and tags come from `breakdown` and `model`.
 
 ## Asset conventions
 

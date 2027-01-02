@@ -32,7 +32,6 @@
     LIFT_S: 1.05,
     SPIN_MS: 100, // the | / - \ spinner next to "rendering" (npm style): ms per frame
     // ── index view ──
-    PREVIEW_OFFSET: 28, // px between the cursor and the preview
     // ── gallery ──
     REVEAL_S: 1.1, GALLERY_STAGGER: 0.12, SCALE_FROM: 1.18, GALLERY_START: 'top 88%',
     // ── parallax ──
@@ -159,25 +158,23 @@
     list.className = 'x-index'; list.id = 'xIndex'; list.hidden = true;
     list.setAttribute('aria-label', 'Projects, index view');
     const rows = tiles.map((tile) => {
-      const a = $('a[data-panel]', tile);
-      const [cat, year] = ($('p', a).textContent || '').split(' · ');
+      const a = $('a[data-panel]', tile), img = $('img', a);
       const li = document.createElement('li');
       const link = document.createElement('a');
       link.href = a.getAttribute('href'); link.setAttribute('data-panel', ''); link.setAttribute('data-cur', 'View');
       const mk = (cls, text) => { const s = document.createElement('span'); s.className = cls; if (text != null) s.textContent = text; return s; };
-      const th = mk('xth'); const im = document.createElement('img');
-      im.src = $('img', a).getAttribute('src'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; th.appendChild(im);
-      link.append(mk('xn mono'), mk('xt', $('h3', a).textContent), mk('xc', cat || ''), mk('xy', year || ''), th);
+      const th = mk('xth'); const im = document.createElement('img'); // small, at the render's own shape
+      im.width = img.getAttribute('width'); im.height = img.getAttribute('height');
+      im.src = img.getAttribute('src'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; th.appendChild(im);
+      const tags = mk('xm'); $$('p b', a).forEach((b) => tags.appendChild(b.cloneNode(true)));
+      link.append(th, mk('xt', $('h3', a).textContent), tags, mk('xc', tile.dataset.cat), mk('xy', tile.dataset.year));
       li.appendChild(link);
       list.appendChild(li);
-      return { li, link, tile, src: im.src };
+      return { li, link, tile };
     });
     grid.after(list);
 
-    const sync = () => { // follows the category filter; numbers follow what is visible
-      let n = 0;
-      rows.forEach((r) => { r.li.hidden = r.tile.hidden; if (!r.tile.hidden) $('.xn', r.link).textContent = pad(++n); });
-    };
+    const sync = () => rows.forEach((r) => { r.li.hidden = r.tile.hidden; }); // follows the filter
 
     // the toggle lives in the filter row
     const view = document.createElement('div');
@@ -198,7 +195,6 @@
       const apply = () => {
         grid.classList.toggle('x-off', toIndex); list.hidden = !toIndex; sync();
         g.set([...tiles, ...rows.map((r) => r.li)], { clearProps: 'opacity,transform' });
-        hidePv(true);
         if (!animate || reduced) return;
         const incoming = toIndex ? visRows() : visTiles();
         g.fromTo(incoming, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.035, ease: 'expo.out', clearProps: 'opacity,transform' });
@@ -209,45 +205,6 @@
     }
     view.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.v, true); });
     chips.addEventListener('click', (e) => { if (e.target.closest('.chip')) requestAnimationFrame(sync); });
-
-    // preview that follows the cursor (desktop)
-    let hidePv = () => {};
-    if (FINE) {
-      const pv = document.createElement('div');
-      pv.className = 'x-pv'; pv.setAttribute('aria-hidden', 'true');
-      pv.innerHTML = '<img alt=""><img alt="">';
-      document.body.appendChild(pv);
-      const imgs = $$('img', pv);
-      let top = 0;
-      g.set(pv, { autoAlpha: 0, scale: 0.92, xPercent: 0 });
-      const dur = reduced ? 0 : 0.5;
-      const xTo = g.quickTo(pv, 'x', { duration: dur, ease: 'power3' }), yTo = g.quickTo(pv, 'y', { duration: dur, ease: 'power3' });
-      const rTo = g.quickTo(pv, 'rotation', { duration: reduced ? 0 : 0.7, ease: 'power3' });
-      let shown = false;
-      const place = (x, y, snap) => {
-        const w = pv.offsetWidth, h = pv.offsetHeight;
-        const px = clamp(x + T.PREVIEW_OFFSET, 12, innerWidth - w - 12), py = clamp(y - h / 2, 12, innerHeight - h - 12);
-        if (snap) g.set(pv, { x: px, y: py }); else { xTo(px); yTo(py); }
-      };
-      const show = (src, x, y) => {
-        const next = imgs[top ^ 1], prev = imgs[top];
-        if (next.getAttribute('src') !== src) next.setAttribute('src', src);
-        g.set(next, { zIndex: 2 }); g.set(prev, { zIndex: 1 });
-        g.fromTo(next, { opacity: shown ? 0 : 1 }, { opacity: 1, duration: 0.25, ease: 'power1.out' });
-        top ^= 1;
-        if (!shown) { place(x, y, true); shown = true; }
-        g.to(pv, { autoAlpha: 1, scale: 1, duration: reduced ? 0 : 0.35, ease: 'expo.out', overwrite: 'auto' });
-      };
-      hidePv = (instant) => { shown = false; g.to(pv, { autoAlpha: 0, scale: 0.92, duration: instant || reduced ? 0 : 0.25, ease: 'power2.out', overwrite: 'auto' }); };
-      list.addEventListener('pointermove', (e) => { if (!shown) return; place(e.clientX, e.clientY, false); if (!reduced) rTo(clamp((e.movementX || 0) * 0.15, -7, 7)); });
-      list.addEventListener('pointerleave', () => hidePv());
-      rows.forEach((r) => {
-        r.link.addEventListener('pointerenter', (e) => show(r.src, e.clientX, e.clientY));
-        r.link.addEventListener('focusin', () => { const b = r.link.getBoundingClientRect(); show(r.src, b.right - 360, b.top + b.height / 2); place(b.right - 360, b.top + b.height / 2, true); });
-        r.link.addEventListener('focusout', () => hidePv());
-        r.link.addEventListener('click', () => hidePv(true));
-      });
-    }
 
     sync();
     if (store.get('works_view') === 'index') setView('index', false);

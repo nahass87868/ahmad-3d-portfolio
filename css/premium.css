@@ -42,36 +42,32 @@ html #grid.x-off { display: none; }
 .x-index { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .x-index[hidden] { display: none; }
 .x-index a {
-  display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 0.7fr) 72px; gap: 16px; align-items: baseline;
-  padding: 22px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink);
-  transition: opacity 0.25s ease;
+  display: grid; grid-template-columns: 112px minmax(0, 1fr) 170px 210px 44px; gap: 24px; align-items: center;
+  min-height: 76px; padding: 8px 0; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink);
 }
-.x-index .xn { color: var(--mut); }
-.x-index .xt { font: 600 clamp(24px, 3.4vw, 52px) / 1.05 var(--font-sans); letter-spacing: -0.02em; transition: transform 0.5s var(--ease-out); }
-.x-index .xc { color: var(--mut); font-size: 15px; }
-.x-index .xy { text-align: right; color: var(--mut); font: 12px var(--font-mono); }
-.x-index .xth { display: none; }
+.x-index .xth { display: flex; justify-content: center; }
+.x-index .xth img { display: block; width: auto; height: auto; max-width: 112px; max-height: 60px; border-radius: 4px; }
+.x-index .xt { font: 700 clamp(20px, 2.4vw, 30px) / 1.1 var(--font-sans); letter-spacing: -0.02em; }
+.x-index .xm { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.x-index .xm b { font: 600 12px/16px var(--font-sans); padding: 0 5px; color: var(--acc); border: 1px solid var(--line); border-radius: 3px; }
+.x-index .xc, .x-index .xy { color: var(--mut); font: 400 14px/1.3 var(--font-sans); }
+.x-index .xy { text-align: right; }
 @media (hover: hover) and (pointer: fine) {
-  .x-index:hover li:not(:hover) a { opacity: 0.35; }
-  .x-index a:hover .xt { transform: translateX(12px); }
+  .x-index a:hover .xt { color: var(--acc); }
 }
-.x-index a:focus-visible .xt { transform: translateX(12px); }
-@media (max-width: 720px) {
-  /* phones: a plain, calm list with a small thumbnail; no hover preview */
-  .x-index a { grid-template-columns: minmax(0, 1fr) 64px; gap: 4px 16px; align-items: center; padding: 14px 0; }
-  .x-index .xn, .x-index .xy { display: none; }
-  .x-index .xt { font-size: 22px; grid-column: 1; }
-  .x-index .xc { grid-column: 1; font-size: 14px; }
-  .x-index .xth { display: block; grid-column: 2; grid-row: 1 / span 2; width: 64px; aspect-ratio: 4 / 5; border-radius: 8px; overflow: hidden; background: var(--surface); }
-  .x-index .xth img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.x-index a:focus-visible .xt { color: var(--acc); }
+@media (max-width: 999px) {
+  /* phones and tablets: thumbnail, then title, category and tags stacked */
+  .x-index a { grid-template-columns: 88px minmax(0, 1fr); gap: 2px 14px; align-content: center; padding: 10px 0; }
+  .x-index .xth { grid-column: 1; grid-row: 1 / span 3; }
+  .x-index .xth img { max-width: 88px; max-height: 66px; }
+  .x-index .xt, .x-index .xc, .x-index .xm { grid-column: 2; }
+  .x-index .xt { grid-row: 1; }
+  .x-index .xc { grid-row: 2; }
+  .x-index .xm { grid-row: 3; }
+  .x-index .xt { font-size: 18px; }
+  .x-index .xm:empty, .x-index .xy { display: none; }
 }
-/* hover preview that follows the cursor (desktop only) */
-.x-pv {
-  position: fixed; left: 0; top: 0; z-index: 45; width: min(26vw, 340px); aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden;
-  background: var(--surface); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); pointer-events: none; opacity: 0; visibility: hidden;
-}
-.x-pv img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-@media (hover: none), (pointer: coarse) { .x-pv { display: none; } }
 
 /* ═════════ project gallery ═════════ */
 .gallery figure { overflow: hidden; border-radius: 12px; }
@@ -94,7 +90,8 @@ html:not(.panel-open) .x-cnt { opacity: 0; }
 .x-view { flex: 0 0 auto; }
 @media (max-width: 720px) { .x-view { order: -1; margin-left: 0; } }
 /* touch: the button looks 36px; the invisible extension makes the tap target 44px without changing the row height */
-@media (pointer: coarse) { .x-view button { position: relative; } .x-view button:after { content: ''; position: absolute; inset: -4px 0; } }
+.x-view button { position: relative; }
+.x-view button:after { content: ''; position: absolute; inset: -4px 0; } /* 36px drawn, 44px to hit */
 
 /* ═════════ landscape on a notched phone: keep the page and its fixed controls out of the notch and rounded corners ═════════
    The 18px edge gutter would sit under the notch. These rules ADD the side inset to what is already there.
